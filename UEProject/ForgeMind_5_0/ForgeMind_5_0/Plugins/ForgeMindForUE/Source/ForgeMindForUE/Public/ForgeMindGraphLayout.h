@@ -28,6 +28,13 @@ class UMaterialExpression;
  * graphs, functions, macros, animation blueprints, material graphs,
  * material functions, sound cues, behavior trees, and similar.
  *
+ * Material graphs are the exception to the "roots sit at X = 0" sentence above:
+ * they flow right to left into a sink, so their layout is anchored on the sink's
+ * own position instead of on 0 - pinning the column to 0 dropped every
+ * expression that feeds the output node right on top of that node. See
+ * FMaterialSink in the implementation for the two cases (sink inside the laid-out
+ * items, sink outside them).
+ *
  * The hotkey is configurable via Edit > Editor Preferences > Keyboard
  * Shortcuts (search for "Arrange Graph Nodes" under the ForgeMind
  * context). Default: Q.
@@ -61,6 +68,11 @@ public:
 	 * Comment boxes keep their positions (they are not part of the data flow, the same
 	 * rule ArrangeGraph applies to pinless nodes). An editor that is already open keeps
 	 * its own node layout and is tidied by the hotkey, which goes through ArrangeGraph.
+	 *
+	 * The expressions that feed the material output take the column immediately to the
+	 * LEFT of that node, positioned from UMaterial::EditorX / EditorY: the output node is
+	 * not an expression, so it is never part of what this function moves, and pinning its
+	 * providers to X = 0 would bury it under them.
 	 */
 	static void ArrangeMaterialExpressions(UObject* Asset, const TArray<UMaterialExpression*>& Expressions);
 

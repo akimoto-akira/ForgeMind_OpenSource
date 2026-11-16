@@ -103,8 +103,10 @@ public sealed class KnowledgeStore : IDisposable
     }
 
     /// <summary>
-    /// Lists all version buckets present in the backend.
-    /// Bucket tag is the enum value name of <see cref="EngineVersion"/> ("UE_5_4") or the universal bucket "universal".
+    /// Lists all version buckets present in the backend, as on-disk tags: "ue-5.4" for a version, plus the
+    /// universal layers "ue-universal" and "universal".
+    /// <para>Buckets are directories, so this reflects what actually exists — a version the code supports but
+    /// nobody has populated simply does not appear.</para>
     /// </summary>
     public IReadOnlyList<string> ListVersions() => _source.ListVersions();
 
@@ -112,29 +114,22 @@ public sealed class KnowledgeStore : IDisposable
     public IReadOnlyList<KnowledgeEntry> ListEntries(string bucket) => _source.ListEntries(bucket);
 
     /// <summary>
-    /// Lists entries of the merged scope (universal ∪ target).
-    /// A same-id entry in the target bucket shadows the universal one.
+    /// Lists entries of the merged scope, narrowest first: [ue-5.4 → ue-universal → universal].
+    /// A same-id entry in a narrower bucket shadows the one in a wider bucket, so a version-specific
+    /// entry overrides the engine-wide one, which overrides the global one.
     /// </summary>
     public IReadOnlyList<ScopedEntry> ListEntriesInScope(string bucket)
     {
         var result = new List<ScopedEntry>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // Target bucket first so it shadows universal entries with the same id
-        foreach (KnowledgeEntry entry in _source.ListEntries(bucket))
+        // The layer order is the precedence: whichever bucket is walked first claims a given id.
+        foreach (string scope in EngineVersions.ScopeBuckets(bucket))
         {
-            if (EngineVersions.IsValidBucketName(entry.Id) && seen.Add(entry.Id))
-                result.Add(new ScopedEntry(entry, bucket));
-        }
-
-        // Universal bucket is directly matched: searched alongside any version query.
-        // When the query target itself is the universal bucket it was already taken above; avoid duplicate here.
-        if (!string.Equals(bucket, EngineVersions.UniversalBucket, StringComparison.OrdinalIgnoreCase))
-        {
-            foreach (KnowledgeEntry entry in _source.ListEntries(EngineVersions.UniversalBucket))
+            foreach (KnowledgeEntry entry in _source.ListEntries(scope))
             {
                 if (EngineVersions.IsValidBucketName(entry.Id) && seen.Add(entry.Id))
-                    result.Add(new ScopedEntry(entry, EngineVersions.UniversalBucket));
+                    result.Add(new ScopedEntry(entry, scope));
             }
         }
 

@@ -96,8 +96,11 @@ struct FIRApplyContext
 			Entry->SetStringField(TEXT("message"), Message);
 		}
 		// IR rules.md section 8.3: machine-readable code on a failed patch so the
-		// AI can branch on it instead of parsing message prose.
-		if (!ErrorCode.IsEmpty())
+		// AI can branch on it instead of parsing message prose. The test has to be on
+		// InErrorCode: reading the context's own code here meant a domain that failed a patch
+		// without failing the whole asset emitted a result entry with no code at all, so every
+		// caller had to re-parse the message text it was supposed to replace.
+		if (!InErrorCode.IsEmpty())
 		{
 			Entry->SetStringField(TEXT("errorCode"), InErrorCode);
 		}
@@ -144,7 +147,7 @@ public:
 // Handler factories (one per translation unit under Private/IR)
 // ---------------------------------------------------------------------------
 
-TSharedRef<IIRHandler> MakeBlueprintIRHandler();      // blueprint / widget_blueprint
+TSharedRef<IIRHandler> MakeBlueprintIRHandler();      // blueprint and the blueprint family
 TSharedRef<IIRHandler> MakeWidgetIRHandler();         // widget_blueprint / widget_animation
 TSharedRef<IIRHandler> MakeMaterialIRHandler();       // material / material_function / material_instance_constant
 TSharedRef<IIRHandler> MakeAnimBlueprintIRHandler();  // anim_blueprint

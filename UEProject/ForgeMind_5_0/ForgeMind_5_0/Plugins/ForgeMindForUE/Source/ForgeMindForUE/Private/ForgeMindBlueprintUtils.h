@@ -19,6 +19,8 @@ class UUserDefinedStruct;
 class UDataTable;
 class UPackage;
 class UScriptStruct;
+class UObject;
+class UPanelSlot;
 struct FBPVariableDescription;
 
 /**
@@ -341,4 +343,54 @@ namespace ForgeMindBlueprintUtils
 	 * the Warnings array.
 	 */
 	void CheckForDefaultMemberVars(class UUserDefinedStruct* Struct, TArray<FString>& Warnings);
+
+	// ---- UMG property and slot plumbing (shared by set_component_property and the widget commands) ----
+
+	/**
+	 * Single entry point for "write this JSON value into this named property of this object".
+	 *
+	 * set_component_property used to inline this write, and the UMG domain needed it twice over:
+	 * once for a widget's own properties and once for the properties of its panel slot, which is a
+	 * different object (UPanelSlot) the widget command cannot reach through the SCS at all. Two
+	 * copies of a value conversion always drift - one of them would keep accepting structs while the
+	 * other stopped doing so - so both callers go through here instead.
+	 *
+	 * Objects and arrays convert through FJsonObjectConverter, scalars through the property's own
+	 * ImportText, matching what the Details panel feeds the same property.
+	 *
+	 * OutCode carries a machine-readable failure class ("PROPERTY_NOT_FOUND", "INVALID_VALUE") so
+	 * the IR layer can report the domain error instead of logging prose; OutReason is the human text.
+	 */
+	bool ApplyJsonValueToProperty(UObject* Target, const FString& PropertyName,
+		const TSharedPtr<FJsonValue>& Value, FString& OutCode, FString& OutReason);
+
+	/**
+	 * Applies the UMG IR slot vocabulary to a panel slot object, translating each key to the
+	 * member the engine actually declares on that slot class.
+	 *
+	 * The vocabulary and the engine do not share a namespace, and the gap is documented rather than
+	 * papered over: 5.0 has no EUMGLayoutType at all (searched across UMG/Public, zero hits), so the
+	 * single "align" token of the IR schema is decomposed onto HorizontalAlignment /
+	 * VerticalAlignment, whose entry names are HAlign_* / VAlign_* - a bare "Left" never imports.
+	 * Members are also spread unevenly over the slot classes: padding exists on every slot except
+	 * UUniformGridSlot, zOrder only on UCanvasPanelSlot (the doc's Overlay entry is a 5.6 leftover),
+	 * rowSpan/columnSpan/layer/nudge only on UGridSlot, sizeRule/sizeValue only on the two box
+	 * slots, and the WrapBox slot carries bFillEmptySpace / bForceNewLine /
+	 * FillSpanWhenLessThan instead of the doc's "wrapSize" (whose real carrier is the WrapBox
+	 * panel's WrapWidth).
+	 *
+	 * A key the slot class does not carry is reported, not dropped: silently skipping it is how an
+	 * IR ends up looking applied while the layout never changed. Each failure appends
+	 * "<CODE>: <text>" to OutFailures so the caller can raise PANEL_SLOT_MISMATCH,
+	 * INVALID_SLOT_ALIGN or PROPERTY_NOT_FOUND as appropriate.
+	 */
+	void ApplySlotProperties(UPanelSlot* Slot, const TSharedPtr<FJsonObject>& SlotProps,
+		TArray<FString>& OutFailures);
+
+	/**
+	 * Inverse of ApplySlotProperties: reads a slot's engine members back into the IR slot
+	 * vocabulary. Kept beside the writer on purpose - the two are one contract, and a read that
+	 * invents keys the write refuses is what breaks a read-modify-write round trip.
+	 */
+	TSharedPtr<FJsonObject> SlotPropertiesToJson(const UPanelSlot* Slot);
 }

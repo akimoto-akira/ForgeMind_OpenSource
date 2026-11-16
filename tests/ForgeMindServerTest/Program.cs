@@ -21,9 +21,11 @@ using ForgeMindServer.Test.Demo;
 //   ForgeMindServerTest --Test [group] [order]   (same shape as original ForgeMindServer --Test)
 //   ForgeMindServerTest [group] [order]          (equivalent form omitting --Test)
 //   no args = full; group only = whole group; group + order = the case matching Order in that group
-//   order accepts a plain integer or an inclusive range "start-end": both ends must be numeric,
-//   the two ends are swapped into ascending order when given reversed (equal ends = one case),
-//   and the run covers every case whose Order falls between the two ends, both included.
+//   order accepts a plain integer, an inclusive range "start-end", or an open range "start-*".
+//   For "start-end" both ends must be numeric and are swapped into ascending order when given
+//   reversed (equal ends = one case); the run covers every case whose Order falls between them,
+//   both included. "start-*" runs from that order through the group's last case, so a caller does
+//   not have to know the largest number after new cases were added.
 //   (auto-includes must-run cases in the group, such as launch / close editor).
 Console.InputEncoding = Encoding.UTF8;
 Console.OutputEncoding = Encoding.UTF8;
@@ -66,14 +68,17 @@ if (firstParamIdx < args.Length)
 ILogger logger = LogManager.Instance.GetLogger<ForgeMindServerTestEntry>();
 logger.Info(null, "[ForgeMindServerTest] Test mode starting{0}{1}",
     testGroup != null ? $" (group: {testGroup}" : "",
-    testGroup != null ? testOrder != null ? $", order: {FormatOrder(testOrder.Value)})" : ")" : "");
+    testGroup != null ? testOrder != null ? $", order: {TestSuite.FormatOrderFilter(testOrder.Value)})" : ")" : "");
 
 
 // Host services (bridge, license, scan index preload) — same as the server's MCP mode
 // ── CLI parsing helper functions ──────────────────────────────────────────
-// A plain integer selects one case. A dash form is a range: it must split into exactly two
-// parts around the dash, both numeric; the ends are swapped into ascending order when given
-// reversed, equal ends mean a single case, and the run covers the inclusive range.
+// A plain integer selects one case. A dash form is a range: it must split into exactly two parts
+// around the dash. With both ends numeric the range is inclusive and the ends are swapped into
+// ascending order when given reversed (equal ends = one case). A '*' end is open: "start-*" covers
+// start through the last case of the group, which is what to type when new cases keep being added
+// after the highest number the caller remembers. Rendering back for the log lives in one place -
+// TestSuite.FormatOrderFilter - so the echoed filter matches what was typed on both output paths.
 static bool TryParseOrderFilter(string text, out (int Start, int End) range)
 {
     range = default;
@@ -83,7 +88,8 @@ static bool TryParseOrderFilter(string text, out (int Start, int End) range)
         if (!int.TryParse(text, out int single))
         {
             Console.Error.WriteLine(
-                $"[ForgeMindServerTest] Invalid order '{text}': must be an integer");
+                $"[ForgeMindServerTest] Invalid order '{text}': must be an integer, " +
+                $"an inclusive range 'start-end', or an open range 'start-*'");
             return false;
         }
 
@@ -99,22 +105,31 @@ static bool TryParseOrderFilter(string text, out (int Start, int End) range)
         return false;
     }
 
-    if (!int.TryParse(parts[0], out int start) || !int.TryParse(parts[1], out int end))
+    if (!int.TryParse(parts[0], out int start))
     {
         Console.Error.WriteLine(
-            $"[ForgeMindServerTest] Invalid order '{text}': both range ends must be integers");
+            $"[ForgeMindServerTest] Invalid order '{text}': the range start must be an integer " +
+            $"(only the end accepts '*')");
+        return false;
+    }
+
+    // The open end is carried as int.MaxValue - the same sentinel the suite already uses for "no
+    // upper bound" (the close-editor case holds it as its Order) - and renders back as '*'.
+    if (parts[1] == "*")
+    {
+        range = (start, int.MaxValue);
+        return true;
+    }
+
+    if (!int.TryParse(parts[1], out int end))
+    {
+        Console.Error.WriteLine(
+            $"[ForgeMindServerTest] Invalid order '{text}': the range end must be an integer or '*'");
         return false;
     }
 
     range = start <= end ? (start, end) : (end, start);
     return true;
-}
-
-static string FormatOrder((int Start, int End) order)
-{
-    return order.Start == order.End
-        ? order.Start.ToString()
-        : $"{order.Start}-{order.End}";
 }
 
 // ── Pre-build ────────────────────────────────────────────────────────────

@@ -17,6 +17,13 @@ public enum KnowledgeCategory
     /// <summary>Material editing knowledge.</summary>
     Material,
 
+    /// <summary>
+    /// Build / toolchain / packaging knowledge: MSVC version pinning, UBT and linker failures, plugin
+    /// load-time errors. Kept distinct from <see cref="Other"/> because these answers are almost always
+    /// resolved from the same diagnostics and share the same search keywords.
+    /// </summary>
+    Build,
+
     /// <summary>Anything that does not fit the above.</summary>
     Other
 }

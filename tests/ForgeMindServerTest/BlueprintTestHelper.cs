@@ -1078,6 +1078,22 @@ public static class BlueprintTestHelper
     ///
     /// A sample whose asset path does not resolve keeps the property null while the command still reports
     /// success, so the reference is verified from the asset side instead of trusting the command's own flag.
+    ///
+    /// A null property is only a defect when nothing feeds the sample. A texture can also arrive by wire:
+    /// TextureSample declares an optional TextureObject input (MaterialExpressionTextureSample.h) and that is
+    /// the whole subject of the texture-object doc (No. 119 wires a TextureObject / TextureObjectParameter into
+    /// the sample), whose sample then reports its own Texture property as null - GetValue answers a null object
+    /// property with FJsonValueNull (ForgeMindMaterialOps.cpp) and the writer emits it (ForgeMindIR_Material.cpp),
+    /// so the key is present and empty rather than missing. Demanding the property alone would fail a graph that
+    /// is correct by design, so a source expression on the TextureObject pin satisfies the rule as well.
+    ///
+    /// The runtime virtual-texture sample carries the same substring in its class name but is not this rule's
+    /// subject: it has no Texture property at all - its asset slot is VirtualTexture, a URuntimeVirtualTexture
+    /// (MaterialExpressionRuntimeVirtualTextureSample.h) - and for a node that is not a parameter the engine's
+    /// own Compile falls through to documented fallback values instead of demanding a bound asset
+    /// (MaterialExpressions.cpp, UMaterialExpressionRuntimeVirtualTextureSample::Compile). No. 128 question 1
+    /// builds precisely that unbound shape, so reading it as a missing texture would fail a graph the engine
+    /// accepts; the VirtualTextureSample family is therefore excluded by name.
     /// </summary>
     private static void AssertTextureReferencesResolve(TestContext ctx, string assetPath, JsonNode definition)
     {
@@ -1089,16 +1105,26 @@ public static class BlueprintTestHelper
             if (entry is not JsonObject node)
                 continue;
             string type = node["type"]?.GetValue<string>() ?? "";
-            if (!type.Contains("TextureSample", StringComparison.Ordinal))
+            if (!type.Contains("TextureSample", StringComparison.Ordinal)
+                || type.Contains("VirtualTextureSample", StringComparison.Ordinal))
                 continue;
 
             var texture = node["texture"];
             bool resolved = texture is not null
                 && texture.GetValueKind() == JsonValueKind.String
                 && texture.GetValue<string>().Length > 0;
+            string how = "texture property";
+            if (!resolved)
+            {
+                // Second accepted shape: the texture is wired in rather than authored on the sample.
+                resolved = node["inputs"] is JsonArray inputs && inputs.Any(i =>
+                    string.Equals(i?["name"]?.GetValue<string>(), "TextureObject", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrEmpty(i?["expression"]?.GetValue<string>()));
+                how = "TextureObject input wire";
+            }
             ctx.AssertTrue(resolved,
-                $"{assetPath}: {type} '{node["id"]?.GetValue<string>() ?? "?"}' references no texture " +
-                $"(texture={texture?.ToJsonString() ?? "(absent)"}); a null sample makes the material " +
+                $"{assetPath}: {type} '{node["id"]?.GetValue<string>() ?? "?"}' references no texture and carries no " +
+                $"{how} (texture={texture?.ToJsonString() ?? "(absent)"}); a null sample makes the material " +
                 "fail to compile and the error lands on the nodes wired to it");
         }
     }
@@ -1354,6 +1380,48 @@ public static class BlueprintTestHelper
                 $"{assetPath}: '{expressionClass}' input pin '{pin}' is not wired to any source expression. " +
                 $"Pins fed on this node: [{string.Join(", ", fedPins)}]");
         }
+    }
+
+    /// <summary>
+    /// Assert that some expression of providerClass is wired into the named pin of an expression of
+    /// consumerClass, scanning every node that carries either class.
+    ///
+    /// ExpectExpressionInputLinks above selects the first node matching a class name, which is
+    /// ambiguous as soon as a graph holds two of them: a material that samples a height map and a
+    /// diffuse map has two TextureSample nodes, and the assertion then reports the pins of whichever
+    /// node the read returned first - the height sample, unwired by design - instead of the diffuse
+    /// one the provider actually feeds (No. 123 question 3 failed exactly that way). Naming both
+    /// sides of the wire removes the ambiguity, and it is the assertion No. 118 question 4 currently
+    /// has to skip for the same reason.
+    /// </summary>
+    public static void ExpectExpressionInputLinkFrom(TestContext ctx, string assetPath,
+        string consumerClass, string pin, string providerClass)
+    {
+        var response = EditorCall(ctx, "get_asset_ir", new { path = assetPath, level = "graph" });
+        ctx.AssertTrue(GetBool(response, "success"), $"get_asset_ir {assetPath}: {GetStr(response, "error")}");
+        var nodes = response["response"]?["definition"]?["nodes"]?.AsArray();
+        ctx.AssertTrue(nodes is not null, $"get_asset_ir {assetPath}: definition carries no nodes: {response.ToJsonString()}");
+
+        var providers = nodes!.Where(n => n?["type"]?.GetValue<string>() == providerClass)
+            .Select(n => n?["id"]?.GetValue<string>() ?? "")
+            .ToList();
+        ctx.AssertTrue(providers.Count > 0,
+            $"{assetPath}: no expression of type '{providerClass}' in the graph. Built graph: {DescribeNodes(nodes)}");
+
+        var consumers = nodes.Where(n => n?["type"]?.GetValue<string>() == consumerClass)
+            .Select(n => n?["id"]?.GetValue<string>() ?? "?")
+            .ToList();
+        ctx.AssertTrue(consumers.Count > 0,
+            $"{assetPath}: no expression of type '{consumerClass}' in the graph. Built graph: {DescribeNodes(nodes)}");
+
+        bool wired = nodes.Any(node => node?["type"]?.GetValue<string>() == consumerClass
+            && node?["inputs"] is JsonArray inputs
+            && inputs.Any(i => string.Equals(i?["name"]?.GetValue<string>(), pin, StringComparison.OrdinalIgnoreCase)
+                && providers.Contains(i?["expression"]?.GetValue<string>() ?? "")));
+        ctx.AssertTrue(wired,
+            $"{assetPath}: no '{consumerClass}' node has its '{pin}' input fed by a '{providerClass}' node " +
+            $"(consumers [{string.Join(", ", consumers)}], providers [{string.Join(", ", providers)}]). " +
+            $"Built graph: {DescribeNodes(nodes)}");
     }
 
     /// <summary>

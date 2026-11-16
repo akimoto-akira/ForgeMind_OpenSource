@@ -1,202 +1,243 @@
-﻿# Roadmap di sviluppo di ForgeMind
+# Roadmap di sviluppo di ForgeMind
 
-Questa roadmap illustra lo stato di avanzamento dello sviluppo delle capacità di generazione asset di ForgeMind, raggruppata per dominio e stato, ed è aggiornata continuamente man mano che lo sviluppo procede. Origine dati: snapshot asset dello Step 3 (2026-11-03).
+Questa roadmap mostra l'avanzamento delle capacità di generazione asset di ForgeMind, raggruppate per dominio e stato, e viene aggiornata con il procedere dello sviluppo. Fonte dei dati: snapshot dei materiali dello Step 3 (eseguito il 2026-11-16).
 
 ## Panoramica
 
 | Stato | Quantità |
 | --- | ---: |
-| Completato | 99 |
-| In sviluppo | 7 |
-| Pianificato | 47 |
-| Totale | 153 |
+| Completato | 127 |
+| In sviluppo | 2 |
+| Pianificato | 56 |
+| Totale | 185 |
 
-## Esplora per dominio
+## Per dominio
 
 | Dominio | Completato | In sviluppo | Pianificato |
 | --- | ---: | ---: | ---: |
 | Blueprint | 72 | 1 | 0 |
-| Material | 27 | 5 | 29 |
-| Altro | 0 | 1 | 18 |
+| Materiale | 55 | 0 | 0 |
+| UMG | 0 | 0 | 19 |
+| Modellazione personaggi | 0 | 0 | 19 |
+| Modellazione hard surface | 0 | 0 | 18 |
+| Infrastruttura | 0 | 1 | 0 |
 
 ## Blueprint
 
 ### Completato (72)
 
+- Blueprint ArrayOps
+- Blueprint AsyncLoad
+- Blueprint Audio
+- Blueprint Bitmask
+- Blueprint Camera
 - Blueprint Cast
-- Blueprint Ease
-- Blueprint EditableVar
-- Blueprint Inherit
-- Blueprint Interface
-- Blueprint SpawnActor
-- Blueprint Struct
-- Blueprint ciclo for
-- Blueprint ramo if
-- Blueprint ciclo while
-- Blueprint Eventi
-- Blueprint Dispatcher di eventi
-- Blueprint Streaming dei livelli
-- Blueprint Blueprint di livello
-- Blueprint Funzione
-- Blueprint Libreria di funzioni
-- Blueprint Material dinamico
-- Blueprint Variabile
-- Blueprint Partita salvata
-- Blueprint Macro
-- Blueprint Libreria di macro
-- Blueprint Timer
-- Blueprint Variabile locale
-- Blueprint Interpolazione
-- Blueprint Costruisci oggetto
-- Blueprint Script di costruzione
-- Blueprint Chiamata alla classe padre
-- Blueprint Associazione evento di istanza
-- Blueprint Disegno di debug
-- Blueprint Nodo di selezione
+- Blueprint CharacterMove
 - Blueprint ClassDefault
 - Blueprint Collision
+- Blueprint Component
 - Blueprint ContainerMapSet
 - Blueprint Curve
-- Blueprint Enum
-- Blueprint EnumForEach
-- Blueprint FlowControl
-- Blueprint Gate
-- Blueprint Particle
-- Blueprint SoftRef
-- Blueprint ArrayOps
-- Blueprint Bitmask
 - Blueprint DataAsset
 - Blueprint DataTable
 - Blueprint Delay
 - Blueprint DelegateBind
 - Blueprint Destroy
+- Blueprint Ease
+- Blueprint EditableVar
+- Blueprint EnhancedInput
+- Blueprint Enum
+- Blueprint EnumForEach
+- Blueprint FlowControl
+- Blueprint Gate
+- Blueprint Inherit
 - Blueprint Input
+- Blueprint Interface
 - Blueprint LineTrace
 - Blueprint Math
 - Blueprint MathExpr
 - Blueprint NetReplication
+- Blueprint Operator
+- Blueprint Particle
+- Blueprint Physics
+- Blueprint PredictProjectile
 - Blueprint Random
+- Blueprint Reference
 - Blueprint Rotation
 - Blueprint Select
 - Blueprint ShapeTrace
+- Blueprint SoftRef
+- Blueprint SpawnActor
 - Blueprint Spline
-- Blueprint Timeline
-- Blueprint Vector
-- Blueprint Camera
-- Blueprint Physics
-- Blueprint Text
-- Blueprint AsyncLoad
-- Blueprint Audio
-- Blueprint CharacterMove
-- Blueprint Component
-- Blueprint EnhancedInput
-- Blueprint Operator
-- Blueprint PredictProjectile
-- Blueprint Reference
+- Blueprint Struct
 - Blueprint Subsystem
+- Blueprint Text
+- Blueprint Timeline
 - Blueprint Transform
+- Blueprint Vector
+- Blueprint ciclo for
+- Blueprint ramo if
+- Blueprint ciclo while
+- Blueprint eventi
+- Blueprint dispatcher di eventi
+- Blueprint streaming dei livelli
+- Blueprint blueprint di livello
+- Blueprint funzione
+- Blueprint libreria di funzioni
+- Blueprint materiale dinamico
+- Blueprint variabile
+- Blueprint salvataggio partita
+- Blueprint macro
+- Blueprint libreria di macro
+- Blueprint timer
+- Blueprint variabile locale
+- Blueprint interpolazione
+- Blueprint creazione oggetto
+- Blueprint script di costruzione
+- Blueprint chiamata alla classe padre
+- Blueprint binding evento di istanza
+- Blueprint disegno di debug
+- Blueprint nodo di selezione
 
 ### In sviluppo (1)
 
 - Blueprint RuntimeComponent
 
-## Material
+## Materiale
 
-### Completato (27)
+### Completato (55)
 
-- Material Material ARCamera
-- Material Material ArcTrigLog
-- Material Material Attributes
-- Material Material CollectionPerInstance
-- Material Material Compare
-- Material Material Constant
-- Material Material ControlFlowCustom
-- Material Material CustomNormalOutputs
-- Material Material Decal
-- Material Material DistanceField
-- Material Material Function
-- Material Material If
-- Material Material Interpolation
-- Material Material Landscape
-- Material Material LayersAndChannelMask
-- Material Material LightVector
-- Material Material NormalAndDepth
-- Material Material ParamsExtra
-- Material Material ScalarParam
-- Material Material SceneTextures
-- Material Material SkyAtmosphere
-- Material Material StaticBool
-- Material Material Switches
-- Material Material Transform
-- Material Material VertexAndInterpolator
-- Material Material VolumeCloud
-- Material Material WorldPosition
+- Materiale Material ARCamera
+- Materiale Material ArcTrigLog
+- Materiale Material Arithmetic
+- Materiale Material ArithmeticExtra
+- Materiale Material Attributes
+- Materiale Material CameraEffects
+- Materiale Material CollectionPerInstance
+- Materiale Material Compare
+- Materiale Material ComponentMask
+- Materiale Material Constant
+- Materiale Material ControlFlowCustom
+- Materiale Material CoordinateTransform
+- Materiale Material CullFadeLocals
+- Materiale Material CustomHlsl
+- Materiale Material CustomNormalOutputs
+- Materiale Material Decal
+- Materiale Material DistanceField
+- Materiale Material FontTextureTools
+- Materiale Material Function
+- Materiale Material Hair
+- Materiale Material HairStrata
+- Materiale Material If
+- Materiale Material Interpolation
+- Materiale Material Landscape
+- Materiale Material LayersAndChannelMask
+- Materiale Material LightVector
+- Materiale Material MathFunctions
+- Materiale Material MiscMath
+- Materiale Material MiscTwo
+- Materiale Material Noise
+- Materiale Material NormalAndDepth
+- Materiale Material ParamsExtra
+- Materiale Material ParticleExpressions
+- Materiale Material ParticleExtra
+- Materiale Material PreSkinnedSources
+- Materiale Material ReplaceSwitch
+- Materiale Material ReplaceSwitchExtra
+- Materiale Material RuntimeVirtualTexture
+- Materiale Material ScalarParam
+- Materiale Material SceneTextures
+- Materiale Material SkyAtmosphere
+- Materiale Material SpaceVectorBasics
+- Materiale Material SpecialMath
+- Materiale Material SpeedTree
+- Materiale Material StaticBool
+- Materiale Material Switches
+- Materiale Material TextureObject
+- Materiale Material TextureSampling
+- Materiale Material TimeAndScene
+- Materiale Material Transform
+- Materiale Material VectorOperations
+- Materiale Material VectorParameter
+- Materiale Material VertexAndInterpolator
+- Materiale Material VolumeCloud
+- Materiale Material WorldPosition
 
-### In sviluppo (5)
+## UMG
 
-- Material Material ParticleExpressions
-- Material Material ParticleExtra
-- Material Material PreSkinnedSources
-- Material Material SpaceVectorBasics
-- Material Material TimeAndScene
+### Pianificato (19)
 
-### Pianificato (29)
+- UMG tipi di patch e semantica degli errori
+- UMG animazione dei widget
+- UMG binding di eventi e delegate
+- UMG livelli e classi generate
+- UMG commutatori, slot denominati e riferimenti tra blueprint
+- UMG immagini, bordi e spaziature
+- UMG liste, alberi e viste a riquadri
+- UMG dimensioni, scalatura e contenitori di ritenzione
+- UMG pulsanti, caselle e slider
+- UMG a capo e contenitori a scorrimento
+- UMG widget di testo
+- UMG famiglie di widget speciali
+- UMG layout canvas e ancoraggi
+- UMG contenitori a scatola
+- UMG scene composite e batch trasversali
+- UMG contenitori a griglia e sovrapposizione
+- UMG dichiarazione degli asset e CRUD
+- UMG barre di avanzamento, input numerico e menu a tendina
+- UMG proprietà comuni e visibilità
 
-- Material Parametro vettoriale
-- Material Operazioni vettoriali
-- Material Rumore
-- Material Nodi di utilità nel grafico
-- Material Trasformazione delle coordinate
-- Material Capelli / Strata / Output personalizzato
-- Material Capelli (Hair)
-- Material Font / Strumenti di texture
-- Material Funzioni matematiche
-- Material Tempo / Campionamento della scena
-- Material Sostituzione / Integrazione interruttore
-- Material Sostituzione / Interruttore di rendering
-- Material Varie 2
-- Material Matematica varia / Espressioni di utilità
-- Material Matematica speciale
-- Material Fotocamera / Campionamento effetti visivi
-- Material Fondamenti dei vettori spaziali
-- Material Integrazione aritmetica
-- Material Operazioni aritmetiche
-- Material Integrazione particelle
-- Material Espressioni delle particelle
-- Material Oggetto texture
-- Material Campionamento della texture
-- Material HLSL personalizzato
-- Material Skinning / Pre-deformazione
-- Material Dissolvenza / Ritaglio / Locale
-- Material Texture virtuale a runtime RVT
-- Material Maschera di canale
-- Material SpeedTree
+## Modellazione personaggi
 
-## Altro
+### Pianificato (19)
 
-### In sviluppo (1)
+- Modellazione personaggi mascella, guance e orecchie
+- Modellazione personaggi profili di corporatura e quote ormonali
+- Modellazione personaggi isomorfismo bidirezionale e determinismo
+- Modellazione personaggi differenze della mesh di base e livelli di verifica
+- Modellazione personaggi forma della testa, fronte, sopracciglia e collo
+- Modellazione personaggi pose ed espressioni
+- Modellazione personaggi macroparametri e alberi dei pesi
+- Modellazione personaggi simmetria e asimmetria
+- Modellazione personaggi calcolo inverso delle misure e rilevamenti
+- Modellazione personaggi braccia e mani
+- Modellazione personaggi occhi
+- Modellazione personaggi centroidi etnici e tonalità della pelle
+- Modellazione personaggi torace e caratteri sessuali
+- Modellazione personaggi gambe, ginocchia e piedi
+- Modellazione personaggi dichiarazione degli asset e CRUD
+- Modellazione personaggi torso, vita e bacino
+- Modellazione personaggi accessori e abbigliamento
+- Modellazione personaggi scheletro, pesi, suddivisione ed esportazione
+- Modellazione personaggi naso e labbra
 
-- Engine Basics Engine List
+## Modellazione hard surface
 
 ### Pianificato (18)
 
-- Hard Surface Array
-- Hard Surface Bevel
-- Hard Surface Boolean
-- Hard Surface Bridge
-- Hard Surface Create
-- Hard Surface Deform
-- Hard Surface Extrude
-- Hard Surface Inset
-- Hard Surface Loop Cut
-- Hard Surface Merge
-- Hard Surface Mirror
-- Hard Surface Solidify
-- Hard Surface Subdivide
-- Hard Surface Transform
-- Hard Surface Posizionamento livelli / Posizionamento batch
-- Hard Surface Creazione primitive e output StaticMesh
-- Hard Surface Pipeline di operazioni combinate
-- Hard Surface Dichiarazione pipeline
+- Hard Surface array
+- Hard Surface bevel
+- Hard Surface boolean
+- Hard Surface bridge
+- Hard Surface create
+- Hard Surface deform
+- Hard Surface extrude
+- Hard Surface inset
+- Hard Surface loop_cut
+- Hard Surface merge
+- Hard Surface mirror
+- Hard Surface solidify
+- Hard Surface subdivide
+- Hard Surface transform
+- Hard Surface posizionamento nel livello / posizionamento massivo
+- Hard Surface creazione di primitive e output StaticMesh
+- Hard Surface pipeline di operazioni combinate
+- Hard Surface dichiarazione della pipeline
 
-> Questa roadmap elenca solo i nomi visualizzati dei progetti; i dati di avanzamento esatti seguono lo snapshot più recente della raccolta asset.
+## Infrastruttura
+
+### In sviluppo (1)
+
+- Fondamenti del motore Engine List
+
+> Questa roadmap elenca solo i nomi visualizzati dei progetti; i dati esatti di avanzamento seguono l'ultimo snapshot di raccolta.

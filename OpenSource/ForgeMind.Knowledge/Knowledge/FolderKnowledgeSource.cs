@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Hoshino Kennji
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ForgeMindServer.Engine;
 
 namespace ForgeMind.Knowledge;
@@ -13,7 +14,13 @@ internal static class KnowledgeJson
 {
     public static readonly JsonSerializerOptions Options = new()
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+
+        // Categories are stored as lower-case strings ("cpp", "build"), so the enum must be readable from a
+        // string as well. Without this converter the deserializer rejects the ENTIRE index on the first
+        // category it meets, and ParseIndex below swallows that exception — every entry in the bucket turns
+        // invisible with no error anywhere. The camel-case policy matches the spelling used in the files.
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: true) }
     };
 
     /// <summary>Parses an index.json payload; returns an empty index on failure.</summary>

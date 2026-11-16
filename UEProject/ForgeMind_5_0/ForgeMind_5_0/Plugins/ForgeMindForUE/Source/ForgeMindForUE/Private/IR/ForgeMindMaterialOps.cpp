@@ -16,6 +16,8 @@
 #include "Materials/MaterialExpressionFunctionInput.h"
 #include "Materials/MaterialExpressionFunctionOutput.h"
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
+#include "Materials/MaterialExpressionComment.h"
+#include "Materials/MaterialExpressionComposite.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionLandscapeLayerBlend.h"
 #include "Materials/MaterialExpressionSetMaterialAttributes.h"
@@ -520,6 +522,24 @@ UMaterialExpression* ForgeMindMaterial::CreateExpression(UObject* Asset, UClass*
 	{
 		return nullptr;
 	}
+	// A composite is refused for the same reason an abstract class is: what it would become is
+	// not a usable object. Its pins come from two pin-base expressions that its own constructor
+	// never assigns - only FMaterialEditor::CreateNewMaterialExpressionComposite builds them,
+	// and it needs a live UMaterialGraph to AddExpression the node, read the
+	// UMaterialGraphNode_Composite back off it and AddSubGraph the bound graph
+	// (MaterialEditor.cpp:5005-5029). Left null, six of the class's editor overrides dereference
+	// them without a guard: GetInput / GetInputName / GetInputType / GetOutputType /
+	// IsExpressionConnected / ConnectExpression all read InputExpressions->ReroutePins or
+	// OutputExpressions->ReroutePins (MaterialExpressions.cpp:10818-10876), so the first pin
+	// query after the saved asset is opened in the material editor kills the session - the test
+	// run itself passed, the crash only surfaced on opening the graph. Allocating the two pin
+	// bases here would not be a fix either: a composite's pins are its ReroutePins, and with that
+	// array empty any index reaches the check(false) of MaterialExpressions.cpp:10848 / 10859.
+	// Wrapping a subgraph is a capability of the editor-side creation path, not of this funnel.
+	if (Class == UMaterialExpressionComposite::StaticClass())
+	{
+		return nullptr;
+	}
 	UMaterial* Material = Cast<UMaterial>(Asset);
 	// When execution flow is enabled, already-created begin/end nodes must be reused; do not create an unreferenced pair.
 	if (Material != nullptr)
@@ -565,6 +585,26 @@ UMaterialExpression* ForgeMindMaterial::CreateExpression(UObject* Asset, UClass*
 		FString Error;
 		SetValue(Expression, TEXT("ParameterName"), MakeShared<FJsonValueString>(ParameterName), Error);
 		Expression->UpdateParameterGuid(true, true);
+	}
+
+	// A comment box needs a size before it is visible at all: UMaterialExpressionComment's
+	// constructor seeds CommentColor and FontSize only, leaving SizeX / SizeY at 0, and the
+	// material editor draws the frame straight from those two (MaterialGraphNode_Comment.cpp).
+	// A bridge-created comment therefore lived in the asset while rendering as nothing - the
+	// expression read-back still counted it, so no check reported the difference. 400x100 is the
+	// fallback the editor itself authors when there is no selection to bound
+	// (MaterialEditor.cpp:5086-5087). Only a missing size is filled, so a caller that sets
+	// sizeX / sizeY after creation keeps its own numbers.
+	if (UMaterialExpressionComment* Comment = Cast<UMaterialExpressionComment>(Expression))
+	{
+		if (Comment->SizeX <= 0)
+		{
+			Comment->SizeX = 400;
+		}
+		if (Comment->SizeY <= 0)
+		{
+			Comment->SizeY = 100;
+		}
 	}
 
 	// A function interface expression is identified by its Id across save / load (see

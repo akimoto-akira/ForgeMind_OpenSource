@@ -43,9 +43,10 @@ public sealed class KnowledgeTool : ITool
         "Actions: 'list' (browse entries, optional 'category' filter), " +
         "'search' (keyword search, requires 'query'), " +
         "'get' (fetch the full lesson, requires 'id'). " +
-        "Version scope comes from 'engineVersion' — an EngineVersion enum member name " +
-        "such as 'UE_5_4' (the universal bucket is always searched as well); " +
-        "otherwise the host's current project engine version is used, then universal.";
+        "Version scope comes from 'engineVersion' — '5.4', 'UE_5_4' and 'ue-5.4' are equivalent, while " +
+        "'ue-universal' (all UE versions) and 'universal' (engine-independent) select a whole layer. " +
+        "A version query automatically covers both universal layers. " +
+        "Otherwise the host's current project engine version is used, then universal.";
 
     public string GetDisplayName() => "Knowledge Base";
 
@@ -66,7 +67,7 @@ public sealed class KnowledgeTool : ITool
                 {
                     ["type"] = "string",
                     ["description"] = "List only: filter by category",
-                    ["enum"] = new[] { "Cpp", "Blueprint", "Material", "Other" }
+                    ["enum"] = new[] { "Cpp", "Blueprint", "Material", "Build", "Other" }
                 },
                 ["query"] = new Dictionary<string, object>
                 {
@@ -81,8 +82,10 @@ public sealed class KnowledgeTool : ITool
                 ["engineVersion"] = new Dictionary<string, object>
                 {
                     ["type"] = "string",
-                    ["description"] = "Engine version bucket: an EngineVersion enum member name such as " +
-                                      "'UE_5_4' (or 'universal'). Version numbers like '5.4' are NOT accepted. " +
+                    ["description"] = "Engine version bucket. Accepts '5.4', '5.4.1', 'UE_5_4' or 'ue-5.4' " +
+                                      "(all equivalent), or a universal layer: 'ue-universal' (every UE version) " +
+                                      "or 'universal' (engine-independent). A version query automatically covers " +
+                                      "the ue-universal and universal layers. " +
                                       "Defaults to the host's current project engine version, then universal."
                 }
             },
@@ -110,11 +113,13 @@ public sealed class KnowledgeTool : ITool
 
         (string bucket, string versionSource, List<string> notes) = ResolveTargetVersion(parameters);
 
-        // Route by engine version: one branch per supported version. Bucket tag is the enum value name ("UE_5_4"),
-        // currently all versions share logic -> unified RunUnrealKnowledge; when a version diverges,
-        // modify the corresponding case (no extra engine-specific file or registration needed).
-        // "universal" is the universal bucket, not a specific version, falls through to the default branch.
-        EngineVersion? engineVersion = EngineVersions.Parse(bucket);
+        // Route by engine version: one branch per supported version. The bucket tag is the on-disk form
+        // ("ue-5.4"), so it must be parsed with ParseBucket, not Parse: Parse only accepts public-parameter
+        // enum names ("UE_5_4") and would return null here, dropping every version into the default branch.
+        // Currently all versions share logic -> unified RunUnrealKnowledge; when a version diverges, modify
+        // the corresponding case (no extra engine-specific file or registration needed).
+        // The universal layers ("universal" / "ue-universal") are not concrete versions -> default branch.
+        EngineVersion? engineVersion = EngineVersions.ParseBucket(bucket);
         return engineVersion switch
         {
             EngineVersion.UE_5_0 =>
@@ -141,8 +146,9 @@ public sealed class KnowledgeTool : ITool
     }
 
     /// <summary>
-    /// <summary>Shared knowledge base implementation for all current versions (list / search / get).</summary>
-        // When a version diverges in the future, modify the corresponding case in <see cref="Execute"/> to take a different branch.
+    /// Shared knowledge base implementation for all current versions (list / search / get).
+    /// <para>When a version diverges in the future, modify the corresponding case in <see cref="Execute"/>
+    /// to take a different branch.</para>
     /// </summary>
     private static ToolResult RunUnrealKnowledge(
         string action, KnowledgeStore store, string bucket, string versionSource,
@@ -309,13 +315,12 @@ public sealed class KnowledgeTool : ITool
 
     /// <summary>
     /// Resolves the target version bucket.
-    /// <para>An explicit <c>engineVersion</c> parameter wins and is accepted
-    /// <b>only as an EngineVersion enum member name</b> ("UE_5_4"); a version number
-    /// like "5.4" is invalid and falls back to universal with a note.</para>
-    /// <para>Otherwise the host-computed default is used — that value comes from the
-    /// project's EngineAssociation, so it goes through
-    /// <see cref="EngineVersions.FromAssociation"/> to map "5.4" onto the enum, and
-    /// the resulting <b>enum member name</b> is used as the bucket marker.</para>
+    /// <para>An explicit <c>engineVersion</c> parameter wins. Several spellings are accepted because the
+    /// bucket tag has changed shape: the enum name ("UE_5_4"), the plain number ("5.4"), a full
+    /// association string ("5.4.1"), and the on-disk bucket tag ("ue-5.4"). "universal" and
+    /// "ue-universal" name a universal layer directly and are not concrete versions.</para>
+    /// <para>Otherwise the host-computed default is used — that value comes from the project's
+    /// EngineAssociation, so it goes through <see cref="EngineVersions.FromAssociation"/>.</para>
     /// </summary>
     private (string Bucket, string Source, List<string> Notes) ResolveTargetVersion(
         Dictionary<string, object> parameters)
@@ -325,13 +330,24 @@ public sealed class KnowledgeTool : ITool
         if (parameters.TryGetValue("engineVersion", out object? versionObj) &&
             !string.IsNullOrWhiteSpace(versionObj?.ToString()))
         {
-            string raw = versionObj!.ToString()!;
-            EngineVersion? parsed = EngineVersions.Parse(raw);
+            string raw = versionObj!.ToString()!.Trim();
+
+            // A universal layer is named explicitly and maps to itself, not onto a version.
+            if (string.Equals(raw, EngineVersions.UeUniversalBucket, StringComparison.OrdinalIgnoreCase))
+                return (EngineVersions.UeUniversalBucket, "parameter", notes);
+
+            if (string.Equals(raw, EngineVersions.UniversalBucket, StringComparison.OrdinalIgnoreCase))
+                return (EngineVersions.UniversalBucket, "parameter", notes);
+
+            EngineVersion? parsed =
+                EngineVersions.Parse(raw)                // "UE_5_4"
+                ?? EngineVersions.FromAssociation(raw)   // "5.4" / "5.4.1"
+                ?? EngineVersions.ParseBucket(raw);      // "ue-5.4"
 
             if (parsed == null)
             {
-                notes.Add($"'{raw}' is not a valid engine version - expected an EngineVersion " +
-                          "enum member name such as 'UE_5_4' (or 'universal'); falling back to universal");
+                notes.Add($"'{raw}' is not a valid engine version - expected '5.4', 'UE_5_4' or 'ue-5.4' " +
+                          "(or 'universal' / 'ue-universal'); falling back to universal");
                 return (EngineVersions.UniversalBucket, "parameter(invalid)", notes);
             }
 
@@ -349,9 +365,7 @@ public sealed class KnowledgeTool : ITool
         return (EngineVersions.UniversalBucket, "default", notes);
     }
 
-    /// <summary>Human-readable scope name: universal alone, or universal plus the bucket.</summary>
+    /// <summary>Human-readable scope name: the layer chain this query actually covers.</summary>
     private static string ScopeName(string bucket) =>
-        string.Equals(bucket, EngineVersions.UniversalBucket, StringComparison.OrdinalIgnoreCase)
-            ? "universal"
-            : "universal + " + bucket;
+        string.Join(" + ", EngineVersions.ScopeBuckets(bucket));
 }

@@ -94,7 +94,16 @@ public static class EngineVersions
     /// </summary>
     public const string UniversalBucket = "universal";
 
-    /// <summary>Bucket name in "5.4" form → enum value (strict major.minor match).</summary>
+    /// <summary>
+    /// Engine-wide universal bucket: content that holds for every version <b>of Unreal Engine</b> but not
+    /// for other engines ForgeMind may serve later. A version query covers
+    /// [ue-5.4 → ue-universal → universal], the two universals being the inner and the outer layer.
+    /// <para>Engine-prefixed on purpose: a future engine's own universal layer (e.g. "unity-universal")
+    /// must not be swept up by UE queries. <see cref="UniversalBucket"/> stays engine-neutral because the
+    /// outer layer really is shared by every engine.</para>
+    /// </summary>
+    public const string UeUniversalBucket = "ue-universal";
+
     /// <summary>Enum value name → enum ("UE_5_4", case-insensitive) — used for public parameters.</summary>
     private static readonly Dictionary<string, EngineVersion> ByName = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -180,10 +189,83 @@ public static class EngineVersions
     }
 
     /// <summary>
-    /// Enum value → version bucket tag. <b>The bucket tag is the enum value name itself</b> (e.g. "UE_5_4");
-    /// knowledge base version directories and index entries use it as their identifier.
+    /// Enum value → version bucket tag, in engine-prefixed "ue-5.4" form.
+    /// <para><b>Why the prefix:</b> once ForgeMind serves more than one engine, bare version numbers
+    /// collide — a future "2022" for Unity would be indistinguishable from a UE bucket. The engine
+    /// prefix keeps every bucket globally unique, and it is also the only form
+    /// <see cref="IsValidBucketName"/> has to accept (no '/' allowed, so nesting is not an option).</para>
+    /// <para><b>Why the number and not the enum name:</b> an earlier revision tagged buckets with
+    /// "UE_5_4" while the directories on disk were named "5.4"; every version bucket silently resolved
+    /// to a path that did not exist, so queries fell through to universal and version-specific entries
+    /// were unreachable. Emitting the number here keeps code and directory naming identical by
+    /// construction.</para>
     /// </summary>
-    public static string ToBucket(EngineVersion version) => version.ToString();
+    public static string ToBucket(EngineVersion version) => "ue-" + ToVersionNumber(version);
+
+    /// <summary>Enum value → the "major.minor" number it stands for ("UE_5_4" → "5.4").</summary>
+    public static string ToVersionNumber(EngineVersion version) =>
+        version switch
+        {
+            EngineVersion.UE_5_0 => "5.0",
+            EngineVersion.UE_5_1 => "5.1",
+            EngineVersion.UE_5_2 => "5.2",
+            EngineVersion.UE_5_3 => "5.3",
+            EngineVersion.UE_5_4 => "5.4",
+            EngineVersion.UE_5_5 => "5.5",
+            EngineVersion.UE_5_6 => "5.6",
+            EngineVersion.UE_5_7 => "5.7",
+            EngineVersion.UE_5_8 => "5.8",
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(version), version, "Unmapped engine version - add it to EngineVersion and ByBucket")
+        };
+
+    /// <summary>
+    /// Parses a bucket tag in engine-prefixed "ue-5.4" form.
+    /// <para>Separate from <see cref="Parse"/> on purpose: <see cref="Parse"/> serves public parameters and
+    /// accepts only the enum name ("UE_5_4"), while this one takes the on-disk tag. Internal routing
+    /// resolves a bucket first and then needs to map it back onto a version. Universal layers
+    /// ("universal" / "ue-universal") are not concrete versions and return <see langword="null"/>.</para>
+    /// </summary>
+    public static EngineVersion? ParseBucket(string? bucket)
+    {
+        if (string.IsNullOrWhiteSpace(bucket))
+            return null;
+
+        string text = bucket.Trim();
+
+        if (!text.StartsWith("ue-", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        // "ue-universal" lands here with "universal", which ByNumber does not contain
+        return ByNumber.TryGetValue(text.Substring(3), out EngineVersion version) ? version : null;
+    }
+
+    /// <summary>
+    /// The buckets a query must cover, <b>narrowest first</b>.
+    /// <para>The order carries meaning: callers dedupe by entry id while walking the list and keep the
+    /// first hit, so narrowest-first is what makes a version-specific entry shadow the engine-wide one,
+    /// which in turn shadows the global one. Reversing this list would silently invert precedence.</para>
+    /// <para>Narrow contains wide, never the other way round: a version sees all three layers, the
+    /// engine-wide layer sees itself plus the global one, and an explicit "universal" query sees only
+    /// the global layer — asking for the outermost scope must not drag the engine-wide layer in.</para>
+    /// </summary>
+    public static IReadOnlyList<string> ScopeBuckets(string? bucket)
+    {
+        if (string.IsNullOrWhiteSpace(bucket))
+            return new[] { UniversalBucket };
+
+        string trimmed = bucket.Trim();
+
+        // Outermost layer: nothing sits above it
+        if (string.Equals(trimmed, UniversalBucket, StringComparison.OrdinalIgnoreCase))
+            return new[] { UniversalBucket };
+
+        // Engine-wide layer still sits inside the global one
+        if (string.Equals(trimmed, UeUniversalBucket, StringComparison.OrdinalIgnoreCase))
+            return new[] { UeUniversalBucket, UniversalBucket };
+
+        return new[] { trimmed, UeUniversalBucket, UniversalBucket };
+    }
 
     /// <summary>
     /// Validates a bucket name / entry id: only letters, digits, underscore, hyphen, and dot are allowed

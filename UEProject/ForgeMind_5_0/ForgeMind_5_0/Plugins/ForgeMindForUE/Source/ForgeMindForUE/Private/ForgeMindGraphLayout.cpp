@@ -27,6 +27,7 @@
 #include "K2Node_MakeStruct.h"
 #include "K2Node_VariableGet.h"
 #include "Layout/ChildrenBase.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialExpression.h"
 #include "Materials/MaterialExpressionComment.h"
 #include "MaterialGraph/MaterialGraph.h"
@@ -1554,6 +1555,46 @@ namespace
 
 		return Bottom - Y;
 	}
+
+	/**
+	 * The column the material layout measures itself against: the sink.
+	 *
+	 * Material placement is anchored on the sink's own position, never on a hard-coded
+	 * X = 0.  Pinning the placed column to 0 put every expression that feeds the output
+	 * node exactly on top of that node - a freshly created material has its output node
+	 * at 0,0 - so the sink ended up buried under its own providers.
+	 *
+	 *   * Sink inside the laid-out items: the editor graph's UMaterialGraphNode_Root, or a
+	 *     material function's UMaterialExpressionFunctionOutput.  The sink is just another
+	 *     head, so each head keeps its own X and the providers expand to its left.
+	 *   * Sink outside the laid-out items: a plain material's output node is an editor
+	 *     graph node, not an expression, so it is absent from the expression list.  The
+	 *     engine keeps its position on the asset itself (UMaterial::EditorX / EditorY -
+	 *     the very pair UMaterialGraphNode_Root::UpdateNodePosition reads back into the
+	 *     graph node), and the expressions feeding it take the column just to that node's
+	 *     left, leaving the output node its own space.
+	 */
+	struct FMaterialSink
+	{
+		/** Left edge of the sink node itself. */
+		int32 X = 0;
+		/** Top edge of the sink node itself; the first block starts at this Y. */
+		int32 Y = 0;
+		/** True when the sink is not one of the laid-out items and has to be kept clear. */
+		bool bOutsideItems = false;
+	};
+
+	/**
+	 * Left edge of a block head under the sink rule: one GapX clear of the sink's left
+	 * edge when the sink sits outside the laid-out items, otherwise the head's own current
+	 * X - a head that is itself the sink, or a block nothing consumes, stays where it is.
+	 * Both material front-ends ask this one question, so the rule cannot diverge between
+	 * the editor graph and the expression list.
+	 */
+	int32 MaterialBlockLeftX(const FMaterialSink& Sink, int32 OwnX, int32 Width, const FLayoutParams& Params)
+	{
+		return Sink.bOutsideItems ? Sink.X - Params.GapX - Width : OwnX;
+	}
 }
 
 void FForgeMindGraphLayout::ArrangeMaterialGraph(UEdGraph* Graph, const TArray<UEdGraphNode*>& Nodes)
@@ -1643,6 +1684,10 @@ void FForgeMindGraphLayout::ArrangeMaterialGraph(UEdGraph* Graph, const TArray<U
 	TArray<FIntPoint> Positions;
 	Positions.SetNumUninitialized(Ordered.Num());
 	TSet<int32> Placed;
+	// The sink is one of the nodes being laid out here - UMaterialGraphNode_Root - so it is
+	// not moved anywhere: the block it heads starts at its own X and Y, and every provider
+	// expands to the left from that column.  Nothing is pinned to X = 0.
+	const FMaterialSink Sink;
 	int32 CursorY = Roots.Num() > 0 ? Ordered[Roots[0]]->NodePosY : 0;
 	for (const int32 Root : Roots)
 	{
@@ -1650,19 +1695,21 @@ void FForgeMindGraphLayout::ArrangeMaterialGraph(UEdGraph* Graph, const TArray<U
 		{
 			continue;
 		}
-		// The root stays at X = 0; its providers expand to the LEFT (negative X).
-		const int32 Span = LayoutMaterialItems(Root, 0, CursorY, Params, Items, Placed, Positions);
+		const int32 LeftX = MaterialBlockLeftX(Sink, Ordered[Root]->NodePosX, Items[Root].Width, Params);
+		const int32 Span = LayoutMaterialItems(Root, LeftX, CursorY, Params, Items, Placed, Positions);
 		CursorY += Span + Params.BlockGap;
 	}
 
-	// Catch-all: anything not reached (cycles, orphans).
+	// Catch-all: anything not reached (cycles, orphans).  Each leftover is the head of its
+	// own block, so it keeps its own column instead of piling into the sink's.
 	for (int32 Index = 0; Index < Ordered.Num(); ++Index)
 	{
 		if (Placed.Contains(Index))
 		{
 			continue;
 		}
-		const int32 Span = LayoutMaterialItems(Index, 0, CursorY, Params, Items, Placed, Positions);
+		const int32 LeftX = MaterialBlockLeftX(Sink, Ordered[Index]->NodePosX, Items[Index].Width, Params);
+		const int32 Span = LayoutMaterialItems(Index, LeftX, CursorY, Params, Items, Placed, Positions);
 		CursorY += Span + Params.BlockGap;
 	}
 
@@ -1778,17 +1825,40 @@ void FForgeMindGraphLayout::ArrangeMaterialExpressions(UObject* Asset, const TAr
 		Roots.Add(0);
 	}
 
+	// Resolve the sink.  A plain material's output node is not an expression, so it is
+	// missing from the list entirely while still owning a position - UMaterial::EditorX /
+	// EditorY, the pair the engine writes back from UMaterialGraphNode_Root and reads into
+	// it.  The expressions that feed it must land one column to its LEFT, otherwise every
+	// top-level expression is placed at the output node's own spot and the node is covered.
+	// A material function has no such node: its UMaterialExpressionFunctionOutput is an
+	// ordinary expression inside the laid-out set, so the sink rule degenerates into
+	// "every head keeps its own column", exactly like the editor-graph path above.
+	FMaterialSink Sink;
+#if WITH_EDITORONLY_DATA
+	if (const UMaterial* Material = Cast<UMaterial>(Asset))
+	{
+		Sink.bOutsideItems = true;
+		Sink.X = Material->EditorX;
+		Sink.Y = Material->EditorY;
+	}
+#endif
+
 	TArray<FIntPoint> Positions;
 	Positions.SetNumUninitialized(Ordered.Num());
 	TSet<int32> Placed;
-	int32 CursorY = Ordered[Roots[0]]->MaterialExpressionEditorY;
+	// With an outside sink the first block starts level with that node; otherwise the
+	// blocks keep the vertical order the heads already have.
+	int32 CursorY = Sink.bOutsideItems
+		? Sink.Y
+		: Ordered[Roots[0]]->MaterialExpressionEditorY;
 	for (const int32 Root : Roots)
 	{
 		if (Placed.Contains(Root))
 		{
 			continue;
 		}
-		const int32 Span = LayoutMaterialItems(Root, 0, CursorY, Params, Items, Placed, Positions);
+		const int32 LeftX = MaterialBlockLeftX(Sink, Ordered[Root]->MaterialExpressionEditorX, Items[Root].Width, Params);
+		const int32 Span = LayoutMaterialItems(Root, LeftX, CursorY, Params, Items, Placed, Positions);
 		CursorY += Span + Params.BlockGap;
 	}
 	for (int32 Index = 0; Index < Ordered.Num(); ++Index)
@@ -1797,7 +1867,8 @@ void FForgeMindGraphLayout::ArrangeMaterialExpressions(UObject* Asset, const TAr
 		{
 			continue;
 		}
-		const int32 Span = LayoutMaterialItems(Index, 0, CursorY, Params, Items, Placed, Positions);
+		const int32 LeftX = MaterialBlockLeftX(Sink, Ordered[Index]->MaterialExpressionEditorX, Items[Index].Width, Params);
+		const int32 Span = LayoutMaterialItems(Index, LeftX, CursorY, Params, Items, Placed, Positions);
 		CursorY += Span + Params.BlockGap;
 	}
 

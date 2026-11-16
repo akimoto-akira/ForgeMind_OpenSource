@@ -36,9 +36,13 @@ using Task = System.Threading.Tasks.Task;
 //     or baseline. Question 1 builds the same graph as No. 105 question 1 (Sine(Time) ->
 //     EmissiveColor) but under its own asset names, as the two docs each ask for it.
 //
-// No IR snapshot (VerifyIrSnapshot) is taken: per collaboration spec section 9 a
-// transcribed case must not add one on its own. Coverage is the step commands' business
-// flags, the read-back count of the named expressions, and the output/input link checks.
+// IR snapshot (VerifyIrSnapshot) - the mis-touch comparison - is inserted here on the user's
+// naming of this file (collaboration spec section 9: only once the user points at the file).
+// Each question carries three: the A asset's self baseline, the B asset's self baseline, and one
+// A/B cross-channel parity read taken after B is saved. A baseline freezes only its own channel's
+// graph, so only the parity read asks whether the step commands and the DSL built the same graph.
+// Coverage is the step commands' business flags, the read-back count of the named expressions, the
+// doc/engine divergences noted above, plus this snapshot layer.
 // =========================================================================
 
 public sealed class Material_MathFunctions : ITestCase
@@ -111,6 +115,7 @@ public sealed class Material_MathFunctions : ITestCase
             ("MaterialExpressionSine", 1));
         ExpectOutputLink(ctx, a1, "EmissiveColor", "MaterialExpressionSine");
         ExpectExpressionInputLinks(ctx, a1, "MaterialExpressionSine", "Input");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a1);   // A-side self baseline
 
         // -- B-side: DSL in the documented material syntax --
         ApplyDsl(ctx, "");
@@ -122,6 +127,8 @@ public sealed class Material_MathFunctions : ITestCase
             ("MaterialExpressionSine", 1));
         ExpectOutputLink(ctx, b1, "EmissiveColor", "MaterialExpressionSine");
         ExpectExpressionInputLinks(ctx, b1, "MaterialExpressionSine", "Input");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, b1);       // B-side self baseline
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a1, b1);   // A/B parity (B saved above)
     }
 
     // =====================================================================
@@ -216,6 +223,7 @@ public sealed class Material_MathFunctions : ITestCase
             ("MaterialExpressionClamp", 1));
         ExpectOutputLink(ctx, a2, "BaseColor", "MaterialExpressionClamp");
         ExpectExpressionInputLinks(ctx, a2, "MaterialExpressionPower", "Base", "Exponent");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a2);   // A-side self baseline
 
         // -- B-side: DSL --
         ApplyDsl(ctx, "");
@@ -229,6 +237,8 @@ public sealed class Material_MathFunctions : ITestCase
             ("MaterialExpressionClamp", 1));
         ExpectOutputLink(ctx, b2, "BaseColor", "MaterialExpressionClamp");
         ExpectExpressionInputLinks(ctx, b2, "MaterialExpressionPower", "Base", "Exponent");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, b2);       // B-side self baseline
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a2, b2);   // A/B parity (B saved above)
     }
 
     // =====================================================================
@@ -320,6 +330,7 @@ public sealed class Material_MathFunctions : ITestCase
         ExpectExpressionInputLinks(ctx, a3, "MaterialExpressionFrac", "Input");
         ExpectExpressionInputLinks(ctx, a3, "MaterialExpressionOneMinus", "Input");
         ExpectExpressionInputLinks(ctx, a3, "MaterialExpressionSaturate", "Input");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a3);   // A-side self baseline
 
         // -- B-side: DSL --
         ApplyDsl(ctx, "");
@@ -335,5 +346,7 @@ public sealed class Material_MathFunctions : ITestCase
         ExpectExpressionInputLinks(ctx, b3, "MaterialExpressionFrac", "Input");
         ExpectExpressionInputLinks(ctx, b3, "MaterialExpressionOneMinus", "Input");
         ExpectExpressionInputLinks(ctx, b3, "MaterialExpressionSaturate", "Input");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, b3);       // B-side self baseline
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a3, b3);   // A/B parity (B saved above)
     }
 }

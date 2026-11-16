@@ -37,20 +37,26 @@ using Task = System.Threading.Tasks.Task;
 //     change log removed its questions 2 and 3 (they shared Mat_Decal1_*/Mat_Decal2_*
 //     with the already transcribed No. 84), so only question 1 is transcribed here.
 //
-// Engine-stage caveat, recorded rather than worked around (spec section 6):
+// Engine-stage ruling (spec section 6):
 //   FHLSLMaterialTranslator::SpeedTree returns NonVertexShaderExpressionError() when
 //   ShaderFrequency != SF_Vertex (HLSLMaterialTranslator.cpp:10417-10420), while
-//   MP_BaseColor is a pixel-stage property (MaterialShared.cpp). Wiring the node straight
-//   to BaseColor, as the doc asks, is therefore a combination the engine refuses at
-//   compile time - the same shape as No. 101 question 3 and No. 104 question 1. This case
-//   is transcribed verbatim so the compile gate reports the engine's own verdict: whether
-//   to keep the request as documentation of an impossible combination, or to change the
-//   target (a vertex-stage pin, or a vertex-to-pixel bridge), is the user's decision.
-//   No exception is caught and no assertion is skipped inside the case.
+//   MP_BaseColor is a pixel-stage property (MaterialShared.cpp:4512). Run 20261108_1020
+//   surfaced the engine's own wording - "Invalid node used in pixel/hull/domain shader
+//   input!" - when the node was wired straight to BaseColor as the doc first asked. The
+//   user ruled to change the target to a vertex-stage pin, so both channels now feed
+//   WorldPositionOffset. MP_WorldPositionOffset is registered SF_Vertex
+//   (MaterialShared.cpp:4516) and SetMaterialProperty derives the compile stage from the
+//   property (HLSLMaterialTranslator.cpp:3396-3408), so the node is compiled in SF_Vertex
+//   and the guard passes. This is the same vertex-stage direction No. 104 question 3
+//   uses, which passed the same full run. No node is added and no assertion is skipped.
 //
-// No IR snapshot (VerifyIrSnapshot) is taken: per collaboration spec section 9 a
-// transcribed case must not add one on its own. Coverage is the step commands' business
-// flags, the read-back count of the named expression, and the output link check.
+// IR snapshot (VerifyIrSnapshot) - the mis-touch comparison - is inserted here on the user's
+// naming of this file (collaboration spec section 9: only once the user points at the file).
+// The single transcribed question carries three: the A asset's self baseline, the B asset's
+// self baseline, and one A/B cross-channel parity read taken after B is saved. A baseline
+// freezes only its own channel's graph, so only the parity read asks whether the step commands
+// and the DSL built the same graph. Coverage is the step commands' business flags, the read-back
+// count of the named expression, the engine-stage ruling above, plus this snapshot layer.
 // =========================================================================
 
 public sealed class Material_SpeedTree : ITestCase
@@ -61,16 +67,16 @@ public sealed class Material_SpeedTree : ITestCase
 
     public async Task Run(TestContext ctx)
     {
-        BuildQ1_SpeedTreeColor(ctx);
+        BuildQ1_SpeedTreeWpo(ctx);
 
         await Task.CompletedTask;
     }
 
     // =====================================================================
-    // Q1: SpeedTree -> BaseColor
+    // Q1: SpeedTree -> WorldPositionOffset
     // =====================================================================
 
-    private static void BuildQ1_SpeedTreeColor(TestContext ctx)
+    private static void BuildQ1_SpeedTreeWpo(TestContext ctx)
     {
         // -- A-side: MCP step commands (per task spec) --
         const string a1 = "/Game/Tests/UE5_0/Mat_SpeedTree1_A";
@@ -95,15 +101,16 @@ public sealed class Material_SpeedTree : ITestCase
             fromExpression = speedTreeId,
             fromPin = "",
             toExpression = "Material",
-            toPin = "BaseColor",
-        }), "connected", "connect SpeedTree -> Material.BaseColor");
+            toPin = "WorldPositionOffset",
+        }), "connected", "connect SpeedTree -> Material.WorldPositionOffset");
 
         StepOk(ctx, EditorCall(ctx, "compile_material", new { path = a1 }),
             "compiled", "compile_material Mat_SpeedTree1_A");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = a1 }),
             "saved", "save_asset Mat_SpeedTree1_A");
         ExpectExpressions(ctx, a1, ("MaterialExpressionSpeedTree", 1));
-        ExpectOutputLink(ctx, a1, "BaseColor", "MaterialExpressionSpeedTree");
+        ExpectOutputLink(ctx, a1, "WorldPositionOffset", "MaterialExpressionSpeedTree");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a1);   // A-side self baseline
 
         // -- B-side: DSL --
         ApplyDsl(ctx, "");
@@ -111,6 +118,8 @@ public sealed class Material_SpeedTree : ITestCase
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b1 }),
             "saved", "save_asset Mat_SpeedTree1_B");
         ExpectExpressions(ctx, b1, ("MaterialExpressionSpeedTree", 1));
-        ExpectOutputLink(ctx, b1, "BaseColor", "MaterialExpressionSpeedTree");
+        ExpectOutputLink(ctx, b1, "WorldPositionOffset", "MaterialExpressionSpeedTree");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, b1);       // B-side self baseline
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a1, b1);   // A/B parity (B saved above)
     }
 }

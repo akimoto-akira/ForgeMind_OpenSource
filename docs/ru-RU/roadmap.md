@@ -1,202 +1,243 @@
-﻿# Дорожная карта развития ForgeMind
+# ForgeMind — дорожная карта разработки
 
-Эта дорожная карта отражает прогресс разработки функций генерации ассетов ForgeMind, сгруппированных по областям и статусам, и непрерывно обновляется по мере развития. Источник данных: снимок ассетов шага 3 (2026-11-03).
+Здесь показан прогресс разработки возможностей генерации ассетов ForgeMind в разбивке по областям и статусам; документ обновляется по мере развития проекта. Источник данных: снимок материалов Step 3 (выполнен 2026-11-16).
 
 ## Обзор
 
 | Статус | Количество |
 | --- | ---: |
-| Завершено | 99 |
-| В разработке | 7 |
-| Запланировано | 47 |
-| Всего | 153 |
+| Завершено | 127 |
+| В разработке | 2 |
+| Запланировано | 56 |
+| Итого | 185 |
 
-## Обзор по областям
+## По областям
 
 | Область | Завершено | В разработке | Запланировано |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
-| Material | 27 | 5 | 29 |
-| Прочее | 0 | 1 | 18 |
+| Блюпринты | 72 | 1 | 0 |
+| Материалы | 55 | 0 | 0 |
+| UMG | 0 | 0 | 19 |
+| Моделирование персонажей | 0 | 0 | 19 |
+| Хардсерфейс-моделирование | 0 | 0 | 18 |
+| Инфраструктура | 0 | 1 | 0 |
 
-## Blueprint
+## Блюпринты
 
 ### Завершено (72)
 
-- Blueprint Cast
-- Blueprint Ease
-- Blueprint EditableVar
-- Blueprint Inherit
-- Blueprint Interface
-- Blueprint SpawnActor
-- Blueprint Struct
-- Blueprint цикл for
-- Blueprint ветвление if
-- Blueprint цикл while
-- Blueprint События
-- Blueprint Dispatcher событий
-- Blueprint Стриминг уровней
-- Blueprint Blueprint уровня
-- Blueprint Функция
-- Blueprint Библиотека функций
-- Blueprint Динамический material
-- Blueprint Переменная
-- Blueprint Сохранение игры
-- Blueprint Макрос
-- Blueprint Библиотека макросов
-- Blueprint Таймер
-- Blueprint Локальная переменная
-- Blueprint Интерполяция
-- Blueprint Создание объекта
-- Blueprint Скрипт конструктора
-- Blueprint Вызов родительского класса
-- Blueprint Привязка события экземпляра
-- Blueprint Отладочное рисование
-- Blueprint Узел выбора
-- Blueprint ClassDefault
-- Blueprint Collision
-- Blueprint ContainerMapSet
-- Blueprint Curve
-- Blueprint Enum
-- Blueprint EnumForEach
-- Blueprint FlowControl
-- Blueprint Gate
-- Blueprint Particle
-- Blueprint SoftRef
-- Blueprint ArrayOps
-- Blueprint Bitmask
-- Blueprint DataAsset
-- Blueprint DataTable
-- Blueprint Delay
-- Blueprint DelegateBind
-- Blueprint Destroy
-- Blueprint Input
-- Blueprint LineTrace
-- Blueprint Math
-- Blueprint MathExpr
-- Blueprint NetReplication
-- Blueprint Random
-- Blueprint Rotation
-- Blueprint Select
-- Blueprint ShapeTrace
-- Blueprint Spline
-- Blueprint Timeline
-- Blueprint Vector
-- Blueprint Camera
-- Blueprint Physics
-- Blueprint Text
-- Blueprint AsyncLoad
-- Blueprint Audio
-- Blueprint CharacterMove
-- Blueprint Component
-- Blueprint EnhancedInput
-- Blueprint Operator
-- Blueprint PredictProjectile
-- Blueprint Reference
-- Blueprint Subsystem
-- Blueprint Transform
+- Блюпринт ArrayOps
+- Блюпринт AsyncLoad
+- Блюпринт Audio
+- Блюпринт Bitmask
+- Блюпринт Camera
+- Блюпринт Cast
+- Блюпринт CharacterMove
+- Блюпринт ClassDefault
+- Блюпринт Collision
+- Блюпринт Component
+- Блюпринт ContainerMapSet
+- Блюпринт Curve
+- Блюпринт DataAsset
+- Блюпринт DataTable
+- Блюпринт Delay
+- Блюпринт DelegateBind
+- Блюпринт Destroy
+- Блюпринт Ease
+- Блюпринт EditableVar
+- Блюпринт EnhancedInput
+- Блюпринт Enum
+- Блюпринт EnumForEach
+- Блюпринт FlowControl
+- Блюпринт Gate
+- Блюпринт Inherit
+- Блюпринт Input
+- Блюпринт Interface
+- Блюпринт LineTrace
+- Блюпринт Math
+- Блюпринт MathExpr
+- Блюпринт NetReplication
+- Блюпринт Operator
+- Блюпринт Particle
+- Блюпринт Physics
+- Блюпринт PredictProjectile
+- Блюпринт Random
+- Блюпринт Reference
+- Блюпринт Rotation
+- Блюпринт Select
+- Блюпринт ShapeTrace
+- Блюпринт SoftRef
+- Блюпринт SpawnActor
+- Блюпринт Spline
+- Блюпринт Struct
+- Блюпринт Subsystem
+- Блюпринт Text
+- Блюпринт Timeline
+- Блюпринт Transform
+- Блюпринт Vector
+- Блюпринт цикл for
+- Блюпринт ветвление if
+- Блюпринт цикл while
+- Блюпринт события
+- Блюпринт диспетчер событий
+- Блюпринт потоковая загрузка уровней
+- Блюпринт блюпринт уровня
+- Блюпринт функция
+- Блюпринт библиотека функций
+- Блюпринт динамический материал
+- Блюпринт переменная
+- Блюпринт сохранение игры
+- Блюпринт макрос
+- Блюпринт библиотека макросов
+- Блюпринт таймер
+- Блюпринт локальная переменная
+- Блюпринт интерполяция
+- Блюпринт создание объекта
+- Блюпринт скрипт конструктора
+- Блюпринт вызов родительского класса
+- Блюпринт привязка события экземпляра
+- Блюпринт отладочная отрисовка
+- Блюпринт узел выбора
 
 ### В разработке (1)
 
-- Blueprint RuntimeComponent
+- Блюпринт RuntimeComponent
 
-## Material
+## Материалы
 
-### Завершено (27)
+### Завершено (55)
 
-- Material Material ARCamera
-- Material Material ArcTrigLog
-- Material Material Attributes
-- Material Material CollectionPerInstance
-- Material Material Compare
-- Material Material Constant
-- Material Material ControlFlowCustom
-- Material Material CustomNormalOutputs
-- Material Material Decal
-- Material Material DistanceField
-- Material Material Function
-- Material Material If
-- Material Material Interpolation
-- Material Material Landscape
-- Material Material LayersAndChannelMask
-- Material Material LightVector
-- Material Material NormalAndDepth
-- Material Material ParamsExtra
-- Material Material ScalarParam
-- Material Material SceneTextures
-- Material Material SkyAtmosphere
-- Material Material StaticBool
-- Material Material Switches
-- Material Material Transform
-- Material Material VertexAndInterpolator
-- Material Material VolumeCloud
-- Material Material WorldPosition
+- Материал Material ARCamera
+- Материал Material ArcTrigLog
+- Материал Material Arithmetic
+- Материал Material ArithmeticExtra
+- Материал Material Attributes
+- Материал Material CameraEffects
+- Материал Material CollectionPerInstance
+- Материал Material Compare
+- Материал Material ComponentMask
+- Материал Material Constant
+- Материал Material ControlFlowCustom
+- Материал Material CoordinateTransform
+- Материал Material CullFadeLocals
+- Материал Material CustomHlsl
+- Материал Material CustomNormalOutputs
+- Материал Material Decal
+- Материал Material DistanceField
+- Материал Material FontTextureTools
+- Материал Material Function
+- Материал Material Hair
+- Материал Material HairStrata
+- Материал Material If
+- Материал Material Interpolation
+- Материал Material Landscape
+- Материал Material LayersAndChannelMask
+- Материал Material LightVector
+- Материал Material MathFunctions
+- Материал Material MiscMath
+- Материал Material MiscTwo
+- Материал Material Noise
+- Материал Material NormalAndDepth
+- Материал Material ParamsExtra
+- Материал Material ParticleExpressions
+- Материал Material ParticleExtra
+- Материал Material PreSkinnedSources
+- Материал Material ReplaceSwitch
+- Материал Material ReplaceSwitchExtra
+- Материал Material RuntimeVirtualTexture
+- Материал Material ScalarParam
+- Материал Material SceneTextures
+- Материал Material SkyAtmosphere
+- Материал Material SpaceVectorBasics
+- Материал Material SpecialMath
+- Материал Material SpeedTree
+- Материал Material StaticBool
+- Материал Material Switches
+- Материал Material TextureObject
+- Материал Material TextureSampling
+- Материал Material TimeAndScene
+- Материал Material Transform
+- Материал Material VectorOperations
+- Материал Material VectorParameter
+- Материал Material VertexAndInterpolator
+- Материал Material VolumeCloud
+- Материал Material WorldPosition
 
-### В разработке (5)
+## UMG
 
-- Material Material ParticleExpressions
-- Material Material ParticleExtra
-- Material Material PreSkinnedSources
-- Material Material SpaceVectorBasics
-- Material Material TimeAndScene
+### Запланировано (19)
 
-### Запланировано (29)
+- UMG типы патчей и семантика ошибок
+- UMG анимация Widget
+- UMG привязка событий и делегатов
+- UMG слои и генерируемые классы
+- UMG переключатели, именованные слоты и ссылки между блюпринтами
+- UMG изображения, рамки и отступы
+- UMG списки, деревья и плиточные представления
+- UMG размеры, масштабирование и контейнеры-удерживатели
+- UMG кнопки, флажки и ползунки
+- UMG перенос и контейнеры прокрутки
+- UMG текстовые виджеты
+- UMG особые семейства виджетов
+- UMG канвас и якорная разметка
+- UMG контейнеры-коробки
+- UMG составные сцены и сквозные пакеты
+- UMG сетка и контейнеры-наложения
+- UMG объявление ассетов и CRUD
+- UMG индикаторы прогресса, числовой ввод и выпадающие списки
+- UMG общие свойства и видимость
 
-- Material Параметр-вектор
-- Material Векторные операции
-- Material Шум
-- Material Утилитарные узлы в графе
-- Material Преобразование координат
-- Material Волосы / Strata / Пользовательский вывод
-- Material Волосы (Hair)
-- Material Шрифты / Инструменты текстур
-- Material Математические функции
-- Material Время / Выборка сцены
-- Material Замена / Дополнение переключателя
-- Material Замена / Переключатель рендеринга
-- Material Разное 2
-- Material Разная математика / Утилитарные выражения
-- Material Специальная математика
-- Material Камера / Выборка визуальных эффектов
-- Material Основы пространственных векторов
-- Material Дополнение арифметики
-- Material Арифметические операции
-- Material Дополнение частиц
-- Material Выражения частиц
-- Material Объект текстуры
-- Material Выборка текстуры
-- Material Пользовательский HLSL
-- Material Скиннинг / Преддеформация
-- Material Затухание / Обрезка / Локальное
-- Material Виртуальная текстура времени выполнения RVT
-- Material Маска канала
-- Material SpeedTree
+## Моделирование персонажей
 
-## Прочее
+### Запланировано (19)
 
-### В разработке (1)
+- Моделирование персонажей челюсть, щёки и уши
+- Моделирование персонажей профили телосложения и гормональные доли
+- Моделирование персонажей двунаправленный изоморфизм и детерминизм
+- Моделирование персонажей различия базового меша и уровни проверки
+- Моделирование персонажей форма головы, лоб, брови и шея
+- Моделирование персонажей позы и мимика
+- Моделирование персонажей макропараметры и деревья весов
+- Моделирование персонажей симметрия и асимметрия
+- Моделирование персонажей обратный расчёт мер и измерения
+- Моделирование персонажей руки и кисти
+- Моделирование персонажей глаза
+- Моделирование персонажей этнические центроиды и тон кожи
+- Моделирование персонажей грудь и половые признаки
+- Моделирование персонажей ноги, колени и стопы
+- Моделирование персонажей объявление ассетов и CRUD
+- Моделирование персонажей торс, талия и таз
+- Моделирование персонажей дополнения и одежда
+- Моделирование персонажей скелет, веса, подразбиение и экспорт
+- Моделирование персонажей нос и губы
 
-- Engine Basics Engine List
+## Хардсерфейс-моделирование
 
 ### Запланировано (18)
 
-- Hard Surface Array
-- Hard Surface Bevel
-- Hard Surface Boolean
-- Hard Surface Bridge
-- Hard Surface Create
-- Hard Surface Deform
-- Hard Surface Extrude
-- Hard Surface Inset
-- Hard Surface Loop Cut
-- Hard Surface Merge
-- Hard Surface Mirror
-- Hard Surface Solidify
-- Hard Surface Subdivide
-- Hard Surface Transform
-- Hard Surface Размещение уровней / Пакетное размещение
-- Hard Surface Создание примитивов и вывод StaticMesh
-- Hard Surface Конвейер комбинированных операций
-- Hard Surface Объявление конвейера
+- Хардсерфейс array
+- Хардсерфейс bevel
+- Хардсерфейс boolean
+- Хардсерфейс bridge
+- Хардсерфейс create
+- Хардсерфейс deform
+- Хардсерфейс extrude
+- Хардсерфейс inset
+- Хардсерфейс loop_cut
+- Хардсерфейс merge
+- Хардсерфейс mirror
+- Хардсерфейс solidify
+- Хардсерфейс subdivide
+- Хардсерфейс transform
+- Хардсерфейс размещение на уровне / пакетное размещение
+- Хардсерфейс создание примитивов и вывод StaticMesh
+- Хардсерфейс конвейер комбинированных операций
+- Хардсерфейс объявление конвейера
 
-> Эта дорожная карта перечисляет только отображаемые имена проектов; точные данные о прогрессе соответствуют последнему снимку сбора ассетов.
+## Инфраструктура
+
+### В разработке (1)
+
+- Основы движка Engine List
+
+> В этой карте перечислены только отображаемые названия проектов; точные данные о прогрессе берутся из последнего снимка сбора материалов.

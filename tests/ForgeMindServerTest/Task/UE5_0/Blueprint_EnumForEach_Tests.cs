@@ -28,9 +28,19 @@ using Task = System.Threading.Tasks.Task;
 // - DSL side: doc writes `foreach (EColor e in System.Enum.GetValues<EColor>())`, i.e. C#
 //   reflection over an enum. The translator now lowers that form to the engine's
 //   UK2Node_ForEachElementInEnum (2026-10-10). The enum is referenced by its **asset leaf
-//   name** `EColor_B`: this test's enum asset is created on the MCP side, not by an [Enum]
-//   DSL block, so no declaration-name alias (EColor → EColor_B) is registered for the session
-//   -- unlike Order 34, where the DSL declares the enum and the alias comes from that block.
+//   name** `EnumFor_EColor_B`: this test's enum asset is created on the MCP side, not by an
+//   [Enum] DSL block, so no declaration-name alias (EColor -> EnumFor_EColor_B) is registered
+//   for the session -- unlike Order 34, where the DSL declares the enum and the alias comes
+//   from that block.
+// - The leaf name carries this case's `EnumFor_` prefix on purpose. The task doc names the
+//   enum EColor_B, which is exactly the asset No. 34 (Blueprint Enum) already declares with
+//   its own [Enum] block and saves; reusing it made this case's create_blueprint_enum hit the
+//   single "new asset location" entry point that never clobbers an existing asset, and two
+//   add_enum_entry rounds landed on one asset. Prefixing the leaf follows the precedent set
+//   by Blueprint_Select_Tests (Select_EColor_B) and leaves No. 34 and its baselines untouched.
+//   The six EnumFor_* baselines recorded the old leaf name inside node titles and pin types
+//   ("ForEach EColor_B" / "byte<EColor_B>"), so they were retired by the user for a re-seed;
+//   the first run seeds them again, the second run diffs.
 //
 // Note: diff comparison (VerifyIrSnapshot) inserted per user instruction
 // (collaboration spec point 9), covering all A-side and B-side assets.
@@ -42,10 +52,10 @@ public sealed class Blueprint_EnumForEach : ITestCase
     public string? Group => "UE5.0";
     public int Order => 35;
 
-    /// <summary>Enum asset EColor (Red/Green/Blue), prerequisite for all three subtasks.</summary>
+    /// <summary>Enum asset EnumFor_EColor (Red/Green/Blue), prerequisite for all three subtasks.</summary>
     private static void CreateColorEnum(TestContext ctx)
     {
-        const string ecolor = "/Game/Tests/UE5_0/EColor_B";
+        const string ecolor = "/Game/Tests/UE5_0/EnumFor_EColor_B";
         BlueprintTestHelper.EditorCall(ctx, "create_blueprint_enum", new { path = ecolor });
         foreach (var entry in new[] { "Red", "Green", "Blue" })
         {
@@ -66,7 +76,7 @@ public sealed class Blueprint_EnumForEach : ITestCase
         BlueprintTestHelper.CreateBlueprintActor(ctx, a1);
         var f1 = BlueprintTestHelper.CreateFunction(ctx, a1, "Walk");
         var each1 = BlueprintTestHelper.AddNode(ctx, a1, "Walk", "ForEachElementInEnum", 300, 0,
-            enumName: "EColor_B");
+            enumName: "EnumFor_EColor_B");
         var print1 = BlueprintTestHelper.AddNode(ctx, a1, "Walk", "PrintString", 600, 0,
             "KismetSystemLibrary");
         BlueprintTestHelper.Connect(ctx, a1, f1.entryId, "then", each1.nodeId, "execute");
@@ -87,7 +97,7 @@ public sealed class Blueprint_EnumForEach : ITestCase
         BlueprintTestHelper.CreateBlueprintActor(ctx, a2);
         var f2 = BlueprintTestHelper.CreateFunction(ctx, a2, "List");
         var each2 = BlueprintTestHelper.AddNode(ctx, a2, "List", "ForEachElementInEnum", 300, 0,
-            enumName: "EColor_B");
+            enumName: "EnumFor_EColor_B");
         var str2 = BlueprintTestHelper.AddNode(ctx, a2, "List", "Conv_ByteToString", 550, 0,
             "KismetStringLibrary");
         var print2 = BlueprintTestHelper.AddNode(ctx, a2, "List", "PrintString", 800, 0,
@@ -112,7 +122,7 @@ public sealed class Blueprint_EnumForEach : ITestCase
         var f3 = BlueprintTestHelper.CreateFunction(ctx, a3, "Count",
             locals: new[] { new { name = "N", type = "int" } });
         var each3 = BlueprintTestHelper.AddNode(ctx, a3, "Count", "ForEachElementInEnum", 300, 0,
-            enumName: "EColor_B");
+            enumName: "EnumFor_EColor_B");
         var getN3 = BlueprintTestHelper.AddNode(ctx, a3, "Count", "N", 550, -150, kind: "getter");
         var add3 = BlueprintTestHelper.AddNode(ctx, a3, "Count", "Add_DoubleDouble", 750, -150,
             "KismetMathLibrary");

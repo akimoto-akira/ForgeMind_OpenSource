@@ -49,7 +49,9 @@ public sealed class TestSuite
     /// <param name="groupFilter">Execute only this group (null = all groups).</param>
     /// <param name="orderFilter">Execute cases whose Order falls inside this inclusive range
     /// within the group + all <see cref="MustRunAttribute"/> must-run cases (null = entire group).
-    /// A plain integer order is the degenerate range whose two ends are equal.
+    /// A plain integer order is the degenerate range whose two ends are equal; an End of
+    /// <see cref="int.MaxValue"/> is the open end typed as "start-*" and means "through the last
+    /// case of the group".
     /// On failure, remaining must-run cases still execute (ensures close editor runs).</param>
     /// <param name="outputDir">Run directory to write into. When supplied, the caller has already
     /// created it and attached the test.log sink, so the suite neither creates a new directory nor
@@ -95,12 +97,16 @@ public sealed class TestSuite
         {
             var (startOrder, endOrder) = orderFilter.Value;
             List<ITestCase> groupCases = grouped[groupFilter!];
-            if (!groupCases.Any(c => c.Order >= startOrder && c.Order <= endOrder))
+            // The range has to reach at least one real case. Must-run cases are excluded from this
+            // test on purpose: the close-editor case carries Order = int.MaxValue, which is also the
+            // sentinel of an open "start-*" range, so counting it would accept a start beyond the
+            // group's last case and then run launch and close around an empty selection.
+            if (!groupCases.Any(c => !IsMustRun(c) && c.Order >= startOrder && c.Order <= endOrder))
             {
                 string orders = string.Join(", ",
                     groupCases.Select(c => c.Order).OrderBy(o => o).Distinct());
-                _logger.Error(null, "[Test] No order in range {0}-{1} found in group '{2}'. Available orders: {3}",
-                    startOrder, endOrder, groupFilter!, orders);
+                _logger.Error(null, "[Test] No order in range {0} found in group '{1}'. Available orders: {2}",
+                    FormatOrderFilter(orderFilter.Value), groupFilter!, orders);
                 return 1;
             }
             // Cases inside the range + all must-run cases (e.g., launch / close editor)
@@ -295,10 +301,14 @@ public sealed class TestSuite
 
     /// <summary>
     /// Renders an order filter the way it was written on the command line: a single number when
-    /// both ends are equal, otherwise "start-end".
+    /// both ends are equal, "start-end" for a closed range, and "start-*" for the open end carried
+    /// as <see cref="int.MaxValue"/>. The one place that turns a range back into text, shared by
+    /// the entry-point banner and the suite's own filter line so both echo what was typed.
     /// </summary>
-    private static string FormatOrderFilter((int Start, int End) orderFilter)
+    public static string FormatOrderFilter((int Start, int End) orderFilter)
     {
+        if (orderFilter.End == int.MaxValue && orderFilter.Start != int.MaxValue)
+            return $"{orderFilter.Start}-*";
         return orderFilter.Start == orderFilter.End
             ? orderFilter.Start.ToString()
             : $"{orderFilter.Start}-{orderFilter.End}";

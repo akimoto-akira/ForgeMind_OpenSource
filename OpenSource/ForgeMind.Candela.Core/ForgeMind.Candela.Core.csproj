@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ForgeMind.Candela.Core</AssemblyName>
+    <RootNamespace>ForgeMind.Candela</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    Shared core for the Candela model family: byte-level BPE tokenizer, corpus storage layout,
+    model package format, CPU feature probing. Referenced by the runtime plugin
+    (ForgeMind.Candela) and, in reverse, by the trainer (Tools/Wick) so both sides tokenize
+    text through exactly one implementation.
+  -->
+
+</Project>

@@ -1,0 +1,11 @@
+{
+  "moduleId": "ForgeMind.Candela",
+  "publisherId": "ForgeMind",
+  "version": "0.1.0",
+  "minCoreVersion": "",
+  "maxCoreVersion": "",
+  "capabilities": ["translate"],
+  "payloadHash": "",
+  "signature": "",
+  "serviceOverrides": []
+}

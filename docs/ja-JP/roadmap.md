@@ -1,35 +1,80 @@
-﻿# ForgeMind 開発ロードマップ
+# ForgeMind 開発ロードマップ
 
-このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-11-03）。
+このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-11-16 実行）。
 
 ## 概要
 
 | ステータス | 件数 |
 | --- | ---: |
-| 完了 | 99 |
-| 開発中 | 7 |
-| 計画中 | 47 |
-| 合計 | 153 |
+| 完了 | 127 |
+| 開発中 | 2 |
+| 計画中 | 56 |
+| 合計 | 185 |
 
 ## 分野別
 
 | 分野 | 完了 | 開発中 | 計画中 |
 | --- | ---: | ---: | ---: |
 | ブループリント | 72 | 1 | 0 |
-| マテリアル | 27 | 5 | 29 |
-| その他 | 0 | 1 | 18 |
+| マテリアル | 55 | 0 | 0 |
+| UMG | 0 | 0 | 19 |
+| キャラクターモデリング | 0 | 0 | 19 |
+| ハードサーフェスモデリング | 0 | 0 | 18 |
+| インフラストラクチャ | 0 | 1 | 0 |
 
 ## ブループリント
 
 ### 完了（72）
 
+- ブループリント ArrayOps
+- ブループリント AsyncLoad
+- ブループリント Audio
+- ブループリント Bitmask
+- ブループリント Camera
 - ブループリント Cast
+- ブループリント CharacterMove
+- ブループリント ClassDefault
+- ブループリント Collision
+- ブループリント Component
+- ブループリント ContainerMapSet
+- ブループリント Curve
+- ブループリント DataAsset
+- ブループリント DataTable
+- ブループリント Delay
+- ブループリント DelegateBind
+- ブループリント Destroy
 - ブループリント Ease
 - ブループリント EditableVar
+- ブループリント EnhancedInput
+- ブループリント Enum
+- ブループリント EnumForEach
+- ブループリント FlowControl
+- ブループリント Gate
 - ブループリント Inherit
+- ブループリント Input
 - ブループリント Interface
+- ブループリント LineTrace
+- ブループリント Math
+- ブループリント MathExpr
+- ブループリント NetReplication
+- ブループリント Operator
+- ブループリント Particle
+- ブループリント Physics
+- ブループリント PredictProjectile
+- ブループリント Random
+- ブループリント Reference
+- ブループリント Rotation
+- ブループリント Select
+- ブループリント ShapeTrace
+- ブループリント SoftRef
 - ブループリント SpawnActor
+- ブループリント Spline
 - ブループリント Struct
+- ブループリント Subsystem
+- ブループリント Text
+- ブループリント Timeline
+- ブループリント Transform
+- ブループリント Vector
 - ブループリント for ループ
 - ブループリント if 分岐
 - ブループリント while ループ
@@ -53,48 +98,6 @@
 - ブループリント インスタンスイベントのバインド
 - ブループリント デバッグ描画
 - ブループリント セレクトノード
-- ブループリント ClassDefault
-- ブループリント Collision
-- ブループリント ContainerMapSet
-- ブループリント Curve
-- ブループリント Enum
-- ブループリント EnumForEach
-- ブループリント FlowControl
-- ブループリント Gate
-- ブループリント Particle
-- ブループリント SoftRef
-- ブループリント ArrayOps
-- ブループリント Bitmask
-- ブループリント DataAsset
-- ブループリント DataTable
-- ブループリント Delay
-- ブループリント DelegateBind
-- ブループリント Destroy
-- ブループリント Input
-- ブループリント LineTrace
-- ブループリント Math
-- ブループリント MathExpr
-- ブループリント NetReplication
-- ブループリント Random
-- ブループリント Rotation
-- ブループリント Select
-- ブループリント ShapeTrace
-- ブループリント Spline
-- ブループリント Timeline
-- ブループリント Vector
-- ブループリント Camera
-- ブループリント Physics
-- ブループリント Text
-- ブループリント AsyncLoad
-- ブループリント Audio
-- ブループリント CharacterMove
-- ブループリント Component
-- ブループリント EnhancedInput
-- ブループリント Operator
-- ブループリント PredictProjectile
-- ブループリント Reference
-- ブループリント Subsystem
-- ブループリント Transform
 
 ### 開発中（1）
 
@@ -102,101 +105,139 @@
 
 ## マテリアル
 
-### 完了（27）
+### 完了（55）
 
 - マテリアル Material ARCamera
 - マテリアル Material ArcTrigLog
+- マテリアル Material Arithmetic
+- マテリアル Material ArithmeticExtra
 - マテリアル Material Attributes
+- マテリアル Material CameraEffects
 - マテリアル Material CollectionPerInstance
 - マテリアル Material Compare
+- マテリアル Material ComponentMask
 - マテリアル Material Constant
 - マテリアル Material ControlFlowCustom
+- マテリアル Material CoordinateTransform
+- マテリアル Material CullFadeLocals
+- マテリアル Material CustomHlsl
 - マテリアル Material CustomNormalOutputs
 - マテリアル Material Decal
 - マテリアル Material DistanceField
+- マテリアル Material FontTextureTools
 - マテリアル Material Function
+- マテリアル Material Hair
+- マテリアル Material HairStrata
 - マテリアル Material If
 - マテリアル Material Interpolation
 - マテリアル Material Landscape
 - マテリアル Material LayersAndChannelMask
 - マテリアル Material LightVector
+- マテリアル Material MathFunctions
+- マテリアル Material MiscMath
+- マテリアル Material MiscTwo
+- マテリアル Material Noise
 - マテリアル Material NormalAndDepth
 - マテリアル Material ParamsExtra
+- マテリアル Material ParticleExpressions
+- マテリアル Material ParticleExtra
+- マテリアル Material PreSkinnedSources
+- マテリアル Material ReplaceSwitch
+- マテリアル Material ReplaceSwitchExtra
+- マテリアル Material RuntimeVirtualTexture
 - マテリアル Material ScalarParam
 - マテリアル Material SceneTextures
 - マテリアル Material SkyAtmosphere
+- マテリアル Material SpaceVectorBasics
+- マテリアル Material SpecialMath
+- マテリアル Material SpeedTree
 - マテリアル Material StaticBool
 - マテリアル Material Switches
+- マテリアル Material TextureObject
+- マテリアル Material TextureSampling
+- マテリアル Material TimeAndScene
 - マテリアル Material Transform
+- マテリアル Material VectorOperations
+- マテリアル Material VectorParameter
 - マテリアル Material VertexAndInterpolator
 - マテリアル Material VolumeCloud
 - マテリアル Material WorldPosition
 
-### 開発中（5）
+## UMG
 
-- マテリアル Material ParticleExpressions
-- マテリアル Material ParticleExtra
-- マテリアル Material PreSkinnedSources
-- マテリアル Material SpaceVectorBasics
-- マテリアル Material TimeAndScene
+### 計画中（19）
 
-### 計画中（29）
+- UMG パッチ型とエラーセマンティクス
+- UMG Widget アニメーション
+- UMG イベントとデリゲートのバインド
+- UMG レイヤーと生成クラス
+- UMG スイッチャー、名前付きスロット、ブループリント間参照
+- UMG 画像、ボーダー、余白
+- UMG リスト、ツリー、タイルビュー
+- UMG サイズ、スケーリング、リテイナー
+- UMG ボタン、チェックボックス、スライダー
+- UMG 折り返しとスクロールコンテナ
+- UMG テキストウィジェット
+- UMG 特殊ウィジェット群
+- UMG キャンバスとアンカーレイアウト
+- UMG ボックスコンテナ
+- UMG 複合シーンと横断バッチ
+- UMG グリッドとオーバーレイコンテナ
+- UMG アセット宣言と CRUD
+- UMG プログレスバー、数値入力、コンボボックス
+- UMG 共通プロパティと可視性
 
-- マテリアル ベクターパラメータ
-- マテリアル ベクター演算
-- マテリアル ノイズ
-- マテリアル グラフ内ユーティリティノード
-- マテリアル 座標変換
-- マテリアル ヘア / Strata / カスタム出力
-- マテリアル ヘア（Hair）
-- マテリアル フォント / テクスチャツール
-- マテリアル 数学関数
-- マテリアル 時間 / シーンサンプリング
-- マテリアル 置換 / スイッチ補足
-- マテリアル 置換 / レンダリングスイッチ
-- マテリアル その他 2
-- マテリアル その他数学 / ユーティリティ式
-- マテリアル 特殊数学
-- マテリアル カメラ / VFX サンプリング
-- マテリアル 空間ベクター基礎
-- マテリアル 算術補足
-- マテリアル 算術演算
-- マテリアル パーティクル補足
-- マテリアル パーティクル式
-- マテリアル テクスチャオブジェクト
-- マテリアル テクスチャサンプリング
-- マテリアル カスタム HLSL
-- マテリアル スキニング / プレデフォーム
-- マテリアル フェード / クリップ / ローカル
-- マテリアル ランタイム仮想テクスチャ RVT
-- マテリアル チャンネルマスク
-- マテリアル SpeedTree
+## キャラクターモデリング
 
-## その他
+### 計画中（19）
 
-### 開発中（1）
+- キャラクターモデリング 顎、頬、耳
+- キャラクターモデリング 体型プロファイルとホルモン量
+- キャラクターモデリング 双方向同型性と決定性
+- キャラクターモデリング ベースメッシュ差異と判定階層
+- キャラクターモデリング 頭型、額、眉、首
+- キャラクターモデリング ポーズと表情
+- キャラクターモデリング マクロパラメータとウェイトツリー
+- キャラクターモデリング 対称と非対称
+- キャラクターモデリング 寸法逆算と実測
+- キャラクターモデリング 腕と手
+- キャラクターモデリング 眼部
+- キャラクターモデリング 人種重心と肌色
+- キャラクターモデリング 胸部と性別特徴
+- キャラクターモデリング 脚、膝、足
+- キャラクターモデリング アセット宣言と CRUD
+- キャラクターモデリング 胴体、腰腹、骨盤
+- キャラクターモデリング アタッチメントと衣装
+- キャラクターモデリング スケルトン、ウェイト、細分割、書き出し
+- キャラクターモデリング 鼻と口唇
 
-- エンジン基礎 Engine List
+## ハードサーフェスモデリング
 
 ### 計画中（18）
 
-- ハードサーフェス Array
-- ハードサーフェス Bevel
-- ハードサーフェス Boolean
-- ハードサーフェス Bridge
-- ハードサーフェス Create
-- ハードサーフェス Deform
-- ハードサーフェス Extrude
-- ハードサーフェス Inset
-- ハードサーフェス Loop Cut
-- ハードサーフェス Merge
-- ハードサーフェス Mirror
-- ハードサーフェス Solidify
-- ハードサーフェス Subdivide
-- ハードサーフェス Transform
+- ハードサーフェス array
+- ハードサーフェス bevel
+- ハードサーフェス boolean
+- ハードサーフェス bridge
+- ハードサーフェス create
+- ハードサーフェス deform
+- ハードサーフェス extrude
+- ハードサーフェス inset
+- ハードサーフェス loop_cut
+- ハードサーフェス merge
+- ハードサーフェス mirror
+- ハードサーフェス solidify
+- ハードサーフェス subdivide
+- ハードサーフェス transform
 - ハードサーフェス レベル配置 / 一括配置
 - ハードサーフェス プリミティブ作成と StaticMesh 出力
 - ハードサーフェス 複数操作の組み合わせパイプライン
 - ハードサーフェス パイプライン宣言
+
+## インフラストラクチャ
+
+### 開発中（1）
+
+- エンジン基礎 Engine List
 
 > このロードマップはプロジェクトの表示名のみを記載しており、詳細な進捗データは最新の素材収集スナップショットに従います。

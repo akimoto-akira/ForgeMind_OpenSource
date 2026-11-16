@@ -29,6 +29,8 @@
 #include "Engine/SCS_Node.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimBlueprint.h"
+#include "WidgetBlueprint.h"
+#include "Blueprint/WidgetTree.h"
 #include "JsonObjectConverter.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
@@ -395,11 +397,32 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetComponentProperty(const
 	USCS_Node* Node = FindScsNodeByName(Blueprint, ComponentName);
 	UObject* Template = nullptr;
 	bool bIsNativeComponent = false;
-	if (Node != nullptr)
+
+	// A Widget Blueprint keeps its objects in a UWidgetTree. Neither the SCS scan nor the
+	// actor-CDO scan below can reach them: the template object of a widget blueprint is a
+	// UUserWidget, so the Cast<AActor> in the fallback branch is always null there. Without
+	// this branch the command answered "Component ... not found" for every widget property,
+	// and because the UMG IR handler discarded the response, the entire widget property
+	// surface of the domain was a silent no-op (UMG IR rules section 2.2 / 3.1).
+	if (UWidgetBlueprint* WidgetBP = Cast<UWidgetBlueprint>(Blueprint))
+	{
+		Template = WidgetBP->WidgetTree != nullptr
+			? WidgetBP->WidgetTree->FindWidget(FName(*ComponentName))
+			: nullptr;
+		if (Template == nullptr)
+		{
+			Result->SetBoolField(TEXT("set"), false);
+			Result->SetStringField(TEXT("code"), TEXT("WIDGET_NOT_FOUND"));
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Widget '%s' not found in the widget tree of '%s'"), *ComponentName, *AssetPath));
+			return Result;
+		}
+	}
+
+	if (Node != nullptr && Template == nullptr)
 	{
 		Template = Node->ComponentTemplate;
 	}
-	else
+	else if (Template == nullptr)
 	{
 		// Fallback: the component may be a native (C++ defined) component
 		// inherited from the parent class (e.g. Mesh on a Character). In that
@@ -488,6 +511,7 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetComponentProperty(const
 	if (Property == nullptr)
 	{
 		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("code"), TEXT("PROPERTY_NOT_FOUND"));
 		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Property '%s' not found on component '%s'"), *PropertyName, *ComponentName));
 		return Result;
 	}
@@ -496,48 +520,21 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetComponentProperty(const
 	if (!JsonValue.IsValid())
 	{
 		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("code"), TEXT("INVALID_VALUE"));
 		Result->SetStringField(TEXT("reason"), TEXT("Missing required field: value"));
 		return Result;
 	}
 
-	void* ValueData = Property->ContainerPtrToValuePtr<void>(Template);
-	bool bImported = false;
-
-	// Struct/container properties don't accept JSON through ImportText, so
-	// write them via the JsonUtilities converter instead.
-	if (JsonValue->Type == EJson::Object || JsonValue->Type == EJson::Array)
-	{
-		bImported = FJsonObjectConverter::JsonValueToUProperty(JsonValue, Property, ValueData);
-	}
-	else
-	{
-		FString ImportText;
-		if (JsonValue->Type == EJson::String)
-		{
-			ImportText = JsonValue->AsString();
-		}
-		else if (JsonValue->Type == EJson::Number)
-		{
-			ImportText = FString::SanitizeFloat(JsonValue->AsNumber());
-		}
-		else if (JsonValue->Type == EJson::Boolean)
-		{
-			ImportText = JsonValue->AsBool() ? TEXT("true") : TEXT("false");
-		}
-		else
-		{
-			Result->SetBoolField(TEXT("set"), false);
-			Result->SetStringField(TEXT("reason"), TEXT("Unsupported JSON value type for property import"));
-			return Result;
-		}
-		const TCHAR* TextPtr = *ImportText;
-		bImported = Property->ImportText(TextPtr, ValueData, PPF_PropertyWindow, Template) != nullptr;
-	}
-
-	if (!bImported)
+	// The conversion itself is one shared entry point (ApplyJsonValueToProperty), also used
+	// for widget properties and slot attributes; this command keeps only what is specific to
+	// a component template - which object to write, and how to notify afterwards.
+	FString WriteCode;
+	FString WriteError;
+	if (!ApplyJsonValueToProperty(Template, PropertyName, JsonValue, WriteCode, WriteError))
 	{
 		Result->SetBoolField(TEXT("set"), false);
-		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Value cannot be assigned to property '%s'"), *PropertyName));
+		Result->SetStringField(TEXT("code"), WriteCode);
+		Result->SetStringField(TEXT("reason"), WriteError);
 		return Result;
 	}
 

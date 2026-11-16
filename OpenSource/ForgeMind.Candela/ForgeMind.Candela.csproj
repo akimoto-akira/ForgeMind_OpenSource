@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ForgeMind.Candela</AssemblyName>
+    <RootNamespace>ForgeMind.Candela</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Shared tokenizer / package format / CPU probe, also consumed by the trainer (Tools/Wick) -->
+    <ProjectReference Include="..\ForgeMind.Candela.Core\ForgeMind.Candela.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Host runtime public surface. Private=false: the host provides it at runtime, the plugin
+         output must not carry a second copy. Build order comes from this reference. -->
+    <ProjectReference Include="..\ForgeMindServer\ForgeMindServer.csproj"
+                      AdditionalProperties="BuildPluginsOnHostBuild=false">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Plugin manifest ships next to the DLL so PluginLoader can discover it -->
+    <None Include="ForgeMind.Candela.manifest.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

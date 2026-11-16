@@ -1,35 +1,80 @@
-﻿# ForgeMind 개발 로드맵
+# ForgeMind 개발 로드맵
 
-이 로드맵은 ForgeMind 자산 생성 기능의 개발 진행 상황을 분야 및 상태별로 정리한 것입니다. 개발이 진행됨에 따라 지속적으로 업데이트됩니다. 데이터 출처: Step 3 자산 스냅샷(2026-11-03).
+이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-11-16 실행).
 
 ## 개요
 
-| 상태 | 수량 |
+| 상태 | 개수 |
 | --- | ---: |
-| 완료 | 99 |
-| 개발 중 | 7 |
-| 계획 중 | 47 |
-| 합계 | 153 |
+| 완료 | 127 |
+| 개발 중 | 2 |
+| 계획 중 | 56 |
+| 합계 | 185 |
 
-## 분야별 보기
+## 분야별
 
 | 분야 | 완료 | 개발 중 | 계획 중 |
 | --- | ---: | ---: | ---: |
 | 블루프린트 | 72 | 1 | 0 |
-| 머티리얼 | 27 | 5 | 29 |
-| 기타 | 0 | 1 | 18 |
+| 머티리얼 | 55 | 0 | 0 |
+| UMG | 0 | 0 | 19 |
+| 캐릭터 모델링 | 0 | 0 | 19 |
+| 하드 서피스 모델링 | 0 | 0 | 18 |
+| 인프라 | 0 | 1 | 0 |
 
 ## 블루프린트
 
 ### 완료 (72)
 
+- 블루프린트 ArrayOps
+- 블루프린트 AsyncLoad
+- 블루프린트 Audio
+- 블루프린트 Bitmask
+- 블루프린트 Camera
 - 블루프린트 Cast
+- 블루프린트 CharacterMove
+- 블루프린트 ClassDefault
+- 블루프린트 Collision
+- 블루프린트 Component
+- 블루프린트 ContainerMapSet
+- 블루프린트 Curve
+- 블루프린트 DataAsset
+- 블루프린트 DataTable
+- 블루프린트 Delay
+- 블루프린트 DelegateBind
+- 블루프린트 Destroy
 - 블루프린트 Ease
 - 블루프린트 EditableVar
+- 블루프린트 EnhancedInput
+- 블루프린트 Enum
+- 블루프린트 EnumForEach
+- 블루프린트 FlowControl
+- 블루프린트 Gate
 - 블루프린트 Inherit
+- 블루프린트 Input
 - 블루프린트 Interface
+- 블루프린트 LineTrace
+- 블루프린트 Math
+- 블루프린트 MathExpr
+- 블루프린트 NetReplication
+- 블루프린트 Operator
+- 블루프린트 Particle
+- 블루프린트 Physics
+- 블루프린트 PredictProjectile
+- 블루프린트 Random
+- 블루프린트 Reference
+- 블루프린트 Rotation
+- 블루프린트 Select
+- 블루프린트 ShapeTrace
+- 블루프린트 SoftRef
 - 블루프린트 SpawnActor
+- 블루프린트 Spline
 - 블루프린트 Struct
+- 블루프린트 Subsystem
+- 블루프린트 Text
+- 블루프린트 Timeline
+- 블루프린트 Transform
+- 블루프린트 Vector
 - 블루프린트 for 루프
 - 블루프린트 if 분기
 - 블루프린트 while 루프
@@ -47,54 +92,12 @@
 - 블루프린트 타이머
 - 블루프린트 로컬 변수
 - 블루프린트 보간
-- 블루프린트 객체 생성
+- 블루프린트 오브젝트 생성
 - 블루프린트 컨스트럭션 스크립트
 - 블루프린트 부모 클래스 호출
 - 블루프린트 인스턴스 이벤트 바인딩
 - 블루프린트 디버그 드로잉
 - 블루프린트 선택 노드
-- 블루프린트 ClassDefault
-- 블루프린트 Collision
-- 블루프린트 ContainerMapSet
-- 블루프린트 Curve
-- 블루프린트 Enum
-- 블루프린트 EnumForEach
-- 블루프린트 FlowControl
-- 블루프린트 Gate
-- 블루프린트 Particle
-- 블루프린트 SoftRef
-- 블루프린트 ArrayOps
-- 블루프린트 Bitmask
-- 블루프린트 DataAsset
-- 블루프린트 DataTable
-- 블루프린트 Delay
-- 블루프린트 DelegateBind
-- 블루프린트 Destroy
-- 블루프린트 Input
-- 블루프린트 LineTrace
-- 블루프린트 Math
-- 블루프린트 MathExpr
-- 블루프린트 NetReplication
-- 블루프린트 Random
-- 블루프린트 Rotation
-- 블루프린트 Select
-- 블루프린트 ShapeTrace
-- 블루프린트 Spline
-- 블루프린트 Timeline
-- 블루프린트 Vector
-- 블루프린트 Camera
-- 블루프린트 Physics
-- 블루프린트 Text
-- 블루프린트 AsyncLoad
-- 블루프린트 Audio
-- 블루프린트 CharacterMove
-- 블루프린트 Component
-- 블루프린트 EnhancedInput
-- 블루프린트 Operator
-- 블루프린트 PredictProjectile
-- 블루프린트 Reference
-- 블루프린트 Subsystem
-- 블루프린트 Transform
 
 ### 개발 중 (1)
 
@@ -102,101 +105,139 @@
 
 ## 머티리얼
 
-### 완료 (27)
+### 완료 (55)
 
 - 머티리얼 Material ARCamera
 - 머티리얼 Material ArcTrigLog
+- 머티리얼 Material Arithmetic
+- 머티리얼 Material ArithmeticExtra
 - 머티리얼 Material Attributes
+- 머티리얼 Material CameraEffects
 - 머티리얼 Material CollectionPerInstance
 - 머티리얼 Material Compare
+- 머티리얼 Material ComponentMask
 - 머티리얼 Material Constant
 - 머티리얼 Material ControlFlowCustom
+- 머티리얼 Material CoordinateTransform
+- 머티리얼 Material CullFadeLocals
+- 머티리얼 Material CustomHlsl
 - 머티리얼 Material CustomNormalOutputs
 - 머티리얼 Material Decal
 - 머티리얼 Material DistanceField
+- 머티리얼 Material FontTextureTools
 - 머티리얼 Material Function
+- 머티리얼 Material Hair
+- 머티리얼 Material HairStrata
 - 머티리얼 Material If
 - 머티리얼 Material Interpolation
 - 머티리얼 Material Landscape
 - 머티리얼 Material LayersAndChannelMask
 - 머티리얼 Material LightVector
+- 머티리얼 Material MathFunctions
+- 머티리얼 Material MiscMath
+- 머티리얼 Material MiscTwo
+- 머티리얼 Material Noise
 - 머티리얼 Material NormalAndDepth
 - 머티리얼 Material ParamsExtra
+- 머티리얼 Material ParticleExpressions
+- 머티리얼 Material ParticleExtra
+- 머티리얼 Material PreSkinnedSources
+- 머티리얼 Material ReplaceSwitch
+- 머티리얼 Material ReplaceSwitchExtra
+- 머티리얼 Material RuntimeVirtualTexture
 - 머티리얼 Material ScalarParam
 - 머티리얼 Material SceneTextures
 - 머티리얼 Material SkyAtmosphere
+- 머티리얼 Material SpaceVectorBasics
+- 머티리얼 Material SpecialMath
+- 머티리얼 Material SpeedTree
 - 머티리얼 Material StaticBool
 - 머티리얼 Material Switches
+- 머티리얼 Material TextureObject
+- 머티리얼 Material TextureSampling
+- 머티리얼 Material TimeAndScene
 - 머티리얼 Material Transform
+- 머티리얼 Material VectorOperations
+- 머티리얼 Material VectorParameter
 - 머티리얼 Material VertexAndInterpolator
 - 머티리얼 Material VolumeCloud
 - 머티리얼 Material WorldPosition
 
-### 개발 중 (5)
+## UMG
 
-- 머티리얼 Material ParticleExpressions
-- 머티리얼 Material ParticleExtra
-- 머티리얼 Material PreSkinnedSources
-- 머티리얼 Material SpaceVectorBasics
-- 머티리얼 Material TimeAndScene
+### 계획 중 (19)
 
-### 계획 중 (29)
+- UMG 패치 타입과 오류 의미론
+- UMG Widget 애니메이션
+- UMG 이벤트와 델리게이트 바인딩
+- UMG 레이어와 생성 클래스
+- UMG 스위처, 명명된 슬롯, 블루프린트 간 참조
+- UMG 이미지, 테두리, 간격
+- UMG 리스트, 트리, 타일 뷰
+- UMG 크기, 스케일링, 리테이너
+- UMG 버튼, 체크박스, 슬라이더
+- UMG 줄바꿈과 스크롤 컨테이너
+- UMG 텍스트 위젯
+- UMG 특수 위젯군
+- UMG 캔버스와 앵커 레이아웃
+- UMG 박스 컨테이너
+- UMG 복합 장면과 교차 배치
+- UMG 그리드와 오버레이 컨테이너
+- UMG 애셋 선언과 CRUD
+- UMG 진행 표시줄, 숫자 입력, 콤보 박스
+- UMG 공통 속성과 가시성
 
-- 머티리얼 벡터 매개변수
-- 머티리얼 벡터 연산
-- 머티리얼 노이즈
-- 머티리얼 그래프 내 유틸리티 노드
-- 머티리얼 좌표 변환
-- 머티리얼 헤어 / Strata / 커스텀 출력
-- 머티리얼 헤어 (Hair)
-- 머티리얼 폰트 / 텍스처 도구
-- 머티리얼 수학 함수
-- 머티리얼 시간 / 장면 샘플링
-- 머티리얼 교체 / 스위치 보충
-- 머티리얼 교체 / 렌더링 스위치
-- 머티리얼 기타 2
-- 머티리얼 기타 수학 / 유틸리티 표현식
-- 머티리얼 특수 수학
-- 머티리얼 카메라 / VFX 샘플링
-- 머티리얼 공간 벡터 기초
-- 머티리얼 산술 보충
-- 머티리얼 산술 연산
-- 머티리얼 파티클 보충
-- 머티리얼 파티클 표현식
-- 머티리얼 텍스처 객체
-- 머티리얼 텍스처 샘플링
-- 머티리얼 커스텀 HLSL
-- 머티리얼 스키닝 / 사전 변형
-- 머티리얼 페이드 / 클립 / 로컬
-- 머티리얼 런타임 가상 텍스처 RVT
-- 머티리얼 채널 마스크
-- 머티리얼 SpeedTree
+## 캐릭터 모델링
 
-## 기타
+### 계획 중 (19)
+
+- 캐릭터 모델링 턱, 볼, 귀
+- 캐릭터 모델링 체형 프로필과 호르몬 분량
+- 캐릭터 모델링 양방향 동형성과 결정성
+- 캐릭터 모델링 베이스 메시 차이와 판정 계층
+- 캐릭터 모델링 두상, 이마, 눈썹, 목
+- 캐릭터 모델링 포즈와 표정
+- 캐릭터 모델링 매크로 파라미터와 가중치 트리
+- 캐릭터 모델링 대칭과 비대칭
+- 캐릭터 모델링 치수 역산과 실측
+- 캐릭터 모델링 팔과 손
+- 캐릭터 모델링 안부
+- 캐릭터 모델링 인종 중심과 피부색
+- 캐릭터 모델링 흉부와 성별 특징
+- 캐릭터 모델링 다리, 무릎, 발
+- 캐릭터 모델링 애셋 선언과 CRUD
+- 캐릭터 모델링 몸통, 허리, 골반
+- 캐릭터 모델링 부속물과 의상
+- 캐릭터 모델링 스켈레톤, 가중치, 세분화, 내보내기
+- 캐릭터 모델링 코와 입술
+
+## 하드 서피스 모델링
+
+### 계획 중 (18)
+
+- 하드 서피스 array
+- 하드 서피스 bevel
+- 하드 서피스 boolean
+- 하드 서피스 bridge
+- 하드 서피스 create
+- 하드 서피스 deform
+- 하드 서피스 extrude
+- 하드 서피스 inset
+- 하드 서피스 loop_cut
+- 하드 서피스 merge
+- 하드 서피스 mirror
+- 하드 서피스 solidify
+- 하드 서피스 subdivide
+- 하드 서피스 transform
+- 하드 서피스 레벨 배치 / 일괄 배치
+- 하드 서피스 기본 도형 생성과 StaticMesh 출력
+- 하드 서피스 다중 조작 조합 파이프라인
+- 하드 서피스 파이프라인 선언
+
+## 인프라
 
 ### 개발 중 (1)
 
 - 엔진 기초 Engine List
 
-### 계획 중 (18)
-
-- 하드 서페이스 Array
-- 하드 서페이스 Bevel
-- 하드 서페이스 Boolean
-- 하드 서페이스 Bridge
-- 하드 서페이스 Create
-- 하드 서페이스 Deform
-- 하드 서페이스 Extrude
-- 하드 서페이스 Inset
-- 하드 서페이스 Loop Cut
-- 하드 서페이스 Merge
-- 하드 서페이스 Mirror
-- 하드 서페이스 Solidify
-- 하드 서페이스 Subdivide
-- 하드 서페이스 Transform
-- 하드 서페이스 레벨 배치 / 일괄 배치
-- 하드 서페이스 프리미티브 생성 및 StaticMesh 출력
-- 하드 서페이스 다중 작업 조합 파이프라인
-- 하드 서페이스 파이프라인 선언
-
-> 이 로드맵은 프로젝트 표시 이름만 나열하며, 정확한 진행 데이터는 최신 자산 수집 스냅샷을 따릅니다.
+> 이 로드맵은 프로젝트 표시 이름만 나열하며, 구체적인 진행 데이터는 최신 소재 수집 스냅샷을 따릅니다.

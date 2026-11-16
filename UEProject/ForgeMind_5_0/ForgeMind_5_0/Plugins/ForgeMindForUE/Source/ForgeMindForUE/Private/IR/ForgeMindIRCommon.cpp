@@ -675,10 +675,18 @@ bool ForgeMindIR::AssetMatchesType(UObject* Asset, const FString& AssetType, FSt
 		|| AssetType == TEXT("blueprint_interface")
 		|| AssetType == TEXT("level_blueprint")
 		|| AssetType == TEXT("widget_blueprint")
-		|| AssetType == TEXT("widget_animation")
 		|| AssetType == TEXT("anim_blueprint"))
 	{
 		return DerivesFrom(TEXT("Blueprint"));
+	}
+	// widget_animation is not part of the Blueprint family: UWidgetAnimation derives from
+	// UMovieSceneSequence (UMG/Public/Animation/WidgetAnimation.h), so grouping it with the
+	// blueprint types above made every apply on a widget animation die in
+	// ASSET_TYPE_MISMATCH at the registry guard, before its handler ever ran. It also has no
+	// Blueprint to compile, which is why the domain handler treats it separately.
+	if (AssetType == TEXT("widget_animation"))
+	{
+		return DerivesFrom(TEXT("MovieSceneSequence"));
 	}
 	if (AssetType == TEXT("material")
 		|| AssetType == TEXT("material_function")

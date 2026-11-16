@@ -37,9 +37,13 @@ using Task = System.Threading.Tasks.Task;
 //         SetMaterialAttributes node that returns the whole attribute package. The doc's
 //         GetLocal -> BaseColor target is preserved as that node's BaseColor input.
 //
-// No IR snapshot (VerifyIrSnapshot) is taken: per collaboration spec section 9 a
-// transcribed case must not add one on its own. Coverage is the step commands' business
-// flags, the read-back count of the named expressions, and the output/input link checks.
+// IR snapshot (VerifyIrSnapshot) - the mis-touch comparison - is inserted here on the user's
+// naming of this file (collaboration spec section 9: only once the user points at the file).
+// Each question carries three: the A asset's self baseline, the B asset's self baseline, and one
+// A/B cross-channel parity read taken after B is saved. A baseline freezes only its own channel's
+// graph, so only the parity read asks whether the step commands and the DSL built the same graph.
+// Coverage is the step commands' business flags, the read-back count of the named expressions, the
+// doc/engine divergences noted above, plus this snapshot layer.
 // =========================================================================
 
 public sealed class Material_CullFadeLocals : ITestCase
@@ -94,6 +98,7 @@ public sealed class Material_CullFadeLocals : ITestCase
             "saved", "save_asset Mat_CullFade1_A");
         ExpectExpressions(ctx, a1, ("MaterialExpressionDistanceCullFade", 1));
         ExpectOutputLink(ctx, a1, "Opacity", "MaterialExpressionDistanceCullFade");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a1);   // A-side self baseline
 
         // -- B-side: DSL --
         ApplyDsl(ctx, "");
@@ -102,6 +107,8 @@ public sealed class Material_CullFadeLocals : ITestCase
             "saved", "save_asset Mat_CullFade1_B");
         ExpectExpressions(ctx, b1, ("MaterialExpressionDistanceCullFade", 1));
         ExpectOutputLink(ctx, b1, "Opacity", "MaterialExpressionDistanceCullFade");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, b1);       // B-side self baseline
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a1, b1);   // A/B parity (B saved above)
     }
 
     // =====================================================================
@@ -141,6 +148,7 @@ public sealed class Material_CullFadeLocals : ITestCase
             "saved", "save_asset Mat_ObjR1_A");
         ExpectExpressions(ctx, a2, ("MaterialExpressionObjectRadius", 1));
         ExpectOutputLink(ctx, a2, "BaseColor", "MaterialExpressionObjectRadius");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a2);   // A-side self baseline
 
         // -- B-side: DSL --
         ApplyDsl(ctx, "");
@@ -149,6 +157,8 @@ public sealed class Material_CullFadeLocals : ITestCase
             "saved", "save_asset Mat_ObjR1_B");
         ExpectExpressions(ctx, b2, ("MaterialExpressionObjectRadius", 1));
         ExpectOutputLink(ctx, b2, "BaseColor", "MaterialExpressionObjectRadius");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, b2);       // B-side self baseline
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a2, b2);   // A/B parity (B saved above)
     }
 
     // =====================================================================
@@ -266,6 +276,7 @@ public sealed class Material_CullFadeLocals : ITestCase
         ExpectOutputLink(ctx, a3, "MaterialAttributes", "MaterialExpressionSetMaterialAttributes");
         ExpectExpressionInputLinks(ctx, a3, "MaterialExpressionSetLocal", "Value");
         ExpectExpressionInputLinks(ctx, a3, "MaterialExpressionSetMaterialAttributes", "BaseColor");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a3);   // A-side self baseline
 
         // -- B-side: DSL --
         ApplyDsl(ctx, "");
@@ -282,5 +293,7 @@ public sealed class Material_CullFadeLocals : ITestCase
         ExpectOutputLink(ctx, b3, "MaterialAttributes", "MaterialExpressionSetMaterialAttributes");
         ExpectExpressionInputLinks(ctx, b3, "MaterialExpressionSetLocal", "Value");
         ExpectExpressionInputLinks(ctx, b3, "MaterialExpressionSetMaterialAttributes", "BaseColor");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, b3);       // B-side self baseline
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a3, b3);   // A/B parity (B saved above)
     }
 }

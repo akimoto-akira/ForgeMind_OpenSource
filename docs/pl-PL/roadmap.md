@@ -1,202 +1,243 @@
-﻿# Plan rozwoju ForgeMind
+# Plan rozwoju ForgeMind
 
-Ten plan przedstawia postęp prac nad funkcjami generowania assetów ForgeMind, pogrupowany według dziedziny i statusu, i jest aktualizowany w sposób ciągły wraz z postępem prac. Źródło danych: zrzut assetów z kroku 3 (2026-11-03).
+Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeMind, pogrupowany według dziedzin i statusów, i jest aktualizowany wraz z rozwojem projektu. Źródło danych: migawka materiałów z kroku 3 (wykonano 2026-11-16).
 
 ## Przegląd
 
 | Status | Liczba |
 | --- | ---: |
-| Ukończone | 99 |
-| W trakcie | 7 |
-| Planowane | 47 |
-| Razem | 153 |
+| Ukończone | 127 |
+| W toku | 2 |
+| Planowane | 56 |
+| Razem | 185 |
 
-## Przeglądaj według dziedziny
+## Według dziedzin
 
-| Dziedzina | Ukończone | W trakcie | Planowane |
+| Dziedzina | Ukończone | W toku | Planowane |
 | --- | ---: | ---: | ---: |
 | Blueprint | 72 | 1 | 0 |
-| Material | 27 | 5 | 29 |
-| Inne | 0 | 1 | 18 |
+| Materiał | 55 | 0 | 0 |
+| UMG | 0 | 0 | 19 |
+| Modelowanie postaci | 0 | 0 | 19 |
+| Modelowanie hard surface | 0 | 0 | 18 |
+| Infrastruktura | 0 | 1 | 0 |
 
 ## Blueprint
 
 ### Ukończone (72)
 
+- Blueprint ArrayOps
+- Blueprint AsyncLoad
+- Blueprint Audio
+- Blueprint Bitmask
+- Blueprint Camera
 - Blueprint Cast
-- Blueprint Ease
-- Blueprint EditableVar
-- Blueprint Inherit
-- Blueprint Interface
-- Blueprint SpawnActor
-- Blueprint Struct
-- Blueprint pętla for
-- Blueprint gałąź if
-- Blueprint pętla while
-- Blueprint Zdarzenia
-- Blueprint Dispatcher zdarzeń
-- Blueprint Streaming poziomów
-- Blueprint Blueprint poziomu
-- Blueprint Funkcja
-- Blueprint Biblioteka funkcji
-- Blueprint Dynamiczny material
-- Blueprint Zmienna
-- Blueprint Zapis gry
-- Blueprint Makro
-- Blueprint Biblioteka makr
-- Blueprint Timer
-- Blueprint Zmienna lokalna
-- Blueprint Interpolacja
-- Blueprint Konstruowanie obiektu
-- Blueprint Skrypt konstrukcyjny
-- Blueprint Wywołanie klasy nadrzędnej
-- Blueprint Wiązanie zdarzenia instancji
-- Blueprint Rysowanie debugowania
-- Blueprint Węzeł wyboru
+- Blueprint CharacterMove
 - Blueprint ClassDefault
 - Blueprint Collision
+- Blueprint Component
 - Blueprint ContainerMapSet
 - Blueprint Curve
-- Blueprint Enum
-- Blueprint EnumForEach
-- Blueprint FlowControl
-- Blueprint Gate
-- Blueprint Particle
-- Blueprint SoftRef
-- Blueprint ArrayOps
-- Blueprint Bitmask
 - Blueprint DataAsset
 - Blueprint DataTable
 - Blueprint Delay
 - Blueprint DelegateBind
 - Blueprint Destroy
+- Blueprint Ease
+- Blueprint EditableVar
+- Blueprint EnhancedInput
+- Blueprint Enum
+- Blueprint EnumForEach
+- Blueprint FlowControl
+- Blueprint Gate
+- Blueprint Inherit
 - Blueprint Input
+- Blueprint Interface
 - Blueprint LineTrace
 - Blueprint Math
 - Blueprint MathExpr
 - Blueprint NetReplication
+- Blueprint Operator
+- Blueprint Particle
+- Blueprint Physics
+- Blueprint PredictProjectile
 - Blueprint Random
+- Blueprint Reference
 - Blueprint Rotation
 - Blueprint Select
 - Blueprint ShapeTrace
+- Blueprint SoftRef
+- Blueprint SpawnActor
 - Blueprint Spline
-- Blueprint Timeline
-- Blueprint Vector
-- Blueprint Camera
-- Blueprint Physics
-- Blueprint Text
-- Blueprint AsyncLoad
-- Blueprint Audio
-- Blueprint CharacterMove
-- Blueprint Component
-- Blueprint EnhancedInput
-- Blueprint Operator
-- Blueprint PredictProjectile
-- Blueprint Reference
+- Blueprint Struct
 - Blueprint Subsystem
+- Blueprint Text
+- Blueprint Timeline
 - Blueprint Transform
+- Blueprint Vector
+- Blueprint pętla for
+- Blueprint rozgałęzienie if
+- Blueprint pętla while
+- Blueprint zdarzenia
+- Blueprint dyspozytor zdarzeń
+- Blueprint strumieniowanie poziomów
+- Blueprint blueprint poziomu
+- Blueprint funkcja
+- Blueprint biblioteka funkcji
+- Blueprint materiał dynamiczny
+- Blueprint zmienna
+- Blueprint zapis gry
+- Blueprint makro
+- Blueprint biblioteka makr
+- Blueprint timer
+- Blueprint zmienna lokalna
+- Blueprint interpolacja
+- Blueprint tworzenie obiektu
+- Blueprint skrypt konstrukcji
+- Blueprint wywołanie klasy nadrzędnej
+- Blueprint wiązanie zdarzenia instancji
+- Blueprint rysowanie debugowe
+- Blueprint węzeł wyboru
 
-### W trakcie (1)
+### W toku (1)
 
 - Blueprint RuntimeComponent
 
-## Material
+## Materiał
 
-### Ukończone (27)
+### Ukończone (55)
 
-- Material Material ARCamera
-- Material Material ArcTrigLog
-- Material Material Attributes
-- Material Material CollectionPerInstance
-- Material Material Compare
-- Material Material Constant
-- Material Material ControlFlowCustom
-- Material Material CustomNormalOutputs
-- Material Material Decal
-- Material Material DistanceField
-- Material Material Function
-- Material Material If
-- Material Material Interpolation
-- Material Material Landscape
-- Material Material LayersAndChannelMask
-- Material Material LightVector
-- Material Material NormalAndDepth
-- Material Material ParamsExtra
-- Material Material ScalarParam
-- Material Material SceneTextures
-- Material Material SkyAtmosphere
-- Material Material StaticBool
-- Material Material Switches
-- Material Material Transform
-- Material Material VertexAndInterpolator
-- Material Material VolumeCloud
-- Material Material WorldPosition
+- Materiał Material ARCamera
+- Materiał Material ArcTrigLog
+- Materiał Material Arithmetic
+- Materiał Material ArithmeticExtra
+- Materiał Material Attributes
+- Materiał Material CameraEffects
+- Materiał Material CollectionPerInstance
+- Materiał Material Compare
+- Materiał Material ComponentMask
+- Materiał Material Constant
+- Materiał Material ControlFlowCustom
+- Materiał Material CoordinateTransform
+- Materiał Material CullFadeLocals
+- Materiał Material CustomHlsl
+- Materiał Material CustomNormalOutputs
+- Materiał Material Decal
+- Materiał Material DistanceField
+- Materiał Material FontTextureTools
+- Materiał Material Function
+- Materiał Material Hair
+- Materiał Material HairStrata
+- Materiał Material If
+- Materiał Material Interpolation
+- Materiał Material Landscape
+- Materiał Material LayersAndChannelMask
+- Materiał Material LightVector
+- Materiał Material MathFunctions
+- Materiał Material MiscMath
+- Materiał Material MiscTwo
+- Materiał Material Noise
+- Materiał Material NormalAndDepth
+- Materiał Material ParamsExtra
+- Materiał Material ParticleExpressions
+- Materiał Material ParticleExtra
+- Materiał Material PreSkinnedSources
+- Materiał Material ReplaceSwitch
+- Materiał Material ReplaceSwitchExtra
+- Materiał Material RuntimeVirtualTexture
+- Materiał Material ScalarParam
+- Materiał Material SceneTextures
+- Materiał Material SkyAtmosphere
+- Materiał Material SpaceVectorBasics
+- Materiał Material SpecialMath
+- Materiał Material SpeedTree
+- Materiał Material StaticBool
+- Materiał Material Switches
+- Materiał Material TextureObject
+- Materiał Material TextureSampling
+- Materiał Material TimeAndScene
+- Materiał Material Transform
+- Materiał Material VectorOperations
+- Materiał Material VectorParameter
+- Materiał Material VertexAndInterpolator
+- Materiał Material VolumeCloud
+- Materiał Material WorldPosition
 
-### W trakcie (5)
+## UMG
 
-- Material Material ParticleExpressions
-- Material Material ParticleExtra
-- Material Material PreSkinnedSources
-- Material Material SpaceVectorBasics
-- Material Material TimeAndScene
+### Planowane (19)
 
-### Planowane (29)
+- UMG typy patchy i semantyka błędów
+- UMG animacja widgetów
+- UMG wiązanie zdarzeń i delegatów
+- UMG warstwy i generowane klasy
+- UMG przełączniki, nazwane sloty i odwołania między blueprintami
+- UMG obrazy, obramowania i odstępy
+- UMG listy, drzewa i widoki kafelkowe
+- UMG rozmiary, skalowanie i kontenery retencji
+- UMG przyciski, pola wyboru i suwaki
+- UMG zawijanie i kontenery przewijania
+- UMG widgety tekstowe
+- UMG rodziny widgetów specjalnych
+- UMG układ canvas i kotwice
+- UMG kontenery pudełkowe
+- UMG sceny złożone i partie międzyobszarowe
+- UMG kontenery siatki i nakładki
+- UMG deklaracja assetów i CRUD
+- UMG paski postępu, wprowadzanie liczb i listy rozwijane
+- UMG wspólne właściwości i widoczność
 
-- Material Parametr wektorowy
-- Material Operacje wektorowe
-- Material Szum
-- Material Węzły narzędziowe w grafie
-- Material Transformacja współrzędnych
-- Material Włosy / Strata / Niestandardowe wyjście
-- Material Włosy (Hair)
-- Material Czcionki / Narzędzia tekstur
-- Material Funkcje matematyczne
-- Material Czas / Próbkowanie sceny
-- Material Zastępowanie / Uzupełnienie przełącznika
-- Material Zastępowanie / Przełącznik renderowania
-- Material Różne 2
-- Material Różna matematyka / Wyrażenia narzędziowe
-- Material Matematyka specjalna
-- Material Kamera / Próbkowanie efektów wizualnych
-- Material Podstawy wektorów przestrzennych
-- Material Uzupełnienie arytmetyczne
-- Material Operacje arytmetyczne
-- Material Uzupełnienie cząstek
-- Material Wyrażenia cząstek
-- Material Obiekt tekstury
-- Material Próbkowanie tekstury
-- Material Niestandardowy HLSL
-- Material Skinning / Wstępna deformacja
-- Material Zanikanie / Przycinanie / Lokalne
-- Material Wirtualna tekstura w czasie wykonywania RVT
-- Material Maska kanału
-- Material SpeedTree
+## Modelowanie postaci
 
-## Inne
+### Planowane (19)
 
-### W trakcie (1)
+- Modelowanie postaci szczęka, policzki i uszy
+- Modelowanie postaci profile sylwetki i udziały hormonalne
+- Modelowanie postaci izomorfizm dwukierunkowy i determinizm
+- Modelowanie postaci różnice siatki bazowej i poziomy weryfikacji
+- Modelowanie postaci kształt głowy, czoło, brwi i szyja
+- Modelowanie postaci pozy i mimika
+- Modelowanie postaci makroparametry i drzewa wag
+- Modelowanie postaci symetria i asymetria
+- Modelowanie postaci odwrotne wyliczanie wymiarów i pomiary
+- Modelowanie postaci ramiona i dłonie
+- Modelowanie postaci oczy
+- Modelowanie postaci centroidy etniczne i odcień skóry
+- Modelowanie postaci klatka piersiowa i cechy płciowe
+- Modelowanie postaci nogi, kolana i stopy
+- Modelowanie postaci deklaracja assetów i CRUD
+- Modelowanie postaci tułów, talia i miednica
+- Modelowanie postaci dodatki i odzież
+- Modelowanie postaci szkielet, wagi, podział i eksport
+- Modelowanie postaci nos i usta
 
-- Engine Basics Engine List
+## Modelowanie hard surface
 
 ### Planowane (18)
 
-- Hard Surface Array
-- Hard Surface Bevel
-- Hard Surface Boolean
-- Hard Surface Bridge
-- Hard Surface Create
-- Hard Surface Deform
-- Hard Surface Extrude
-- Hard Surface Inset
-- Hard Surface Loop Cut
-- Hard Surface Merge
-- Hard Surface Mirror
-- Hard Surface Solidify
-- Hard Surface Subdivide
-- Hard Surface Transform
-- Hard Surface Rozmieszczanie poziomów / Rozmieszczanie wsadowe
-- Hard Surface Tworzenie prymitywów i wyjście StaticMesh
-- Hard Surface Potok operacji złożonych
-- Hard Surface Deklaracja potoku
+- Hard Surface array
+- Hard Surface bevel
+- Hard Surface boolean
+- Hard Surface bridge
+- Hard Surface create
+- Hard Surface deform
+- Hard Surface extrude
+- Hard Surface inset
+- Hard Surface loop_cut
+- Hard Surface merge
+- Hard Surface mirror
+- Hard Surface solidify
+- Hard Surface subdivide
+- Hard Surface transform
+- Hard Surface rozmieszczanie w poziomie / rozmieszczanie masowe
+- Hard Surface tworzenie prymitywów i wyjście StaticMesh
+- Hard Surface potok operacji łączonych
+- Hard Surface deklaracja potoku
 
-> Ten plan wymienia tylko nazwy wyświetlane projektów; dokładne dane o postępie są zgodne z najnowszym zrzutem zbierania assetów.
+## Infrastruktura
+
+### W toku (1)
+
+- Podstawy silnika Engine List
+
+> Ten plan wymienia wyłącznie nazwy wyświetlane projektów; dokładne dane o postępie pochodzą z najnowszej migawki zbierania materiałów.

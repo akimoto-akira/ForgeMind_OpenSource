@@ -181,6 +181,15 @@ public:
 	// UMG Widget child management (Widget Blueprint designer hierarchy)
 	TSharedPtr<FJsonObject> HandleAddWidgetChild(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleListWidgetChildren(const TSharedPtr<FJsonObject>& Payload);
+	/** Detaches one widget from its parent panel and drops it from the tree. */
+	TSharedPtr<FJsonObject> HandleRemoveWidgetChild(const TSharedPtr<FJsonObject>& Payload);
+	/**
+	 * Writes one slot attribute (IR vocabulary) into the panel slot object of a widget.
+	 * Separate from set_component_property because the value lives on UPanelSlot, not on
+	 * the widget, and because the attribute names are the slot vocabulary rather than
+	 * engine UPROPERTY names.
+	 */
+	TSharedPtr<FJsonObject> HandleSetWidgetSlotProperty(const TSharedPtr<FJsonObject>& Payload);
 
 	// Material step commands (requirement docs 'one command per step' A side) - they build
 	// the same expression graph as the Asset IR material handler, see Private/IR.
