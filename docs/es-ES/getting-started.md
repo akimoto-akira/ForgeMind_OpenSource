@@ -1,60 +1,63 @@
 ﻿# Inicio rápido de ForgeMind
 
-ForgeMind es una **plataforma de control de motores de juego con interfaz MCP**: a través del protocolo MCP, expone a los clientes de IA la gestión de proyectos de Unreal Engine, la lectura de activos y las operaciones de ejecución/compilación/editor. La implementación actual es UE; la plataforma es extensible. La versión de código abierto incluye el conjunto de herramientas de motor y las funciones de puente; la versión comercial añade generación de activos DSL, entre otros (§5).
+ForgeMind es una **plataforma de control de motores de juego con MCP como interfaz**: mediante el protocolo MCP expone a los clientes de IA la gestión de proyectos de Unreal Engine, la lectura de assets y las operaciones de arranque/compilación/editor; la implementación actual es UE y la plataforma es ampliable. La versión OpenSource cubre el conjunto de herramientas del motor y las capacidades del puente; la versión comercial añade, entre otras cosas, la generación de assets DSL (véase §5).
 
-Todos los pasos de esta guía se pueden completar con la **porción de código abierto** (`OpenSource\` + `UEProject\` + `tests\`).
+Todos los pasos de esta guía pueden realizarse sobre el **fragmento de código abierto** (`OpenSource\` + `UEProject\` + `tests\`).
 
-## 1. Requisitos de entorno
+## 1. Requisitos del entorno
 
-- SDK de .NET (para compilar host y complementos).
-- Unreal Engine 5.0–5.8 (incluido el editor). El proyecto de ejemplo es `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
-- Cliente compatible con MCP (Claude Desktop / Cursor / cliente personalizado).
+- .NET SDK (para compilar el host y los plugins).
+- Unreal Engine 5.0–5.8 (con editor); el proyecto de ejemplo es `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Un cliente compatible con MCP (Claude Desktop / Cursor / un cliente propio son válidos).
 
-## 2. Compilar servidor y complementos
+## 2. Compilar el servidor y los plugins
 
 ```powershell
 # Host
 dotnet build OpenSource\ForgeMindServer\ForgeMindServer.csproj
-# Complementos (después de compilar, colocar DLL + .manifest.json del mismo nombre en el directorio plugins del host)
+# Plugins (tras la compilación, copiar la DLL + el .manifest.json del mismo nombre al directorio plugins del host)
 dotnet build OpenSource\ForgeMind.OfflineEngineKit\ForgeMind.OfflineEngineKit.csproj
 dotnet build OpenSource\ForgeMind.Assets\ForgeMind.Assets.csproj
 dotnet build OpenSource\ForgeMind.Knowledge\ForgeMind.Knowledge.csproj
+dotnet build OpenSource\ForgeMind.Candela\ForgeMind.Candela.csproj
 ```
 
-> No compile `ForgeMind.sln` completo directamente (contiene referencias a proyectos comerciales; el directorio comercial no está incluido en la porción). También puede usar los artefactos de compilación proporcionados por el distribuidor para los complementos.
+> No compilar directamente toda la solución `ForgeMind.sln` (contiene referencias a proyectos comerciales y el directorio comercial no se publica con el fragmento). Los plugins también pueden entregarse como artefactos precompilados por el distribuidor.
+>
+> `ForgeMind.Candela.Core` es una biblioteca de clases compartida (tokenizador BPE, almacenamiento de corpus, formato de paquete de modelo, detección de características de CPU), referenciada por el plugin `ForgeMind.Candela` y por el entrenador `Tools/Wick`; **no requiere despliegue independiente**. La herramienta `candela` solo lee el directorio de paquetes de modelo desplegado junto al plugin (`Candela/`, `Models/Candela/`, o el indicado mediante la variable de entorno `CANDELA_MODEL_DIR` / el parámetro `packageDir`) y **no descarga modelos de la red**; si no hay un paquete de modelo desplegado, la herramienta devuelve un error e indica las ubicaciones que ha buscado.
 
-## 3. Ejecución
+## 3. Arranque
 
-1. **Iniciar el servidor** (por defecto residente HTTP, puerto 8765):
+1. **Arrancar el servidor** (por defecto HTTP residente, puerto 8765):
 
    ```powershell
    dotnet run --project OpenSource\ForgeMindServer\ForgeMindServer.csproj
-   # O ejecutar el artefacto compilado ForgeMindServer.exe; ajustable con --port N / --stdio / FORGEMIND_PORT
+   # o ejecutar el ForgeMindServer.exe compilado; ajustable con --port N / --stdio / FORGEMIND_PORT
    ```
 
-2. **Abrir el editor UE y el proyecto de ejemplo**: ejecute `ForgeMind_5_0.uproject` en UE; el complemento `ForgeMindForUE` en el editor inicia automáticamente el cliente de puente y se conecta al host.
+2. **Abrir el editor de UE y el proyecto de ejemplo**: iniciar `ForgeMind_5_0.uproject` con UE; el plugin `ForgeMindForUE` arranca automáticamente el cliente de puente dentro del editor y se conecta al host.
 
-3. **Configurar el cliente**: agregue el servidor en el cliente MCP:
+3. **Configurar el cliente**: añadir el servidor en el cliente MCP:
 
    ```json
    { "mcpServers": { "forgemind": { "url": "http://127.0.0.1:8765/mcp" } } }
    ```
 
-   Después de la conexión, se mostrará la lista de herramientas (4 integradas + inyección de complementos).
+   Una vez conectado se ve la lista de herramientas (4 integradas en el host + 10 inyectadas por plugins, 14 en total; el número de plugins depende del despliegue real en el directorio `plugins\`).
 
 ## 4. Primer uso
 
-- Use `engine` para ver la información del motor actual;
-- Use `project` / `project_files` para ver el proyecto de ejemplo y sus archivos;
-- Use `launch` para iniciar el editor, `editor` para operar el editor;
-- Use `asset` para leer la estructura de activos del proyecto;
-- Use `knowledge` para buscar conocimiento del proyecto.
+- Con la herramienta `engine`, consultar la información actual del motor;
+- con `project` / `project_files`, consultar el proyecto de ejemplo y sus archivos;
+- con `launch`, arrancar el editor; con `editor`, realizar operaciones de editor;
+- con `asset`, leer la estructura de assets del proyecto;
+- con `knowledge`, buscar en el conocimiento del proyecto.
 
-> Las tareas de larga duración (launch/build, etc.) se ejecutan de forma asíncrona. Consulte los resultados con `get_task_result`, vea las tareas en curso con `list_executing_tasks` y limpie con `cleanup_tasks`.
+> Las tareas largas (launch/build, etc.) se ejecutan de forma asíncrona: consultar el resultado con `get_task_result`, ver las tareas en curso con `list_executing_tasks` y limpiarlas con `cleanup_tasks`.
 
 ## 5. Versión comercial (DSL)
 
-El módulo Commercial es una versión comercial independiente y no está incluido en el repositorio OpenSource. La versión comercial ofrece **generación de activos DSL**: escriba Blueprints, materiales, etc. en texto legible y conviértalos en activos de motor. Las herramientas DSL específicas, la función de conversión de texto y los detalles de sintaxis siguen la documentación de la versión comercial. La funcionalidad de licencias comerciales también pertenece a Commercial. OpenSource no incluye herramientas DSL.
+El módulo Commercial es contenido de distribución comercial independiente y no está incluido en el repositorio OpenSource. La versión comercial ofrece la **generación de assets DSL**: describe en texto legible por humanos contenidos como blueprints y materiales y los convierte en assets del motor; las herramientas DSL concretas, las capacidades de conversión de texto y los detalles de sintaxis se rigen por la documentación de la versión comercial. La capacidad de licenciamiento comercial también pertenece a Commercial. OpenSource no incluye herramientas DSL.
 
 ## 6. Siguientes pasos
 

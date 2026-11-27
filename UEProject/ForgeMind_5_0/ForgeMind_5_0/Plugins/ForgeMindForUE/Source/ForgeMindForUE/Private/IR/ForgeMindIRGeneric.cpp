@@ -149,6 +149,9 @@ bool FGenericAssetIRHandler::Update(UObject* Asset, FIRApplyContext& Ctx)
 				{
 					Ctx.Warn(Config.UnsupportedPatchCode,
 						FString::Printf(TEXT("patch type '%s' is not handled by the %s domain"), *Type, *Ctx.AssetType));
+					// Fixed state: the refused patch gets its conclusion entry here, not only
+					// the warning - AddPatchResult resolves the code from what was just emitted.
+					Ctx.AddPatchResult(TEXT("failed"), Type, Name, false);
 					continue;
 				}
 			}

@@ -6,6 +6,7 @@
 // read/write.
 
 #include "ForgeMindIRHandler.h"
+#include "ForgeMindBlueprintUtils.h"
 
 #include "Misc/OutputDeviceDebug.h"
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -36,34 +37,10 @@ namespace
 		return Cached;
 	}
 
-	bool SavePackageToDisk(UPackage* Package, FString& OutError)
-	{
-		const FString PackageName = Package->GetName();
-		FString Filename;
-		if (!FPackageName::TryConvertLongPackageNameToFilename(PackageName, Filename, FPackageName::GetAssetPackageExtension()) || Filename.IsEmpty())
-		{
-			const FString RelativePath = PackageName.RightChop(FString(TEXT("/Game")).Len());
-			Filename = FPaths::ProjectContentDir() / (RelativePath + FPackageName::GetAssetPackageExtension());
-		}
-
-		FStringOutputDevice ErrorDevice;
-		FSavePackageArgs SaveArgs;
-		SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
-		SaveArgs.bSlowTask = false;
-		SaveArgs.SaveFlags = SAVE_NoError;
-		SaveArgs.Error = &ErrorDevice;
-
-		if (!UPackage::SavePackage(Package, nullptr, *Filename, SaveArgs))
-		{
-			OutError = ErrorDevice;
-			if (OutError.IsEmpty())
-			{
-				OutError = TEXT("SavePackage failed");
-			}
-			return false;
-		}
-		return true;
-	}
+	// Writing a package to disk moved to ForgeMindBlueprintUtils::SaveLoadedPackage. It used to live
+	// here as a file-local copy while the save_asset command carried a second one, and the two had
+	// drifted: the named failure text added here never reached the path the tests actually call.
+	// One entry point now, so both the IR apply path and save_asset explain a failed save the same way.
 }
 
 // ---------------------------------------------------------------------------
@@ -158,10 +135,12 @@ FString ForgeMindIR::AssetNameOf(const FString& Path)
 bool ForgeMindIR::AssetExists(const FString& Path)
 {
 	const FString PackagePath = NormalizePath(Path);
-	FAssetRegistryModule& Module = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
-	TArray<FAssetData> Assets;
-	Module.Get().GetAssetsByPackageName(FName(*PackagePath), Assets, true);
-	return Assets.Num() > 0;
+	// One authority for "does this path already hold an asset": disk residents plus assets the session
+	// created and has not saved yet. This used to be a registry-only, disk-only query, which made
+	// mode=create against a path this very session had just created look free - the IR layer then skipped
+	// its own ASSET_ALREADY_EXISTS guard (ForgeMindIRRegistry.cpp:416) and the create path overwrote a
+	// live asset. See ForgeMindBlueprintUtils::AssetAlreadyExists for the measured consequence.
+	return ForgeMindBlueprintUtils::AssetAlreadyExists(PackagePath);
 }
 
 UObject* ForgeMindIR::LoadAsset(const FString& Path)
@@ -327,7 +306,7 @@ bool ForgeMindIR::SaveAssetObject(UObject* Asset)
 		return false;
 	}
 	FString Error;
-	return SavePackageToDisk(Package, Error);
+	return ForgeMindBlueprintUtils::SaveLoadedPackage(Package, Error);
 }
 
 int32 ForgeMindIR::CountReferencers(const FString& Path)

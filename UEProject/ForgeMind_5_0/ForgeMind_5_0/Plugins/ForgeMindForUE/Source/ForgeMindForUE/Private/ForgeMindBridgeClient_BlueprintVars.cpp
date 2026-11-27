@@ -13,6 +13,8 @@
 #include "EdGraphSchema_K2.h"
 #include "Engine/Blueprint.h"
 #include "Engine/BlueprintGeneratedClass.h"
+#include "WidgetBlueprint.h"
+#include "Components/Widget.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/Paths.h"
@@ -800,6 +802,47 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleListBlueprintVariables(con
 	{
 		Variables.Add(MakeShared<FJsonValueObject>(BlueprintVariableToJson(Variable, Blueprint->GeneratedClass)));
 		SeenNames.Add(Variable.VarName);
+	}
+
+	// A widget blueprint has no NewVariables entries for its promoted widgets, and never will: the widget
+	// blueprint compiler does not stage variable descriptions at all, it creates one property per promoted
+	// widget directly on the generated class (WidgetBlueprintCompiler.cpp:473 CreateVariable, gated on
+	// Widget->bIsVariable at 428, and forced on for a bound widget at 432 and for any UNamedSlot at 438).
+	// Reading NewVariables alone therefore answered an empty list for every UMG asset while the designer's
+	// My Blueprint panel showed the variable - measured on Umg_Gen1_A, where add_widget_child promoted by
+	// default (its handler sets bIsVariable at ForgeMindBridgeClient_WidgetChildren.cpp:1744) and the list
+	// still came back {count:0, variables:[]}.
+	//
+	// The generated class is what the question asks for in its own words ("the variable list of the
+	// generated class"), so its compiled widget properties are enumerated here through NativePropertyToJson
+	// - the builder the inherited C++ variables already use - rather than a second entry shape. Only widget
+	// typed, blueprint-visible properties are reported, so a widget that was added with promote=false and
+	// carries no binding gets no entry: that distinction is the whole point of the flag.
+	if (const UWidgetBlueprint* WidgetBP = Cast<UWidgetBlueprint>(Blueprint))
+	{
+		if (UClass* WidgetGeneratedClass = WidgetBP->GeneratedClass)
+		{
+			for (TFieldIterator<FProperty> It(WidgetGeneratedClass, EFieldIteratorFlags::ExcludeSuper); It; ++It)
+			{
+				const FProperty* Property = *It;
+				if (Property->HasAnyPropertyFlags(CPF_Parm) || !Property->HasAllPropertyFlags(CPF_BlueprintVisible))
+				{
+					continue;
+				}
+				const FObjectPropertyBase* WidgetReference = CastField<FObjectPropertyBase>(Property);
+				if (WidgetReference == nullptr || WidgetReference->PropertyClass == nullptr
+					|| !WidgetReference->PropertyClass->IsChildOf(UWidget::StaticClass()))
+				{
+					continue;
+				}
+				if (SeenNames.Contains(Property->GetFName()))
+				{
+					continue;
+				}
+				Variables.Add(MakeShared<FJsonValueObject>(NativePropertyToJson(Property, WidgetGeneratedClass)));
+				SeenNames.Add(Property->GetFName());
+			}
+		}
 	}
 
 	int32 InheritedCount = 0;

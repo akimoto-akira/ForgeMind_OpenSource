@@ -38,6 +38,13 @@ public sealed class KnowledgeEntry
     public string Title { get; set; } = "";
     public KnowledgeCategory Category { get; set; } = KnowledgeCategory.Other;
     public List<string> Keywords { get; set; } = [];
+
+    /// <summary>
+    /// Extra searchable spellings/symptoms that should not clutter the visible question,
+    /// e.g. "black screen", "MGPU", "PostProcessMaterial".
+    /// </summary>
+    public List<string> Aliases { get; set; } = [];
+
     public string Question { get; set; } = "";
     public string Answer { get; set; } = "";
     public List<string> Related { get; set; } = [];

@@ -1,58 +1,66 @@
-﻿# Referencja narzędzi ForgeMind
+﻿# Dokumentacja narzędzi ForgeMind
 
-Wszystkie narzędzia są podzielone na «wbudowane w host» i «wstrzykiwane przez wtyczki». Obecna wersja open source zawiera 13 narzędzi MCP. Wtyczka komercyjna może dostarczać inne narzędzia (generowanie assetów DSL itp., patrz §3; nieuwzględnione w liście open source).
+Wszystkie narzędzia dzielą się na „wbudowane w host” oraz „wstrzykiwane przez wtyczki”. Obecny publiczny wycinek OpenSource obejmuje **14 narzędzi MCP**: 4 narzędzia wbudowane w host + 10 narzędzi wstrzykiwanych przez wtyczki (OfflineEngineKit 7, Assets 1, Knowledge 1, Candela 1); wtyczki komercyjne mogą dostarczać dodatkowe narzędzia (np. generowanie zasobów DSL, patrz §3, poza listą open source).
 
-## 1. Narzędzia wbudowane hosta
+## 1. Narzędzia wbudowane w host
 
-Host (`OpenSource\ForgeMindServer`) zawiera następujące narzędzia bez wtyczek:
+Host (`OpenSource\ForgeMindServer`) dostarcza następujące narzędzia bez potrzeby wtyczek:
 
 | Narzędzie | Opis |
 |---|---|
-| `settings` | Odczyt/zapis konfiguracji serwera (`McpSettingsManager`, natychmiastowa trwałość) |
-| `get_task_result` | Zapytanie o wynik długich zadań (launch / build itp.) |
-| `list_executing_tasks` | Lista bieżących długich zadań |
-| `cleanup_tasks` | Czyszczenie rekordów zakończonych zadań |
+| `settings` | Odczyt i zapis ustawień serwera (`McpSettingsManager`, zmiany utrwalane natychmiast) |
+| `get_task_result` | Odczyt wyniku wykonania zadania długiego (launch / build itp.) |
+| `list_executing_tasks` | Lista aktualnie wykonywanych zadań długich |
+| `cleanup_tasks` | Usuwanie rekordów zakończonych zadań |
 
 ## 2. Narzędzia wstrzykiwane przez wtyczki
 
-Wtyczki wstrzykują narzędzia przez `PluginContext.RegisterTool` w `OnLoad`; pojawiają się po połączeniu klienta. Po zbudowaniu umieść DLL wtyczki + `.manifest.json` o tej samej nazwie w katalogu `plugins\` hosta (lub katalogu zdefiniowanym przez `FORGEMIND_PLUGINS_DIR`).
+Wtyczki wstrzykują narzędzia w `OnLoad` przez `PluginContext.RegisterTool`; są one widoczne natychmiast po połączeniu klienta. Katalog wtyczek to domyślnie `plugins\` w katalogu zestawu hosta (można nadpisać zmienną środowiskową `FORGEMIND_PLUGINS_DIR`, patrz `ForgeMindServerHost.cs`). Każdy pakiet wtyczki = główna biblioteka DLL + plik `.manifest.json` o tej samej nazwie (+ zależności); przed załadowaniem wykonywana jest weryfikacja SHA-256 i podpisu (`PluginIntegrityVerifier` / `PluginSigningKeys`) oraz sprawdzenie licencji; narzędzie o tej samej nazwie zarejestrowane później jest ignorowane (`PluginContext.cs`).
 
 ### ForgeMind.OfflineEngineKit (7)
 
 | Narzędzie | Opis |
 |---|---|
-| `engine` | Zapytanie o lokalnie zainstalowane silniki (Launcher / buildy źródłowe, w tym wersja i nazwa aplikacji) |
-| `project` | Zapytanie/zarządzanie projektami UE (identyfikacja pliku projektu, zapytanie o informacje projektu) |
-| `project_files` | Lista plików projektu (filtr katalogu/typu) |
-| `switch_version` | Zmiana wersji projektu na wskazany silnik (przez UnrealVersionSelector) |
-| `launch` | Uruchamianie edytora lub spakowanych plików wykonywalnych (obsługiwana konfiguracja debugowania) |
-| `build` | Budowanie projektu (domyślny target / target Editor) |
-| `editor` | Operacje w edytorze (scena, viewport, assety itp., wysyłane przez bridge) |
+| `engine` | Wykrywa instalacje silnika na maszynie i rozwiązuje powiązanie „projekt → silnik”. `action`: `list` (lista zainstalowanych silników z lokalizacją instalacji, wersją i identyfikatorem), `is_installed` (czy silnik istnieje lokalnie), `match` (rozwiązanie `EngineAssociation` z `.uproject` do pasującego zainstalowanego silnika) |
+| `project` | Wykrywanie i walidacja projektu. `action`: `check` (czy jest to prawidłowy projekt docelowego silnika i lokalizacja `.uproject`), `analyze` (analiza struktury projektu: typ, moduły, wtyczki, wtyczki towarzyszące, stan kodu i zasobów), `validate` (walidacja integralności z oceną 0–100 i listą braków) |
+| `project_files` | **Regeneruje** rozwiązanie IDE i pliki projektu (przez skrypty silnika), trwa od kilkudziesięciu sekund do kilku minut |
+| `switch_version` | Otwiera oficjalne okno zmiany wersji Unreal, aby zmienić wersję silnika projektu, i raportuje zmiany, porównując `EngineAssociation` przed i po przełączeniu |
+| `launch` | Uruchamia projekt. `configuration`: `development` / `debug` / `shipping`; `mode`: `editor` / `game`. `shipping` nie obsługuje trybu editor; tryb game wymaga istniejącego pliku wykonywalnego w `Binaries\Win64` (w razie braku podpowiada najpierw zbudować/zapakować); przed uruchomieniem sprawdza, czy projekt nie jest już otwarty w edytorze, i odmawia ponownego otwarcia; wersję silnika wyznacza `EngineAssociation` |
+| `build` | Kompiluje projekt przez `Build.bat` silnika (gdy `target` to `editor`, używany jest sufiks „nazwa projektu + Editor”, możliwy też `game`; domyślnie `editor`) |
+| `editor` | Mostkuje do działającego edytora przez wtyczkę towarzyszącą; akcje wbudowane niewymagające edytora online: `status` (czy edytor jest online), `list` (połączone edytory i obsługiwane akcje) |
 
-Schematy parametrów podlegają `GetParameterSchema()` z kodu źródłowego każdego narzędzia (`OpenSource\ForgeMind.OfflineEngineKit\*.cs`). Niektóre operacje silnika podlegają uprawnieniom `ServerPermissionChecker`.
+Parametry powyższych narzędzi znajdują się w polach `path` / `action` itd.; Schema opisuje `GetParameterSchema()` w kodzie każdego narzędzia (`OpenSource\ForgeMind.OfflineEngineKit\*Tool.cs`). Akcje ryzykowne podlegają ograniczeniom uprawnień `ServerPermissionChecker`.
 
 ### ForgeMind.Assets (1)
 
 | Narzędzie | Opis |
 |---|---|
-| `asset` | Odczyt offline struktury `.uasset` (nazwy, obiekty, właściwości, grafy Blueprint, zapytanie po grafie/właściwości) |
+| `asset` | Odczyt struktury `.uasset` w trybie offline (nazwy, obiekty, właściwości, grafy blueprintów, z możliwością zapytań według grafu/właściwości) |
 
-Implementacja opiera się na `UAsset\UAssetSerializer` / `BlueprintGraphReader` itp. (`OpenSource\ForgeMind.Assets\`).
+Implementacja opiera się na `UAsset\UAssetSerializer` / `BlueprintGraphReader` itd. (`OpenSource\ForgeMind.Assets\`).
 
 ### ForgeMind.Knowledge (1)
 
 | Narzędzie | Opis |
 |---|---|
-| `knowledge` | Wyszukiwanie wiedzy: zapytanie o wpisy wiedzy projektu/silnika (źródła: źródło katalogu `FolderKnowledgeSource`, źródło pakietu indeksu SPK `IndexPackSource`) |
+| `knowledge` | Wyszukiwanie wiedzy: zapytania o wpisy wiedzy projektu / silnika (źródła: źródło folderowe `FolderKnowledgeSource`, źródło pakietu indeksu SPK `IndexPackSource`) |
 
-Implementacja w `OpenSource\ForgeMind.Knowledge\Knowledge\`.
+Implementacja: patrz `OpenSource\ForgeMind.Knowledge\Knowledge\`.
 
-## 3. Narzędzia wersji komercyjnej (przegląd)
+### ForgeMind.Candela (1)
 
-Wersja komercyjna może dodawać generowanie assetów DSL i powiązane narzędzia zapytań, wstrzykiwane przez wtyczkę komercyjną. Konkretne nazwy, API i funkcje DSL podlegają dokumentacji komercyjnej. OpenSource nie zawiera żadnego narzędzia DSL.
+| Narzędzie | Opis |
+|---|---|
+| `candela` | Wejście lokalnego modelu tłumaczenia Candela (tylko CPU): `inspect` raportuje wdrożone pakiety modeli, rozmiar tokenizatora i wybrany rdzeń CPU; `tokenize` koduje tekst tokenizatorem pakietu modelu i weryfikuje zgodność w obie strony (wymaga `text`); `translate` tłumaczy `text` z `sourceLang` na `targetLang` (wymaga wdrożonego rdzenia generowania) |
+
+Parametry: `action` (wymagane, `inspect` / `tokenize` / `translate`), `text`, `sourceLang`, `targetLang`, `packageDir` (opcjonalne, nadpisuje katalog pakietu modelu). Narzędzie czyta wyłącznie katalog pakietu modelu wdrożony obok wtyczki i **nie pobiera modeli z sieci**. Implementacja: `OpenSource\ForgeMind.Candela\CandelaTool.cs`; manifest wtyczki `ForgeMind.Candela.manifest.json` deklaruje `capabilities: ["translate"]` i wersję `0.1.0`.
+
+## 3. Narzędzia wersji komercyjnej (zarys)
+
+Wersja komercyjna może dodać generowanie zasobów DSL i powiązane narzędzia zapytań, wstrzykiwane przez wtyczkę komercyjną; konkretne nazwy narzędzi, API i możliwości DSL określa dokumentacja wersji komercyjnej. OpenSource nie zawiera narzędzi DSL.
 
 ## 4. Konwencje wywoływania narzędzi
 
-- Narzędzia długich zadań zwracają ID zadania. Wynik uzyskuje się przez `get_task_result`.
-- Błędy narzędzi zwracają `ToolResult` błędu (wyświetlany bezpośrednio klientowi).
-- Opisy i schematy parametrów narzędzi odpowiadają temu, co pokazuje `tools/list` MCP, i są zgodne z kodem źródłowym.
+- Gdy synchroniczne oczekiwanie na wywołanie narzędzia przekroczy `commandTimeoutMs` (domyślnie 30000 ms), host automatycznie podnosi je do zadania długiego i zwraca identyfikator zadania; wynik pobierzesz przez `get_task_result` według ID, uruchomione zadania zobaczysz przez `list_executing_tasks`, a rekordy usuniesz przez `cleanup_tasks` (`Mcp\McpRequestHandler.cs`, `LongTaskManager.cs`).
+- Niepowodzenie narzędzia zwraca komunikat błędu `ToolResult` (można pokazać klientowi bezpośrednio).
+- Opis narzędzi i Schema parametrów to dokładnie to, co widać w MCP `tools/list`, i są utrzymywane zgodnie z kodem źródłowym.

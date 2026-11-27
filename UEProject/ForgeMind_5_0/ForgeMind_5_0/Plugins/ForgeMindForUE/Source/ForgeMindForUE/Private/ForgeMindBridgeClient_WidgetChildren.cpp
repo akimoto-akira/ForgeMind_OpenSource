@@ -35,8 +35,16 @@
 #include "JsonObjectConverter.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
+#include "Materials/Material.h"
 #include "Misc/DefaultValueHelper.h"
+#include "Misc/Paths.h"
+#include "UObject/UObjectGlobals.h"
 #include "UObject/UnrealType.h"
+// FTextProperty lives in its own header (UnrealType.h does not pull it in): the text interception
+// below needs the complete type to cast to it and to call SetPropertyValue.
+#include "UObject/TextProperty.h"
+// FText::ChangeKey and FTextKey: a widget text is written as a whole {namespace, key, source}.
+#include "Internationalization/Text.h"
 #include "WidgetBlueprint.h"
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Blueprint/UserWidget.h"
@@ -77,6 +85,7 @@
 #include "Components/Spacer.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
+#include "Components/NamedSlotInterface.h"
 #include "Misc/Guid.h"
 
 using namespace ForgeMindBlueprintUtils;
@@ -138,7 +147,22 @@ namespace
 		}
 		if (Value->Type == EJson::String)
 		{
-			return FDefaultValueHelper::ParseBool(Value->AsString(), Out);
+			// UE 5.0 has no FDefaultValueHelper::ParseBool (its Parse* set covers int, float,
+			// double, vector, rotator, color), and FParse::Bool needs a match token rather than a bare
+			// value. Spelling the two accepted words out keeps the same strictness: anything that is not
+			// true or false is refused instead of silently reading as one.
+			const FString Text = Value->AsString();
+			if (Text.Equals(TEXT("true"), ESearchCase::IgnoreCase))
+			{
+				Out = true;
+				return true;
+			}
+			if (Text.Equals(TEXT("false"), ESearchCase::IgnoreCase))
+			{
+				Out = false;
+				return true;
+			}
+			return false;
 		}
 		if (Value->Type == EJson::Number)
 		{
@@ -406,11 +430,12 @@ namespace
 	/**
 	 * padding / hAlign / vAlign / align for one concrete slot class.
 	 *
-	 * Written as a template because every slot class declares these three setters on
-	 * itself - UPanelSlot has no SetPadding - so the calls have to be made on the
-	 * concrete type. The align decomposition lives here once: 5.0 has no EUMGLayoutType,
-	 * so a horizontal word drives HorizontalAlignment, a vertical word drives
-	 * VerticalAlignment, and Center / Fill address both.
+	 * Written as a template because the box, wrap, scroll, overlay and grid slots each declare these
+	 * three setters on themselves - UPanelSlot has no SetPadding - so the calls have to be made on the
+	 * concrete type, and UCanvasPanelSlot is the one slot class that must not come through here (it
+	 * declares none of the three; ApplyCanvasAlignKeys handles it). The align decomposition lives here
+	 * once: 5.0 has no EUMGLayoutType, so a horizontal word drives HorizontalAlignment, a vertical word
+	 * drives VerticalAlignment, and Center / Fill address both.
 	 */
 	template <typename SlotType>
 	void ApplyAlignmentKeys(SlotType* Slot, const TSharedPtr<FJsonObject>& Props, TArray<FString>& OutFailures)
@@ -473,6 +498,83 @@ namespace
 				OutFailures.Add(FString::Printf(TEXT("%s: align '%s' is outside Top/Bottom/Left/Right/Center/Fill"),
 					CodeInvalidSlotAlign, *Token));
 			}
+		}
+	}
+
+	/**
+	 * align / hAlign / vAlign / padding on a canvas slot.
+	 *
+	 * UCanvasPanelSlot declares none of SetPadding / SetHorizontalAlignment / SetVerticalAlignment, so
+	 * the generic templates above cannot run on it, and the canvas model answers the same intent with
+	 * other instruments: a child is placed by anchors plus an alignment vector running 0..1 on each
+	 * axis, and its inner spacing is the offsets margin. Accordingly a direction word is decomposed
+	 * onto SetAlignment (Left/Right onto X, Top/Bottom onto Y, Center onto both, the values the UMG
+	 * designer itself writes into Align X / Align Y), while padding and the two axis-specific keys are
+	 * refused by name with the canvas key that carries the intent. Rewriting padding into offsets was
+	 * rejected on purpose: offsets already positions and sizes the child, so booking a margin into it
+	 * would store the same spacing twice and make the two channels disagree about what the asset holds.
+	 * Fill is refused too: filling a canvas cell is an anchor statement ((0,0)-(1,1)), not an alignment
+	 * value, and there is no alignment vector that means it.
+	 */
+	void ApplyCanvasAlignKeys(UCanvasPanelSlot* Slot, const TSharedPtr<FJsonObject>& Props, TArray<FString>& OutFailures)
+	{
+		if (const TSharedPtr<FJsonValue> Align = Props->TryGetField(TEXT("align")))
+		{
+			const FString Token = Align->Type == EJson::String ? Align->AsString().TrimStartAndEnd() : FString();
+			FVector2D Current = Slot->GetAlignment();
+			if (Token.Equals(TEXT("Left"), ESearchCase::IgnoreCase) || Token.Equals(TEXT("HAlign_Left"), ESearchCase::IgnoreCase))
+			{
+				Current.X = 0.0f;
+			}
+			else if (Token.Equals(TEXT("Right"), ESearchCase::IgnoreCase) || Token.Equals(TEXT("HAlign_Right"), ESearchCase::IgnoreCase))
+			{
+				Current.X = 1.0f;
+			}
+			else if (Token.Equals(TEXT("Top"), ESearchCase::IgnoreCase) || Token.Equals(TEXT("VAlign_Top"), ESearchCase::IgnoreCase))
+			{
+				Current.Y = 0.0f;
+			}
+			else if (Token.Equals(TEXT("Bottom"), ESearchCase::IgnoreCase) || Token.Equals(TEXT("VAlign_Bottom"), ESearchCase::IgnoreCase))
+			{
+				Current.Y = 1.0f;
+			}
+			else if (Token.Equals(TEXT("Center"), ESearchCase::IgnoreCase) || Token.Equals(TEXT("HAlign_Center"), ESearchCase::IgnoreCase)
+				|| Token.Equals(TEXT("VAlign_Center"), ESearchCase::IgnoreCase))
+			{
+				Current.X = 0.5f;
+				Current.Y = 0.5f;
+			}
+			else if (Token.Equals(TEXT("Fill"), ESearchCase::IgnoreCase))
+			{
+				OutFailures.Add(FString::Printf(TEXT("%s: align 'Fill' has no canvas form - fill a canvas cell with anchors {min:{x:0,y:0},max:{x:1,y:1}} plus zero offsets"),
+					CodeInvalidSlotAlign));
+				return;
+			}
+			else
+			{
+				OutFailures.Add(FString::Printf(TEXT("%s: align '%s' is outside Top/Bottom/Left/Right/Center"),
+					CodeInvalidSlotAlign, *Token));
+				return;
+			}
+			Slot->SetAlignment(Current);
+		}
+
+		// Keys the canvas layer stores nowhere: named here so the caller gets the canvas-native
+		// alternative instead of a silently empty slot (ReportLeftovers skips a key already named).
+		// Written as three checks rather than a loop over a temporary container - MSVC reads a
+		// braced TArray in the range-for initialiser as a declaration it cannot resolve (C2530/C2146),
+		// and the table would have bought nothing here that three named conditions do not.
+		if (Props->HasField(TEXT("padding")))
+		{
+			OutFailures.Add(FString::Printf(TEXT("%s: 'padding' is not a canvas slot attribute - a UCanvasPanelSlot carries offsets"), CodeSlotMismatch));
+		}
+		if (Props->HasField(TEXT("hAlign")))
+		{
+			OutFailures.Add(FString::Printf(TEXT("%s: 'hAlign' is not a canvas slot attribute - a UCanvasPanelSlot carries alignment {x,y}"), CodeSlotMismatch));
+		}
+		if (Props->HasField(TEXT("vAlign")))
+		{
+			OutFailures.Add(FString::Printf(TEXT("%s: 'vAlign' is not a canvas slot attribute - a UCanvasPanelSlot carries alignment {x,y}"), CodeSlotMismatch));
 		}
 	}
 
@@ -540,6 +642,13 @@ namespace
 			if (ParseAnchors(Anchors, Parsed))
 			{
 				Slot->SetAnchors(Parsed);
+			}
+			else
+			{
+				// Same contract as the singular "anchor" above: a malformed anchors object
+				// is reported, never silently skipped - a skipped write is how an IR ends up
+				// looking applied while the layout never changed.
+				OutFailures.Add(FString::Printf(TEXT("%s: anchors must be {min:{x,y},max:{x,y}}"), CodeInvalidValue));
 			}
 		}
 		if (const TSharedPtr<FJsonValue> Minimum = Props->TryGetField(TEXT("minimum")))
@@ -775,7 +884,9 @@ namespace
 				Out->SetField(Key, MemberValue);
 			}
 		}
-		return Out->Values.Num() > 0 ? MakeShared<FJsonValueObject>(Out) : nullptr;
+		// Both arms have to share a type: MakeShared yields a TSharedRef while nullptr is a
+		// nullptr_t, and 5.0's ternary will not reconcile them (C2446).
+		return Out->Values.Num() > 0 ? MakeShared<FJsonValueObject>(Out) : TSharedPtr<FJsonValue>();
 	}
 
 	TSharedPtr<FJsonValue> JsonFromProperty(const FProperty* Property, const void* Data)
@@ -802,11 +913,15 @@ namespace
 		}
 		if (const FByteProperty* Byte = CastField<FByteProperty>(Property))
 		{
-			if (Byte->Enum != nullptr)
+			// 5.0's names are GetIntPropertyEnum / GetSignedIntPropertyValue / GetUnsignedIntPropertyValue:
+			// FByteProperty derives from TProperty_Numeric<uint8> and declares none of the
+			// GetIntValue / GetUnsignedIntValue spellings. GetIntPropertyEnum() is also the accessor the
+			// base class documents for the enum association, so it is used instead of the member itself.
+			if (UEnum* ByteEnum = Byte->GetIntPropertyEnum())
 			{
 				// HAlign_Left -> Left, ESlateSizeRule::Fill -> Fill: the IR vocabulary carries
 				// the short token, the engine stores the prefixed entry name.
-				const FString Name = Byte->Enum->GetNameStringByValue(Byte->GetIntValue(Data));
+				const FString Name = ByteEnum->GetNameStringByValue(Byte->GetSignedIntPropertyValue(Data));
 				FString Shortened = Name;
 				Shortened.RemoveFromStart(TEXT("ESlateSizeRule::"));
 				if (Shortened.StartsWith(TEXT("HAlign_")))
@@ -819,13 +934,13 @@ namespace
 				}
 				return MakeShared<FJsonValueString>(Shortened);
 			}
-			return MakeShared<FJsonValueNumber>(Byte->GetUnsignedIntValue(Data));
+			return MakeShared<FJsonValueNumber>(static_cast<double>(Byte->GetUnsignedIntPropertyValue(Data)));
 		}
 		if (const FEnumProperty* Enum = CastField<FEnumProperty>(Property))
 		{
 			if (Enum->GetEnum() != nullptr && Enum->GetUnderlyingProperty() != nullptr)
 			{
-				const int64 Raw = Enum->GetUnderlyingProperty()->GetSignedIntValue(Data);
+				const int64 Raw = Enum->GetUnderlyingProperty()->GetSignedIntPropertyValue(Data);
 				return MakeShared<FJsonValueString>(Enum->GetEnum()->GetNameStringByValue(Raw));
 			}
 			return nullptr;
@@ -886,16 +1001,50 @@ namespace
 
 	/**
 	 * Resolve a UWidget subclass by short name or full path. Accepts the forms the IR
-	 * and the designer use: "TextBlock", "UTextBlock", "/Script/UMG.TextBlock".
+	 * and the designer use: "TextBlock", "UTextBlock", "/Script/UMG.TextBlock", a generated-class
+	 * object path ("/Game/Folder/WBP_x.WBP_x_C"), and the asset path of another widget blueprint
+	 * ("/Game/Folder/WBP_x") - which names that blueprint's generated class, the same rule the
+	 * property writer already applies in ResolveObjectReference.
+	 * <para>The asset-path form is what a WidgetBlueprintReference node needs: embedding one widget
+	 * blueprint in another is stated in the IR as the referenced asset's path. Before this, only
+	 * LoadObject&lt;UClass&gt; was tried, so the path resolved to nothing and the node was refused as
+	 * "not a valid widget class" - no channel could place a reference, and the engine added a
+	 * misleading "failed to find object Class" warning while doing it (observed on Umg_SubRef_A).</para>
 	 */
 	UClass* ResolveWidgetClass(const FString& ClassName)
 	{
-		if (ClassName.StartsWith(TEXT("/")))
+		if (ClassName.StartsWith(TEXT("/Script/")))
 		{
 			UClass* Found = LoadObject<UClass>(nullptr, *ClassName);
 			if (Found != nullptr && Found->IsChildOf(UWidget::StaticClass()))
 			{
 				return Found;
+			}
+		}
+		else if (ClassName.StartsWith(TEXT("/")))
+		{
+			// An object or asset path. Loaded as a plain object rather than as a class so that a widget
+			// blueprint asset is found at all; a generated-class path still yields a UClass.
+			FString ObjectPath = ClassName;
+			if (!ObjectPath.Contains(TEXT(".")))
+			{
+				ObjectPath = FString::Printf(TEXT("%s.%s"), *ObjectPath, *FPaths::GetCleanFilename(ClassName));
+			}
+
+			if (UObject* Loaded = StaticLoadObject(UObject::StaticClass(), nullptr, *ObjectPath))
+			{
+				UClass* Candidate = Cast<UClass>(Loaded);
+				if (Candidate == nullptr)
+				{
+					if (const UBlueprint* Blueprint = Cast<UBlueprint>(Loaded))
+					{
+						Candidate = Blueprint->GeneratedClass;
+					}
+				}
+				if (Candidate != nullptr && Candidate->IsChildOf(UWidget::StaticClass()))
+				{
+					return Candidate;
+				}
 			}
 		}
 
@@ -982,6 +1131,317 @@ namespace
 
 namespace ForgeMindBlueprintUtils
 {
+	// Object and class references are resolved by asset path, never imported as text. ImportText
+	// answers success for a bare package path while storing the UBlueprint asset where a UClass
+	// belongs (FClassProperty::ImportText_Internal skips its metaclass check when the loaded object
+	// is not a UClass at all), and the JSON converter silently drops array elements it cannot
+	// convert - both observed on Umg_List2_A: EntryWidgetClass read back empty and ListItems held
+	// zero of three references while every write reported set=true. Every reference is therefore
+	// loaded and checked here, and a path that does not resolve refuses the write.
+	UObject* ResolveObjectReference(const FString& Reference, const FProperty* ReferenceProperty, FString& OutReason)
+	{
+		FString ObjectPath = Reference;
+		int32 DotIndex = INDEX_NONE;
+		if (!ObjectPath.FindChar(TEXT('.'), DotIndex))
+		{
+			ObjectPath = FString::Printf(TEXT("%s.%s"), *ObjectPath, *FPaths::GetCleanFilename(ObjectPath));
+		}
+		UObject* Loaded = StaticLoadObject(UObject::StaticClass(), nullptr, *ObjectPath);
+		if (Loaded == nullptr)
+		{
+			OutReason = FString::Printf(TEXT("reference '%s' does not resolve to an asset"), *Reference);
+			return nullptr;
+		}
+		if (const FClassProperty* ClassProperty = CastField<FClassProperty>(ReferenceProperty))
+		{
+			UClass* ReferencedClass = Cast<UClass>(Loaded);
+			if (ReferencedClass == nullptr)
+			{
+				// A class reference authored as the blueprint's asset path means its generated class.
+				if (const UBlueprint* Blueprint = Cast<UBlueprint>(Loaded))
+				{
+					ReferencedClass = Blueprint->GeneratedClass;
+				}
+			}
+			if (ReferencedClass == nullptr)
+			{
+				OutReason = FString::Printf(TEXT("reference '%s' is not a class and carries no generated class (compile the blueprint first)"), *Reference);
+				return nullptr;
+			}
+			if (ClassProperty->MetaClass != nullptr && !ReferencedClass->IsChildOf(ClassProperty->MetaClass))
+			{
+				OutReason = FString::Printf(TEXT("class '%s' is not a subclass of %s"), *ReferencedClass->GetName(), *ClassProperty->MetaClass->GetName());
+				return nullptr;
+			}
+			// A class property may carry the engine's own MustImplement metadata - e.g.
+			// UListViewBase::EntryWidgetClass is declared `meta=(MustImplement=UserListEntry)`
+			// (ListViewBase.h:698). The compiler enforces that constraint later, so a write that
+			// stores a non-compliant class only fails at compile time, leaving an unpersistable
+			// asset behind. Check the same metadata here, at write time, so the refusal is an
+			// answer to the command instead of an error on save.
+			const FString MustImplement = ClassProperty->GetMetaData(TEXT("MustImplement"));
+			if (!MustImplement.IsEmpty())
+			{
+				UClass* RequiredInterface = FindObject<UClass>(ANY_PACKAGE, *MustImplement);
+				if (RequiredInterface == nullptr)
+					RequiredInterface = FindObject<UClass>(ANY_PACKAGE, *FString::Printf(TEXT("I%s"), *MustImplement));
+				if (RequiredInterface != nullptr && RequiredInterface->IsChildOf(UInterface::StaticClass())
+					&& !ReferencedClass->ImplementsInterface(RequiredInterface))
+				{
+					OutReason = FString::Printf(TEXT("class '%s' does not implement '%s' required by property '%s'"),
+						*ReferencedClass->GetName(), *MustImplement,
+						ReferenceProperty != nullptr ? *ReferenceProperty->GetName() : TEXT("class reference"));
+					return nullptr;
+				}
+			}
+			return ReferencedClass;
+		}
+		return Loaded;
+	}
+
+	/**
+	 * The brush Details panel refuses a material whose base material is not in the UI domain
+	 * ("This material does not use the UI material domain", SlateBrushCustomization.cpp:1150).
+	 * A brush write through the bridge must report the same refusal instead of silently
+	 * storing a material Slate cannot render.
+	 */
+	bool IsNonUiMaterial(UObject* Object, FString& OutReason)
+	{
+		UMaterialInterface* Material = Cast<UMaterialInterface>(Object);
+		if (Material == nullptr)
+		{
+			return false;
+		}
+		const UMaterial* BaseMaterial = Material->GetBaseMaterial();
+		if (BaseMaterial == nullptr || BaseMaterial->IsUIMaterial())
+		{
+			return false;
+		}
+		OutReason = TEXT("This material does not use the UI material domain");
+		return true;
+	}
+
+	/**
+	 * Object references nested in a struct object never reach the reference branch below:
+	 * FJsonObjectConverter feeds a bare path to FObjectProperty::ImportText, which resolves
+	 * "/Game/.../Texture" to the UPackage instead of the texture (measured on Umg_Image1_B:
+	 * brush.ResourceObject read back Package'...' while the step channel stored Texture2D'...').
+	 * Resolve every nested reference through the same loader and write back a class-qualified
+	 * path that ImportText cannot misread.
+	 */
+	bool ResolveNestedObjectReferences(const TSharedPtr<FJsonValue>& Value, const UStruct* Struct, FString& OutReason)
+	{
+		if (!Value.IsValid() || Struct == nullptr)
+		{
+			return true;
+		}
+		if (Value->Type == EJson::Array)
+		{
+			for (const TSharedPtr<FJsonValue>& Element : Value->AsArray())
+			{
+				if (!ResolveNestedObjectReferences(Element, Struct, OutReason))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+		if (Value->Type != EJson::Object)
+		{
+			return true;
+		}
+
+		const TSharedPtr<FJsonObject> Object = Value->AsObject();
+		TArray<TPair<FString, FString>> StringReplacements;
+		TArray<TPair<FString, TArray<TSharedPtr<FJsonValue>>>> ArrayReplacements;
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Object->Values)
+		{
+			FProperty* Field = nullptr;
+			for (TFieldIterator<FProperty> It(Struct, EFieldIteratorFlags::IncludeSuper); It; ++It)
+			{
+				const FString AuthoredName = Struct->GetAuthoredNameForField(*It);
+				if (AuthoredName.Equals(Pair.Key, ESearchCase::IgnoreCase)
+					|| (*It)->GetName().Equals(Pair.Key, ESearchCase::IgnoreCase))
+				{
+					Field = *It;
+					break;
+				}
+			}
+			if (Field == nullptr || !Pair.Value.IsValid())
+			{
+				continue;
+			}
+
+			if (const FObjectPropertyBase* ObjectField = CastField<FObjectPropertyBase>(Field))
+			{
+				if (Pair.Value->Type == EJson::String && !Pair.Value->AsString().Contains(TEXT("'")))
+				{
+					FString Reason;
+					UObject* Loaded = ResolveObjectReference(Pair.Value->AsString(), ObjectField, Reason);
+					if (Loaded == nullptr)
+					{
+						OutReason = Reason;
+						return false;
+					}
+					if (IsNonUiMaterial(Loaded, OutReason))
+					{
+						return false;
+					}
+					StringReplacements.Add(TPair<FString, FString>(Pair.Key,
+						FString::Printf(TEXT("%s'%s'"), *Loaded->GetClass()->GetName(), *Loaded->GetPathName())));
+				}
+				continue;
+			}
+			if (const FStructProperty* ChildStruct = CastField<FStructProperty>(Field))
+			{
+				if (!ResolveNestedObjectReferences(Pair.Value, ChildStruct->Struct, OutReason))
+				{
+					return false;
+				}
+				continue;
+			}
+			if (const FArrayProperty* ArrayField = CastField<FArrayProperty>(Field))
+			{
+				const FObjectPropertyBase* ElementObject = CastField<FObjectPropertyBase>(ArrayField->Inner);
+				const FStructProperty* ElementStruct = CastField<FStructProperty>(ArrayField->Inner);
+				if (ElementObject != nullptr && Pair.Value->Type == EJson::Array)
+				{
+					TArray<TSharedPtr<FJsonValue>> Resolved;
+					for (const TSharedPtr<FJsonValue>& Element : Pair.Value->AsArray())
+					{
+						if (Element->Type != EJson::String)
+						{
+							continue;
+						}
+						FString Reason;
+						UObject* Loaded = ResolveObjectReference(Element->AsString(), ElementObject, Reason);
+						if (Loaded == nullptr)
+						{
+							OutReason = Reason;
+							return false;
+						}
+						if (IsNonUiMaterial(Loaded, OutReason))
+						{
+							return false;
+						}
+						Resolved.Add(MakeShared<FJsonValueString>(
+							FString::Printf(TEXT("%s'%s'"), *Loaded->GetClass()->GetName(), *Loaded->GetPathName())));
+					}
+					ArrayReplacements.Add(TPair<FString, TArray<TSharedPtr<FJsonValue>>>(Pair.Key, Resolved));
+				}
+				else if (ElementStruct != nullptr)
+				{
+					if (!ResolveNestedObjectReferences(Pair.Value, ElementStruct->Struct, OutReason))
+					{
+						return false;
+					}
+				}
+			}
+		}
+		for (const TPair<FString, FString>& Replacement : StringReplacements)
+		{
+			Object->SetStringField(Replacement.Key, Replacement.Value);
+		}
+		for (const TPair<FString, TArray<TSharedPtr<FJsonValue>>>& Replacement : ArrayReplacements)
+		{
+			Object->SetArrayField(Replacement.Key, Replacement.Value);
+		}
+		return true;
+	}
+
+	/**
+	 * The step channel authors a whole struct as ImportText, e.g.
+	 * "(ResourceObject=/Game/.../Texture,DrawAs=Border)". FObjectProperty::ImportText can resolve
+	 * a bare asset path to the UPackage when the asset itself is not loaded yet, so normalize each
+	 * object-reference token through the same loader the JSON path uses before importing the struct.
+	 */
+	bool CanonicalizeStructImportText(const FString& Text, const UStruct* Struct,
+		FString& OutText, FString& OutReason)
+	{
+		FString Result = Text;
+		OutText = Text;
+		if (Struct == nullptr)
+		{
+			return true;
+		}
+
+		for (TFieldIterator<FProperty> It(Struct, EFieldIteratorFlags::IncludeSuper); It; ++It)
+		{
+			const FObjectPropertyBase* ObjectField = CastField<FObjectPropertyBase>(*It);
+			UEnum* Enum = nullptr;
+			if (const FEnumProperty* EnumField = CastField<FEnumProperty>(*It))
+			{
+				Enum = EnumField->GetEnum();
+			}
+			else if (const FByteProperty* ByteField = CastField<FByteProperty>(*It))
+			{
+				// TEnumAsByte<ESlateBrushDrawType::Type> is a byte property carrying a UEnum.
+				Enum = ByteField->Enum;
+			}
+			if (ObjectField == nullptr && Enum == nullptr)
+			{
+				continue;
+			}
+			const FString FieldName = (*It)->GetName();
+			const FString Token = FieldName + TEXT("=");
+			int32 TokenIndex = Result.Find(Token, ESearchCase::IgnoreCase);
+			if (TokenIndex == INDEX_NONE)
+			{
+				continue;
+			}
+			int32 ValueStart = TokenIndex + Token.Len();
+			int32 ValueEnd = ValueStart;
+			while (ValueEnd < Result.Len() && Result[ValueEnd] != TEXT(',') && Result[ValueEnd] != TEXT(')'))
+			{
+				++ValueEnd;
+			}
+			const FString ValueText = Result.Mid(ValueStart, ValueEnd - ValueStart).TrimStartAndEnd();
+			if (ValueText.IsEmpty())
+			{
+				continue;
+			}
+
+			if (Enum != nullptr)
+			{
+				// ImportText accepts an undeclared enum name and stores the underlying default,
+				// so the struct would look imported while carrying a value the 5.0 enum has no
+				// entry for. Refuse it by name, the same way the JSON enum path does.
+				const bool bKnown = Enum != nullptr
+					&& (Enum->GetValueByNameString(ValueText, EGetByNameFlags::CheckAuthoredName) != INDEX_NONE
+						|| Enum->GetValueByNameString(FString::Printf(TEXT("%s::%s"), *Enum->GetName(), *ValueText),
+							EGetByNameFlags::CheckAuthoredName) != INDEX_NONE);
+				if (!bKnown)
+				{
+					OutReason = FString::Printf(TEXT("value '%s' is not declared by enum '%s' (property '%s')"),
+						*ValueText, Enum != nullptr ? *Enum->GetName() : TEXT("?"), *FieldName);
+					return false;
+				}
+				continue;
+			}
+
+			if (ValueText.Contains(TEXT("'")))
+			{
+				continue;
+			}
+			FString Reason;
+			UObject* Loaded = ResolveObjectReference(ValueText, ObjectField, Reason);
+			if (Loaded == nullptr)
+			{
+				OutReason = Reason;
+				return false;
+			}
+			if (IsNonUiMaterial(Loaded, OutReason))
+			{
+				return false;
+			}
+			const FString Canonical = FString::Printf(TEXT("%s'%s'"),
+				*Loaded->GetClass()->GetName(), *Loaded->GetPathName());
+			Result = Result.Left(ValueStart) + Canonical + Result.Mid(ValueEnd);
+		}
+		OutText = Result;
+		return true;
+	}
+
 	bool ApplyJsonValueToProperty(UObject* Target, const FString& PropertyName,
 		const TSharedPtr<FJsonValue>& Value, FString& OutCode, FString& OutReason)
 	{
@@ -1016,12 +1476,211 @@ namespace ForgeMindBlueprintUtils
 		}
 
 		void* ValueData = Property->ContainerPtrToValuePtr<void>(Target);
+
+		// A text property holds an FText, and an FText is authored whole: namespace, key and source
+		// string. A bare string carries neither namespace nor key, so the localization pipeline has
+		// nothing to gather and no stable identity for a translation to attach to - and inventing a
+		// key here (a random one, or one derived from a name that may later change) would orphan
+		// translations silently. So the structured form is required and the bare form is refused by
+		// name. A value that already speaks the engine's text grammar (NSLOCTEXT / LOCTEXT / INVTEXT
+		// or a quoted literal) is left to ImportText, which parses exactly that.
+		if (const FTextProperty* TextProperty = CastField<FTextProperty>(Property))
+		{
+			if (Value->Type == EJson::Object)
+			{
+				const TSharedPtr<FJsonObject> TextObject = Value->AsObject();
+				FString TextNamespace;
+				FString TextKey;
+				FString TextSource;
+				if (TextObject.IsValid()
+					&& TextObject->TryGetStringField(TEXT("namespace"), TextNamespace)
+					&& TextObject->TryGetStringField(TEXT("key"), TextKey)
+					&& TextObject->TryGetStringField(TEXT("source"), TextSource))
+				{
+					TextProperty->SetPropertyValue(ValueData,
+						FText::ChangeKey(FTextKey(TextNamespace), FTextKey(TextKey), FText::FromString(TextSource)));
+					return true;
+				}
+				OutCode = CodeInvalidValue;
+				OutReason = FString::Printf(TEXT("property '%s' is an FText: it is authored as {namespace, key, source}"), *PropertyName);
+				return false;
+			}
+			if (Value->Type == EJson::String)
+			{
+				const FString Source = Value->AsString();
+				const bool bTextGrammar = Source.StartsWith(TEXT("NSLOCTEXT("))
+					|| Source.StartsWith(TEXT("LOCTEXT("))
+					|| Source.StartsWith(TEXT("INVTEXT("))
+					|| (Source.Len() >= 2 && Source.StartsWith(TEXT("\"")) && Source.EndsWith(TEXT("\"")));
+				if (!bTextGrammar)
+				{
+					OutCode = CodeInvalidValue;
+					OutReason = FString::Printf(TEXT("property '%s' is an FText: a bare string carries no namespace or key, so it cannot be gathered for translation; author it as {namespace, key, source}"), *PropertyName);
+					return false;
+				}
+			}
+		}
+
+		// Single object / class reference authored as an asset path string. The quoted import grammar
+		// (Class'...' / Object'...) keeps going through ImportText below; a bare path is resolved here.
+		// A widget-tree reference is resolved first: when the write targets a widget inside a widget
+		// blueprint, the string can name a sibling widget in the same tree (ToolTipWidget=TipBody),
+		// which is the spelling the designer itself authors - the Details panel's widget picker lists
+		// tree widgets, not asset paths. The tree match runs before the asset lookup, because both
+		// would accept the same string and the in-tree reading is the one the author stated.
+		if (const FObjectPropertyBase* ObjectProperty = CastField<FObjectPropertyBase>(Property))
+		{
+			if (Value->Type == EJson::String && !Value->AsString().Contains(TEXT("'")))
+			{
+				if (UWidget* TargetWidget = Cast<UWidget>(Target))
+				{
+					if (const UWidgetBlueprint* OwnerBlueprint = TargetWidget->GetTypedOuter<UWidgetBlueprint>())
+					{
+						if (OwnerBlueprint->WidgetTree != nullptr)
+						{
+							UWidget* TreeWidget = OwnerBlueprint->WidgetTree->FindWidget(FName(*Value->AsString()));
+							if (TreeWidget != nullptr && TreeWidget != Target
+								&& (ObjectProperty->PropertyClass == nullptr || TreeWidget->IsA(ObjectProperty->PropertyClass)))
+							{
+								ObjectProperty->SetObjectPropertyValue(ValueData, TreeWidget);
+								return true;
+							}
+						}
+					}
+				}
+				FString ReferenceReason;
+				UObject* Referenced = ResolveObjectReference(Value->AsString(), Property, ReferenceReason);
+				if (Referenced == nullptr)
+				{
+					OutCode = CodeInvalidValue;
+					OutReason = FString::Printf(TEXT("property '%s': %s"), *PropertyName, *ReferenceReason);
+					return false;
+				}
+				ObjectProperty->SetObjectPropertyValue(ValueData, Referenced);
+				return true;
+			}
+		}
+		
+		// Array of object / class references authored as asset path strings: resolve every element
+		// before touching the array, so a bad path refuses the whole write instead of leaving a
+		// partially filled array behind.
+		if (const FArrayProperty* ReferenceArray = CastField<FArrayProperty>(Property))
+		{
+			if (Value->Type == EJson::Array && CastField<FObjectPropertyBase>(ReferenceArray->Inner) != nullptr)
+			{
+				const TArray<TSharedPtr<FJsonValue>>& Elements = Value->AsArray();
+				TArray<UObject*> Resolved;
+				for (const TSharedPtr<FJsonValue>& Element : Elements)
+				{
+					if (Element->Type != EJson::String)
+					{
+						OutCode = CodeInvalidValue;
+						OutReason = FString::Printf(TEXT("property '%s': object reference arrays are authored as asset path strings"), *PropertyName);
+						return false;
+					}
+					FString ReferenceReason;
+					UObject* Referenced = ResolveObjectReference(Element->AsString(), ReferenceArray->Inner, ReferenceReason);
+					if (Referenced == nullptr)
+					{
+						OutCode = CodeInvalidValue;
+						OutReason = FString::Printf(TEXT("property '%s': %s"), *PropertyName, *ReferenceReason);
+						return false;
+					}
+					Resolved.Add(Referenced);
+				}
+				FScriptArrayHelper Helper(ReferenceArray, ValueData);
+				Helper.EmptyAndAddUninitializedValues(Resolved.Num());
+				for (int32 Index = 0; Index < Resolved.Num(); ++Index)
+				{
+					CastField<FObjectPropertyBase>(ReferenceArray->Inner)->SetObjectPropertyValue(Helper.GetRawPtr(Index), Resolved[Index]);
+				}
+				return true;
+			}
+		}
+		
+		// A vector assignment must carry exactly as many components as the target vector
+		// declares: three keys for an FVector4 are refused instead of padded with the
+		// default, four keys for an FVector are refused instead of trimmed. Vector
+		// dimensions are never changed by an assignment, in any domain. The check also
+		// rewrites the keys to the authored spelling ("X", not "x"): FJsonObjectConverter
+		// matches JSON keys case-sensitively against the property names and silently skips
+		// the ones it does not recognize, so the lowercase IR/DSL vocabulary would otherwise
+		// store nothing at all while still reporting success.
+		TSharedPtr<FJsonValue> EffectiveValue = Value;
+		if (const FStructProperty* VectorStruct = CastField<FStructProperty>(Property))
+		{
+			TArray<FString> VectorComponents;
+			if (VectorStruct->Struct != nullptr)
+			{
+				const FName VectorStructName = VectorStruct->Struct->GetFName();
+				if (VectorStructName == TEXT("Vector2D"))
+				{
+					VectorComponents = { TEXT("X"), TEXT("Y") };
+				}
+				else if (VectorStructName == TEXT("Vector"))
+				{
+					VectorComponents = { TEXT("X"), TEXT("Y"), TEXT("Z") };
+				}
+				else if (VectorStructName == TEXT("Vector4"))
+				{
+					VectorComponents = { TEXT("X"), TEXT("Y"), TEXT("Z"), TEXT("W") };
+				}
+			}
+			if (VectorComponents.Num() > 0 && Value->Type == EJson::Object)
+			{
+				const TSharedPtr<FJsonObject> Object = Value->AsObject();
+				TMap<FString, TSharedPtr<FJsonValue>> Claimed;
+				for (const auto& Pair : Object->Values)
+				{
+					const FString* Matched = VectorComponents.FindByPredicate([&Pair](const FString& Component)
+					{
+						return Component.Equals(Pair.Key, ESearchCase::IgnoreCase);
+					});
+					if (Matched == nullptr)
+					{
+						OutCode = CodeInvalidValue;
+						OutReason = FString::Printf(TEXT("property '%s' is an %s: '%s' is not one of its %d components (%s)"),
+							*PropertyName, *VectorStruct->Struct->GetName(), *Pair.Key,
+							VectorComponents.Num(), *FString::Join(VectorComponents, TEXT(", ")));
+						return false;
+					}
+					Claimed.Add(*Matched, Pair.Value);
+				}
+				if (Claimed.Num() != VectorComponents.Num())
+				{
+					OutCode = CodeInvalidValue;
+					OutReason = FString::Printf(TEXT("property '%s' is an %s: the assignment carries %d component(s) but the target has %d - vector dimensions are never padded or trimmed"),
+						*PropertyName, *VectorStruct->Struct->GetName(), Claimed.Num(), VectorComponents.Num());
+					return false;
+				}
+				TSharedPtr<FJsonObject> Normalized = MakeShared<FJsonObject>();
+				for (const FString& Component : VectorComponents)
+				{
+					Normalized->SetField(Component, Claimed[Component]);
+				}
+				EffectiveValue = MakeShared<FJsonValueObject>(Normalized);
+			}
+		}
+
 		bool bImported = false;
-		if (Value->Type == EJson::Object || Value->Type == EJson::Array)
+		if (EffectiveValue->Type == EJson::Object || EffectiveValue->Type == EJson::Array)
 		{
 			// Struct and container properties do not take JSON through ImportText, so the
 			// JsonUtilities converter is used - the same conversion the Details panel drives.
-			bImported = FJsonObjectConverter::JsonValueToUProperty(Value, Property, ValueData);
+			if (EffectiveValue->Type == EJson::Object)
+			{
+				if (const FStructProperty* TargetStruct = CastField<FStructProperty>(Property))
+				{
+					FString ResolveReason;
+					if (!ResolveNestedObjectReferences(EffectiveValue, TargetStruct->Struct, ResolveReason))
+					{
+						OutCode = CodeInvalidValue;
+						OutReason = ResolveReason;
+						return false;
+					}
+				}
+			}
+			bImported = FJsonObjectConverter::JsonValueToUProperty(EffectiveValue, Property, ValueData);
 		}
 		else
 		{
@@ -1029,6 +1688,18 @@ namespace ForgeMindBlueprintUtils
 			if (Value->Type == EJson::String)
 			{
 				ImportText = Value->AsString();
+				if (const FStructProperty* StructForImport = CastField<FStructProperty>(Property))
+				{
+					FString Normalized;
+					FString NormalizeReason;
+					if (!CanonicalizeStructImportText(ImportText, StructForImport->Struct, Normalized, NormalizeReason))
+					{
+						OutCode = CodeInvalidValue;
+						OutReason = NormalizeReason;
+						return false;
+					}
+					ImportText = Normalized;
+				}
 			}
 			else if (Value->Type == EJson::Number)
 			{
@@ -1070,8 +1741,8 @@ namespace ForgeMindBlueprintUtils
 		// dropped without a code being named for it.
 		if (UCanvasPanelSlot* Canvas = Cast<UCanvasPanelSlot>(Slot))
 		{
-			ApplyPaddingKey(Canvas, SlotProps, OutFailures);
-			ApplyAlignmentKeys(Canvas, SlotProps, OutFailures);
+			// No ApplyPaddingKey / ApplyAlignmentKeys here: UCanvasPanelSlot carries neither setter.
+			ApplyCanvasAlignKeys(Canvas, SlotProps, OutFailures);
 			ApplyCanvasKeys(Canvas, SlotProps, OutFailures);
 			ReportLeftovers(Slot, SlotProps, CanvasSlotKeys(), OutFailures);
 			return;
@@ -1271,6 +1942,40 @@ namespace ForgeMindBlueprintUtils
 	}
 }
 
+// ---- add_widget_binding ----
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAddWidgetBinding(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	Result->SetBoolField(TEXT("bound"), false);
+
+	FString AssetPath;
+	if (!Payload.IsValid()
+		|| (!Payload->TryGetStringField(TEXT("path"), AssetPath)
+			&& !Payload->TryGetStringField(TEXT("assetPath"), AssetPath)) || AssetPath.IsEmpty())
+	{
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path, propertyName (Widget.Property), sourcePath (function name)"));
+		return Result;
+	}
+	UWidgetBlueprint* WidgetBP = Cast<UWidgetBlueprint>(ResolveBlueprint(AssetPath));
+	FString Reason;
+	if (!ForgeMindBlueprintUtils::ApplyWidgetFunctionBinding(WidgetBP, Payload, Reason))
+	{
+		Result->SetBoolField(TEXT("bound"), false);
+		Result->SetStringField(TEXT("reason"), Reason);
+		return Result;
+	}
+
+	TSharedPtr<FJsonObject> Compile = MakeShared<FJsonObject>();
+	Compile->SetStringField(TEXT("path"), AssetPath);
+	ForgeMindBlueprintUtils::CompileAndCollectDiagnostics(WidgetBP, Compile);
+	Result->SetBoolField(TEXT("bound"), true);
+	FString PropertyPath;
+	Payload->TryGetStringField(TEXT("propertyName"), PropertyPath);
+	Result->SetStringField(TEXT("propertyName"), PropertyPath);
+	return Result;
+}
+
 // ---- add_widget_child ----
 
 TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAddWidgetChild(const TSharedPtr<FJsonObject>& Payload)
@@ -1348,9 +2053,11 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAddWidgetChild(const TShar
 	// Resolve the parent before creating anything, so a refusal cannot leave an orphan
 	// widget registered in the tree.
 	FString ParentName;
+	FString ContentSlot;
 	UWidget* ParentWidget = nullptr;
 	UWidget* RootWidget = WidgetBP->WidgetTree->RootWidget.Get();
 	const bool bExplicitParent = Payload->TryGetStringField(TEXT("parent"), ParentName) && !ParentName.IsEmpty();
+	INamedSlotInterface* NamedHost = nullptr;
 	if (bExplicitParent)
 	{
 		ParentWidget = WidgetBP->WidgetTree->FindWidget(FName(*ParentName));
@@ -1361,8 +2068,38 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAddWidgetChild(const TShar
 		}
 		if (!ParentWidget->IsA<UPanelWidget>())
 		{
-			Fail(Result, TEXT("added"), CodeSlotMismatch, FString::Printf(TEXT("Parent widget '%s' is not a panel widget and cannot hold children"), *ParentName));
-			return Result;
+			// Not a panel: the one legal alternative is a named-content host (ExpandableArea
+			// and friends, INamedSlotInterface) addressed with a contentSlot naming which of
+			// its named slots receives the widget. Without that name the call is refused -
+			// silently picking a slot for the caller is how an IR ends up attached somewhere
+			// it never asked for.
+			NamedHost = Cast<INamedSlotInterface>(ParentWidget);
+			const bool bHasContentSlot = Payload->TryGetStringField(TEXT("contentSlot"), ContentSlot) && !ContentSlot.IsEmpty();
+			if (NamedHost == nullptr || !bHasContentSlot)
+			{
+				Fail(Result, TEXT("added"), CodeSlotMismatch, FString::Printf(TEXT("Parent widget '%s' is not a panel widget and cannot hold children%s"),
+					*ParentName,
+					NamedHost != nullptr ? TEXT("; it is a named-content host, so name one of its content slots via contentSlot") : TEXT("")));
+				return Result;
+			}
+			bool bKnownSlot = false;
+			TArray<FName> SlotNames;
+			NamedHost->GetSlotNames(SlotNames);
+			TArray<FString> KnownNames;
+			for (const FName& SlotName : SlotNames)
+			{
+				KnownNames.Add(SlotName.ToString());
+				if (SlotName == FName(*ContentSlot))
+				{
+					bKnownSlot = true;
+				}
+			}
+			if (!bKnownSlot)
+			{
+				Fail(Result, TEXT("added"), CodeInvalidValue, FString::Printf(TEXT("'%s' carries no content slot '%s' (its content slots: %s)"),
+					*ParentName, *ContentSlot, *FString::Join(KnownNames, TEXT(", "))));
+				return Result;
+			}
 		}
 	}
 	else
@@ -1385,7 +2122,15 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAddWidgetChild(const TShar
 	NewWidget->bIsVariable = bPromote;
 
 	UPanelSlot* CreatedSlot = nullptr;
-	if (RootWidget == nullptr && !bExplicitParent)
+	if (NamedHost != nullptr)
+	{
+		// Named content: the widget stays owned by the tree and is referenced by the named
+		// slot (SetContentForSlot) - the same shape the UMG designer authors when a widget
+		// is dropped into the header / body area of an ExpandableArea. Named slots carry no
+		// panel slot object, so there is no slot-attribute half for this attach.
+		NamedHost->SetContentForSlot(FName(*ContentSlot), NewWidget);
+	}
+	else if (RootWidget == nullptr && !bExplicitParent)
 	{
 		// Nothing to attach to yet: this widget becomes the tree root.
 		WidgetBP->WidgetTree->RootWidget = NewWidget;
@@ -1548,15 +2293,21 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetWidgetSlotProperty(cons
 	FString AssetPath;
 	FString WidgetName;
 	FString PropertyName;
+	// A request may state the whole slot instead of one attribute. A box size is the pair
+	// sizeRule + sizeValue and FSlateChildSize is written whole, so a caller that only has the
+	// single-key form cannot express it at all - the IR channel sends the object it was given.
+	const TSharedPtr<FJsonObject>* WholeSlot = nullptr;
+	const bool bWholeSlot = Payload.IsValid()
+		&& Payload->TryGetObjectField(TEXT("properties"), WholeSlot) && WholeSlot != nullptr;
 	if (!Payload.IsValid()
 		|| (!Payload->TryGetStringField(TEXT("path"), AssetPath)
 			&& !Payload->TryGetStringField(TEXT("assetPath"), AssetPath)) || AssetPath.IsEmpty()
 		|| !Payload->TryGetStringField(TEXT("widget"), WidgetName) || WidgetName.IsEmpty()
-		|| !Payload->TryGetStringField(TEXT("property"), PropertyName) || PropertyName.IsEmpty())
+		|| (!bWholeSlot && (!Payload->TryGetStringField(TEXT("property"), PropertyName) || PropertyName.IsEmpty())))
 	{
 		Result->SetBoolField(TEXT("set"), false);
 		Result->SetStringField(TEXT("code"), CodeInvalidValue);
-		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path, widget (widget whose panel slot is edited), property (slot attribute in the IR vocabulary), value"));
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path, widget (widget whose panel slot is edited), then either properties (the whole slot object in the IR vocabulary) or property (one slot attribute) plus value"));
 		return Result;
 	}
 
@@ -1583,19 +2334,31 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetWidgetSlotProperty(cons
 		return Result;
 	}
 
-	// One key through the same table the create path uses, so a slot attribute cannot be
-	// accepted at creation and refused as a patch, or the other way round.
-	TSharedRef<FJsonObject> Single = MakeShared<FJsonObject>();
-	Single->SetField(PropertyName, Payload->TryGetField(TEXT("value")));
+	// One table for both forms, the same one the create path uses, so a slot attribute cannot be
+	// accepted at creation and refused as a patch, or the other way round. The whole-slot form is
+	// applied in a single pass: splitting it into per-key calls would break the sizeRule + sizeValue
+	// pair, which the slot refuses to take half of.
 	TArray<FString> Failures;
-	ApplySlotProperties(Slot, Single, Failures);
+	if (bWholeSlot)
+	{
+		ApplySlotProperties(Slot, *WholeSlot, Failures);
+	}
+	else
+	{
+		TSharedRef<FJsonObject> Single = MakeShared<FJsonObject>();
+		Single->SetField(PropertyName, Payload->TryGetField(TEXT("value")));
+		ApplySlotProperties(Slot, Single, Failures);
+	}
 
 	if (Failures.Num() > 0)
 	{
 		Result->SetBoolField(TEXT("set"), false);
 		const FString& First = Failures[0];
-		const int32 Split = First.FindChar(':');
-		Result->SetStringField(TEXT("code"), Split > 0 ? First.Left(Split) : FString(CodeSlotMismatch));
+		// 5.0's FString::FindChar is the out-parameter form (bool FindChar(TCHAR, int32&)), it has no
+		// single-argument overload returning the index.
+		int32 Split = INDEX_NONE;
+		const bool bHasCode = First.FindChar(TEXT(':'), Split) && Split > 0;
+		Result->SetStringField(TEXT("code"), bHasCode ? First.Left(Split) : FString(CodeSlotMismatch));
 		Result->SetStringField(TEXT("reason"), First);
 		if (Failures.Num() > 1)
 		{

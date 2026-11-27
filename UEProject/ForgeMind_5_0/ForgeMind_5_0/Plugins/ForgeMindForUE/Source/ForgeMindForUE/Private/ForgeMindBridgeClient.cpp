@@ -237,7 +237,7 @@ FForgeMindBridgeClient::FForgeMindBridgeClient()
 {
 	ActiveInstance() = this;
 
-	AdvertisedCommands = { TEXT("ping"), TEXT("get_status"), TEXT("open_asset"), TEXT("exec_console"), TEXT("quit_editor"), TEXT("list_class_hierarchy"), TEXT("get_current_level"), TEXT("create_level"), TEXT("set_pie"), TEXT("list_level_actors"), TEXT("get_actor_details"), TEXT("delete_actor"), TEXT("spawn_actor"), TEXT("set_actor_property"), TEXT("create_blueprint"), TEXT("create_blueprint_struct"), TEXT("create_blueprint_enum"), TEXT("create_blueprint_interface"), TEXT("create_data_table"), TEXT("add_struct_member"), TEXT("update_struct_member"), TEXT("remove_struct_member"), TEXT("add_enum_entry"), TEXT("update_enum_entry"), TEXT("remove_enum_entry"), TEXT("scan_assets"), TEXT("list_assets"), TEXT("get_asset_info"), TEXT("add_blueprint_variable"), TEXT("add_event_dispatcher"), TEXT("set_blueprint_variable_default"), TEXT("update_blueprint_variable"), TEXT("list_blueprint_variables"), TEXT("remove_blueprint_variable"), TEXT("list_blueprint_graph"), TEXT("list_blueprint_catalog"), TEXT("add_blueprint_node"), TEXT("connect_blueprint_pins"), TEXT("set_pin_default_value"), TEXT("delete_blueprint_node"), TEXT("break_blueprint_pins"), TEXT("save_asset"), TEXT("reload_asset"), TEXT("delete_asset"), TEXT("create_function_graph"), TEXT("remove_function_graph"), TEXT("create_macro_graph"), TEXT("compile_blueprint"), TEXT("add_comment_box"), TEXT("move_nodes_to_comment"), TEXT("remove_nodes_from_comment"), TEXT("get_debug_output"), TEXT("get_screen_output"), TEXT("add_blueprint_component"), TEXT("list_blueprint_components"), TEXT("set_component_property"), TEXT("remove_blueprint_component"), TEXT("create_input_action"), TEXT("create_input_mapping_context"), TEXT("add_input_mapping"), TEXT("list_editor_settings"), TEXT("add_widget_child"), TEXT("remove_widget_child"), TEXT("set_widget_slot_property"), TEXT("list_widget_children"), TEXT("create_material"), TEXT("add_material_expression"), TEXT("connect_material_pins"), TEXT("compile_material"), TEXT("apply_asset_ir"), TEXT("get_asset_ir"), TEXT("take_screenshot"), TEXT("list_windows") };
+	AdvertisedCommands = { TEXT("ping"), TEXT("get_status"), TEXT("open_asset"), TEXT("exec_console"), TEXT("quit_editor"), TEXT("list_class_hierarchy"), TEXT("get_current_level"), TEXT("create_level"), TEXT("set_pie"), TEXT("list_level_actors"), TEXT("get_actor_details"), TEXT("delete_actor"), TEXT("spawn_actor"), TEXT("set_actor_property"), TEXT("create_blueprint"), TEXT("create_blueprint_struct"), TEXT("create_blueprint_enum"), TEXT("create_blueprint_interface"), TEXT("create_data_table"), TEXT("add_struct_member"), TEXT("update_struct_member"), TEXT("remove_struct_member"), TEXT("add_enum_entry"), TEXT("update_enum_entry"), TEXT("remove_enum_entry"), TEXT("scan_assets"), TEXT("list_assets"), TEXT("get_asset_info"), TEXT("add_blueprint_variable"), TEXT("add_event_dispatcher"), TEXT("set_blueprint_variable_default"), TEXT("update_blueprint_variable"), TEXT("list_blueprint_variables"), TEXT("remove_blueprint_variable"), TEXT("list_blueprint_graph"), TEXT("list_blueprint_catalog"), TEXT("add_blueprint_node"), TEXT("connect_blueprint_pins"), TEXT("set_pin_default_value"), TEXT("delete_blueprint_node"), TEXT("break_blueprint_pins"), TEXT("save_asset"), TEXT("reload_asset"), TEXT("delete_asset"), TEXT("create_function_graph"), TEXT("remove_function_graph"), TEXT("create_macro_graph"), TEXT("compile_blueprint"), TEXT("add_comment_box"), TEXT("move_nodes_to_comment"), TEXT("remove_nodes_from_comment"), TEXT("get_debug_output"), TEXT("get_screen_output"), TEXT("add_blueprint_component"), TEXT("list_blueprint_components"), TEXT("set_component_property"), TEXT("remove_blueprint_component"), TEXT("create_input_action"), TEXT("create_input_mapping_context"), TEXT("add_input_mapping"), TEXT("list_editor_settings"), TEXT("add_widget_child"), TEXT("remove_widget_child"), TEXT("set_widget_slot_property"), TEXT("list_widget_children"), TEXT("add_widget_binding"), TEXT("create_material"), TEXT("add_material_expression"), TEXT("connect_material_pins"), TEXT("compile_material"), TEXT("apply_asset_ir"), TEXT("get_asset_ir"), TEXT("take_screenshot"), TEXT("list_windows") };
 
 	RequestHandlers.Add(TEXT("ping"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePing(Payload); });
 	RequestHandlers.Add(TEXT("get_status"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetStatus(Payload); });
@@ -308,6 +308,7 @@ FForgeMindBridgeClient::FForgeMindBridgeClient()
 	RequestHandlers.Add(TEXT("list_widget_children"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleListWidgetChildren(Payload); });
 	RequestHandlers.Add(TEXT("remove_widget_child"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleRemoveWidgetChild(Payload); });
 	RequestHandlers.Add(TEXT("set_widget_slot_property"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetWidgetSlotProperty(Payload); });
+	RequestHandlers.Add(TEXT("add_widget_binding"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAddWidgetBinding(Payload); });
 	// Material step commands: the requirement docs build a material one MCP command at a
 	// time, and until now the registry had no material command at all - the batch Asset IR
 	// channel was the only way in, so "Material If" died on "Unknown command
@@ -2388,13 +2389,29 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleCreateBlueprint(const TSha
 				continue;
 			}
 			UBlueprint* InterfaceBP = ForgeMindBlueprintUtils::ResolveBlueprint(InterfacePath);
-			if (InterfaceBP == nullptr || InterfaceBP->GeneratedClass == nullptr)
+			FName InterfaceName = NAME_None;
+			if (InterfaceBP != nullptr && InterfaceBP->GeneratedClass != nullptr)
+			{
+				InterfaceName = InterfaceBP->GeneratedClass->GetFName();
+			}
+			else
+			{
+				// Native engine interfaces (e.g. UserListEntry, required by UListView) have no
+				// blueprint asset to resolve. ImplementNewInterface takes the UClass name either
+				// way, so accept a native interface class by name as well.
+				UClass* NativeInterface = ForgeMindFindFirstObject<UClass>(*InterfacePath);
+				if (NativeInterface == nullptr && !InterfacePath.StartsWith(TEXT("U")))
+					NativeInterface = ForgeMindFindFirstObject<UClass>(*FString::Printf(TEXT("U%s"), *InterfacePath));
+				if (NativeInterface != nullptr && NativeInterface->IsChildOf(UInterface::StaticClass()))
+					InterfaceName = NativeInterface->GetFName();
+			}
+			if (InterfaceName == NAME_None)
 			{
 				Result->SetBoolField(TEXT("created"), false);
-				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("implements: no interface blueprint found at '%s'"), *InterfacePath));
+				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("implements: no interface blueprint or native interface found at '%s'"), *InterfacePath));
 				return Result;
 			}
-			FBlueprintEditorUtils::ImplementNewInterface(Blueprint, InterfaceBP->GeneratedClass->GetFName());
+			FBlueprintEditorUtils::ImplementNewInterface(Blueprint, InterfaceName);
 
 			// ImplementNewInterface skips void interface functions: its condition
 			// CanKismetOverrideFunction && !FunctionCanBePlacedAsEvent is false for
@@ -2405,7 +2422,19 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleCreateBlueprint(const TSha
 			// skipped (void) functions, mirroring ImplementNewInterface's own path
 			// (CreateNewGraph + AddInterfaceGraph) and registering them on the
 			// FBPInterfaceDescription so list_blueprint_graph discovers them.
-			UClass* InterfaceClass = InterfaceBP->GeneratedClass;
+			UClass* InterfaceClass = InterfaceBP != nullptr ? InterfaceBP->GeneratedClass : nullptr;
+			if (InterfaceClass == nullptr)
+			{
+				// Native interface path: resolve by the name ImplementNewInterface just accepted.
+				for (TObjectIterator<UClass> It; It; ++It)
+				{
+					if (It->GetFName() == InterfaceName && It->IsChildOf(UInterface::StaticClass()))
+					{
+						InterfaceClass = *It;
+						break;
+					}
+				}
+			}
 			UE_LOG(LogForgeMindBridge, Warning, TEXT("implements: InterfaceClass=%s, ImplementedInterfaces.Num=%d"), InterfaceClass != nullptr ? *InterfaceClass->GetName() : TEXT("null"), Blueprint->ImplementedInterfaces.Num());
 			FBPInterfaceDescription* ImplDesc = nullptr;
 			for (FBPInterfaceDescription& Desc : Blueprint->ImplementedInterfaces)

@@ -37,7 +37,12 @@
 #include "K2Node_Tunnel.h"
 #include "K2Node_MathExpression.h"
 
-namespace
+#include "ForgeMindGraphOps.h"
+
+// The graph-node engine lives in ForgeMindGraphOps, declared in ForgeMindGraphOps.h. It is defined in
+// this translation unit below (the definitions did not move; the namespace was named so the widget
+// domain can call it too), and this file keeps using the unqualified names it always used.
+namespace ForgeMindGraphOps
 {
 	FForgeMindBridgeClient* Bridge()
 	{
@@ -422,6 +427,11 @@ if (NodeType == TEXT("CallParentFunction")) return TEXT("callParentFunction");
 if (NodeType == TEXT("CallDelegate")) return TEXT("callDelegate");
 if (NodeType == TEXT("AddDelegate")) return TEXT("addDelegate");
 if (NodeType == TEXT("RemoveDelegate")) return TEXT("removeDelegate");
+// A component delegate bound by name (this.Button.OnClicked += Handler) is the widget-side
+// family the A-side step command already produces: kind=componentBoundEvent with 'component'
+// and 'function' (K2Node_ComponentBoundEvent.h:23/31). The generic AddDelegate node needs a
+// wired target + delegate value and cannot compile from a name alone (run 20261122_2038).
+if (NodeType == TEXT("ComponentBoundEvent")) return TEXT("componentBoundEvent");
 // Level blueprint (level_blueprint) references existing Actor in level: DSL layer produces
 // type="LevelLiteral" (UK2Node_Literal, sole data output pin "Value"),
 // bridge's add_blueprint_node creates by kind=levelliteral -- previously missing this
@@ -452,24 +462,151 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 		return TEXT("function");
 	}
 
+	// FDeferredPinDefault is declared once, in ForgeMindGraphOps.h, next to the functions that fill and
+	// drain it. It used to be spelled here as well, which the compiler reads as a redefinition of the
+	// struct - and then every use of the type in ApplyGraphNode / ApplyDeferredPinDefaults cascades into
+	// "reference to undefined type" and arity errors on unrelated lines (build of 2026-11-22 10:35).
+
+	/** Outcome of one JSON→pin-default write through the shared bridge command. */
+	enum class EPinDefaultWrite : uint8 { Applied, RetryDeferred, Rejected };
+
 	/**
-	 * Pin default values rejected at node creation (wildcard pins: type propagates only after
-	 * driving connections are made, e.g. KismetArrayLibrary::Array_Add's NewItem depends on TargetArray).
-	 * Collected and replayed once connections complete (ApplyDeferredPinDefaults).
+	 * The one JSON→pin-default conversion and send for this engine (owner's isomorphism rule of
+	 * 2026-11-22: A side and B side share one interface, the B side only adds the translation above it
+	 * - and inside the IR layer that interface is exactly this call site). Scalars pass through, text
+	 * trios split into value + textNamespace/textKey so the pin's FText keeps its identity
+	 * (FText::ChangeKey); anything else names its rejection. A write the bridge refuses for
+	 * connect-order reasons (wildcard pins) comes back as RetryDeferred with the complete deferred
+	 * entry, never as a silent success. Both the AddGraphNode property loop and the terminator mapping
+	 * used to carry their own copy of this switch - one fact, two tables, drifting.
 	 */
-	struct FDeferredPinDefault
+	EPinDefaultWrite WritePinDefaultFromJson(FForgeMindBridgeClient* Client, const FString& Path,
+		const FString& RealNodeId, const FString& PinKey, const TSharedPtr<FJsonValue>& JsonValue,
+		FDeferredPinDefault& OutDeferred, FString& OutReason)
 	{
-		FString Path;
-		FString NodeId;
-		FString Pin;
-		FString Value;
-	};
+		FString PinValue;
+		switch (JsonValue->Type)
+		{
+		case EJson::String:  PinValue = JsonValue->AsString(); break;
+		case EJson::Number:
+		{
+			// JSON numbers with an integral value (e.g. ForLoop macro "LastIndex": 9) must keep an
+			// integral literal ("9"). SanitizeFloat would emit "9.0", which the int pin validator
+			// rejects, and TrySetDefaultValue drops the value without surfacing any error.
+			const double NumValue = JsonValue->AsNumber();
+			const int64 IntValue = static_cast<int64>(NumValue);
+			PinValue = (static_cast<double>(IntValue) == NumValue)
+				? FString::Printf(TEXT("%lld"), IntValue)
+				: FString::SanitizeFloat(NumValue);
+		}
+		break;
+		case EJson::Boolean: PinValue = JsonValue->AsBool() ? TEXT("true") : TEXT("false"); break;
+		// An object on a pin is this suite's {namespace, key, source} text trio (UMG IR rules 2.4).
+		// A user-defined pin (function entry/result) can only persist one FString, so a fabricated
+		// identity there used to read back empty (owner evidence 2026-11-22). An engine function pin
+		// such as MakeLiteralText's Value serializes its FText with history, so the trio is now sent
+		// in the engine's own NSLOCTEXT export form and the setter parses it without rewriting the
+		// namespace. A plain string still passes through for the existing display-only pin writes.
+		case EJson::Object:
+		{
+			const TSharedPtr<FJsonObject>* ObjectValue = nullptr;
+			if (!JsonValue->TryGetObject(ObjectValue) || !ObjectValue->IsValid())
+			{
+				OutReason = TEXT("carries an unreadable object value; not applied");
+				return EPinDefaultWrite::Rejected;
+			}
+			FString Source;
+			if (!(*ObjectValue)->TryGetStringField(TEXT("source"), Source))
+			{
+				OutReason = TEXT("carries an object value with no 'source' text; not applied");
+				return EPinDefaultWrite::Rejected;
+			}
+			FString Namespace;
+			FString Key;
+			if ((*ObjectValue)->TryGetStringField(TEXT("namespace"), Namespace)
+				&& !Namespace.IsEmpty()
+				&& (*ObjectValue)->TryGetStringField(TEXT("key"), Key)
+				&& !Key.IsEmpty())
+			{
+				PinValue = FString::Printf(TEXT("NSLOCTEXT(\"%s\", \"%s\", \"%s\")"),
+					*Namespace.ReplaceCharWithEscapedChar(), *Key.ReplaceCharWithEscapedChar(),
+					*Source.ReplaceCharWithEscapedChar());
+			}
+			else
+			{
+				PinValue = Source;
+			}
+		}
+		break;
+		default:
+			OutReason = FString::Printf(TEXT("was given a value of JSON type %d, which no graph pin can hold; not applied"), static_cast<int32>(JsonValue->Type));
+			return EPinDefaultWrite::Rejected;
+		}
+		// An empty literal is still a write the author asked for; it passes through as an explicit clear -
+		// the older copy of this code dropped empty values in silence, the same class of gap as the
+		// `default: continue;` it replaced.
+		OutDeferred = FDeferredPinDefault{ Path, RealNodeId, PinKey, PinValue };
+
+		TSharedPtr<FJsonObject> PinPayload = MakePayload(Path);
+		PinPayload->SetStringField(TEXT("node"), RealNodeId);
+		PinPayload->SetStringField(TEXT("pin"), PinKey);
+		PinPayload->SetStringField(TEXT("value"), PinValue);
+		TSharedPtr<FJsonObject> SetResult = Client->HandleSetPinDefaultValue(PinPayload);
+		if (BridgeBool(SetResult, TEXT("set")))
+		{
+			return EPinDefaultWrite::Applied;
+		}
+		// Wildcard pins (e.g. Array_Add's NewItem) reject literal defaults before their driving
+		// connections propagate the element type - the editor's own "connect first, fill later"
+		// ordering. Replay after connections (ApplyDeferredPinDefaults); warn if the replay fails too.
+		OutReason = BridgeReason(SetResult);
+		return EPinDefaultWrite::RetryDeferred;
+	}
 
 	/** Adds one graph node and records its real UE node guid. */
+	// The entry/result mapping path below returns once the id is mapped - it never reaches the
+	// generic pin-defaults loop. A literal carried on those nodes (`return "Header"` writes its
+	// constant onto the result node's ReturnValue pin) was therefore dropped without a word: the
+	// IR said the value was there, the asset kept the pin empty (Umg_Gen2_B, owner report
+	// 2026-11-22, second pass). Terminators get their defaults through this shared helper instead.
+	void ApplyTerminatorPinDefaults(const FString& Path, const TSharedPtr<FJsonObject>& Node,
+		const FString& RealNodeId, TArray<FIRWarning>& Warnings,
+		TArray<FDeferredPinDefault>& OutDeferredDefaults)
+	{
+		const TSharedPtr<FJsonObject>* Props = nullptr;
+		if (!Node->TryGetObjectField(TEXT("properties"), Props) || !Props->IsValid())
+		{
+			return;
+		}
+		FForgeMindBridgeClient* Client = Bridge();
+		if (Client == nullptr)
+		{
+			return;
+		}
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& PinProp : (*Props)->Values)
+		{
+			// One conversion, one send - the shared WritePinDefaultFromJson, the same entry the generic
+			// property loop in AddGraphNode uses. This loop used to carry its own copy of that switch.
+			FDeferredPinDefault Deferred;
+			FString Reason;
+			switch (WritePinDefaultFromJson(Client, Path, RealNodeId, PinProp.Key, PinProp.Value, Deferred, Reason))
+			{
+			case EPinDefaultWrite::Applied:
+				break;
+			case EPinDefaultWrite::RetryDeferred:
+				OutDeferredDefaults.Add(Deferred);
+				break;
+			default:
+				Warnings.Add({ TEXT("BP_PIN_DEFAULT"), FString::Printf(TEXT("pin '%s' of mapped terminator node %s"), *PinProp.Key, *Reason) });
+				break;
+			}
+		}
+	}
+
 	bool AddGraphNode(const FString& Path, const FString& GraphName, const TSharedPtr<FJsonObject>& Node,
 		TMap<FString, FString>& DslIdToNodeId, TArray<FIRWarning>& Warnings, int32& OutNodeCount,
 		TArray<FDeferredPinDefault>& OutDeferredDefaults,
-		TMap<FString, TMap<FString, FString>>* DslPinRemap = nullptr)
+		TMap<FString, TMap<FString, FString>>* DslPinRemap)
 	{
 		FString NodeId, NodeType, NodeName, NodeClass;
 		Node->TryGetStringField(TEXT("id"), NodeId);
@@ -504,6 +641,7 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 						if (bMatch)
 						{
 							DslIdToNodeId.Add(NodeId, GraphNode->NodeGuid.ToString());
+							ApplyTerminatorPinDefaults(Path, Node, GraphNode->NodeGuid.ToString(), Warnings, OutDeferredDefaults);
 							break;
 						}
 					}
@@ -530,6 +668,7 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 						if (bMatch)
 						{
 							DslIdToNodeId.Add(NodeId, GraphNode->NodeGuid.ToString());
+							ApplyTerminatorPinDefaults(Path, Node, GraphNode->NodeGuid.ToString(), Warnings, OutDeferredDefaults);
 							if (DslPinRemap != nullptr)
 							{
 								TMap<FString, FString>& Remap = (*DslPinRemap).FindOrAdd(NodeId);
@@ -562,6 +701,14 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 		Payload->SetStringField(TEXT("kind"), NodeKindFromType(NodeType, NodeClass));
 		Payload->SetStringField(TEXT("graphName"), GraphName);
 		Payload->SetStringField(TEXT("name"), NodeName.IsEmpty() ? NodeClass : NodeName);
+		// An Event node names its blueprint/UserWidget override through 'function' (the same
+		// field the A-side step command uses). Without it the bridge treats the node as a
+		// CustomEvent and the compiler looks for a non-existent Receive* UFunction.
+		FString NodeFunction;
+		if (Node->TryGetStringField(TEXT("function"), NodeFunction) && !NodeFunction.IsEmpty())
+		{
+			Payload->SetStringField(TEXT("function"), NodeFunction);
+		}
 		FString Expression;
 		if (Node->TryGetStringField(TEXT("expression"), Expression))
 			Payload->SetStringField(TEXT("expression"), Expression);
@@ -636,6 +783,18 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 		if (Node->TryGetStringField(TEXT("targetType"), TargetTypeName) && !TargetTypeName.IsEmpty())
 		{
 			Payload->SetStringField(TEXT("targetType"), TargetTypeName);
+		}
+		// ComponentBoundEvent is identified by a widget variable + delegate name, not by 'name'.
+		// Keep the same field vocabulary as the A-side step command (run 20261122_2038).
+		FString ComponentName;
+		if (Node->TryGetStringField(TEXT("component"), ComponentName) && !ComponentName.IsEmpty())
+		{
+			Payload->SetStringField(TEXT("component"), ComponentName);
+		}
+		FString DelegateFunction;
+		if (Node->TryGetStringField(TEXT("function"), DelegateFunction) && !DelegateFunction.IsEmpty())
+		{
+			Payload->SetStringField(TEXT("function"), DelegateFunction);
 		}
 		// Switch node family (SwitchOnInt / SwitchOnString): 'cases' array drives
 		// ConfigureNativeFlowNode to generate case output pins (int case pin name = case value,
@@ -712,52 +871,23 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 		{
 			for (const TPair<FString, TSharedPtr<FJsonValue>>& PinProp : (*Props)->Values)
 			{
-				FString PinValue;
-				switch (PinProp.Value->Type)
+				// The same single entry the terminator mapping uses (WritePinDefaultFromJson): scalars,
+				// text trios, deferral and rejection all decided in one place, once. The switch that used
+				// to live here drifted into a second copy of that policy - one fact, two tables (owner's
+				// isomorphism rule, 2026-11-22: both channels share one interface; the IR layer honors it
+				// by having exactly one).
+				FDeferredPinDefault Deferred;
+				FString Reason;
+				switch (WritePinDefaultFromJson(Client, Path, RealNodeId, PinProp.Key, PinProp.Value, Deferred, Reason))
 				{
-				case EJson::String:  PinValue = PinProp.Value->AsString(); break;
-				case EJson::Number:
-				{
-					// JSON numbers with an integral value (e.g. ForLoop macro
-					// "LastIndex": 9) must keep an integral literal ("9").
-					// SanitizeFloat would emit "9.0", which the int pin
-					// validator rejects, and TrySetDefaultValue drops the
-					// value without surfacing any error (void + silent).
-					const double NumValue = PinProp.Value->AsNumber();
-					const int64 IntValue = static_cast<int64>(NumValue);
-					if (static_cast<double>(IntValue) == NumValue)
-					{
-						PinValue = FString::Printf(TEXT("%lld"), IntValue);
-					}
-					else
-					{
-						PinValue = FString::SanitizeFloat(NumValue);
-					}
-				}
-				break;
-				case EJson::Boolean: PinValue = PinProp.Value->AsBool() ? TEXT("true") : TEXT("false"); break;
-				default: continue;
-				}
-				if (PinValue.IsEmpty())
-				{
-					continue;
-				}
-				TSharedPtr<FJsonObject> PinPayload = MakePayload(Path);
-				PinPayload->SetStringField(TEXT("node"), RealNodeId);
-				PinPayload->SetStringField(TEXT("pin"), PinProp.Key);
-				PinPayload->SetStringField(TEXT("value"), PinValue);
-				// Check if set_pin_default_value actually took effect: previously result was silently
-				// discarded; when property application fails (e.g. macro instance pin not yet in place,
-				// ref pins, etc.) it only manifests as "default value not filled in" with no warning,
-				// extremely hard to diagnose. Explicitly warn on failure.
-				TSharedPtr<FJsonObject> SetPinResult = Client->HandleSetPinDefaultValue(PinPayload);
-				if (!BridgeBool(SetPinResult, TEXT("set")))
-				{
-				// Wildcard pins (e.g. KismetArrayLibrary::Array_Add's NewItem: element type propagates
-				// in via TargetArray connection) reject literal defaults before connections -- same as
-				// editor's "connect first, then fill defaults" ordering. Don't immediately warn here;
-				// defer to replay after connections (see ApplyDeferredPinDefaults); warn if replay also fails.
-					OutDeferredDefaults.Add({ Path, RealNodeId, PinProp.Key, PinValue });
+				case EPinDefaultWrite::Applied:
+					break;
+				case EPinDefaultWrite::RetryDeferred:
+					OutDeferredDefaults.Add(Deferred);
+					break;
+				default:
+					Warnings.Add({ TEXT("BP_PIN_DEFAULT"), FString::Printf(TEXT("pin '%s' of node '%s' %s"), *PinProp.Key, *NodeId, *Reason) });
+					break;
 				}
 			}
 		}
@@ -802,7 +932,7 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 
 	void ConnectGraph(const FString& Path, const TSharedPtr<FJsonObject>& GraphDef,
 		const TMap<FString, FString>& DslIdToNodeId, TArray<FIRWarning>& Warnings, int32& OutConnCount,
-		const TMap<FString, TMap<FString, FString>>* DslPinRemap = nullptr)
+		const TMap<FString, TMap<FString, FString>>* DslPinRemap)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Connections = nullptr;
 		if (!GraphDef->TryGetArrayField(TEXT("connections"), Connections))
@@ -823,10 +953,22 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 				continue;
 			}
 			FString FromNode, FromPin, ToNode, ToPin;
+			// The write-side spelling is sourceNodeId/sourcePinId/targetNodeId/targetPinId (what both
+			// translators emit - BlueprintTranslator.NewConnection). The read side of both domains writes
+			// connections as fromNode/fromPin/toNode/toPin, so a graph read back and fed into create would
+			// silently lose every wire - UMG IR rules section 7 requires that round trip to hold. Accept both
+			// spellings here rather than making the reader lie or the writer guess.
 			Connection->TryGetStringField(TEXT("sourceNodeId"), FromNode);
 			Connection->TryGetStringField(TEXT("sourcePinId"), FromPin);
 			Connection->TryGetStringField(TEXT("targetNodeId"), ToNode);
 			Connection->TryGetStringField(TEXT("targetPinId"), ToPin);
+			if (FromNode.IsEmpty())
+			{
+				Connection->TryGetStringField(TEXT("fromNode"), FromNode);
+				Connection->TryGetStringField(TEXT("fromPin"), FromPin);
+				Connection->TryGetStringField(TEXT("toNode"), ToNode);
+				Connection->TryGetStringField(TEXT("toPin"), ToPin);
+			}
 
 			const FString* FromReal = DslIdToNodeId.Find(FromNode);
 			const FString* ToReal = DslIdToNodeId.Find(ToNode);
@@ -881,7 +1023,85 @@ if (NodeType == TEXT("Timeline")) return TEXT("timeline");
 			}
 		}
 	}
+
+	/**
+	 * The sequence one graph object needs, in the order that order matters.
+	 *
+	 * Event and custom-event nodes first: a custom event compiles into a UFunction, and a call node
+	 * referencing it is built pinless until that function exists - hence the intermediate compile inside
+	 * this phase rather than left to the caller (skipping it produced a chain of BP_PIN_TYPE_MISMATCH
+	 * reports against nodes that were otherwise well named). Then the remaining nodes, then the
+	 * connections, then the pin defaults that had to wait for those connections.
+	 *
+	 * Extracted from the loop this domain's definition carried inline so the widget domain can apply a
+	 * graph the same way instead of only building the shell and reporting its nodes as unsupported - the
+	 * missing half behind "no nodes after the Construct event" (Umg_Gen1_A, 2026-11-22).
+	 */
+	void ApplyGraphBody(const FString& Path, const FString& GraphName, const TSharedPtr<FJsonObject>& Graph,
+		TArray<FIRWarning>& Warnings, int32& OutNodeCount, int32& OutConnectionCount,
+		bool bCompileForCustomEvents)
+	{
+		if (!Graph.IsValid())
+		{
+			return;
+		}
+
+		FForgeMindBridgeClient* Client = Bridge();
+		if (Client == nullptr)
+		{
+			Warnings.Add({ TEXT("BP_NODE_NOT_FOUND"), TEXT("bridge client is not available; graph nodes were not created") });
+			return;
+		}
+
+		TMap<FString, FString> DslIdToNodeId;
+		TMap<FString, TMap<FString, FString>> DslPinRemap;
+		TArray<FDeferredPinDefault> DeferredDefaults;
+
+		const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
+		if (Graph->TryGetArrayField(TEXT("nodes"), Nodes))
+		{
+			auto IsCustomEventNode = [](const TSharedPtr<FJsonObject>& Node)
+			{
+				FString Kind, NodeType;
+				Node->TryGetStringField(TEXT("kind"), Kind);
+				Node->TryGetStringField(TEXT("type"), NodeType);
+				return Kind == TEXT("customevent")
+					|| NodeType == TEXT("CustomEvent")
+					|| NodeType == TEXT("InputAction")
+					|| NodeType == TEXT("EnhancedInputAction")
+					|| NodeType == TEXT("InputAxis");
+			};
+
+			for (const TSharedPtr<FJsonValue>& NodeValue : *Nodes)
+			{
+				const TSharedPtr<FJsonObject> Node = NodeValue->AsObject();
+				if (Node.IsValid() && IsCustomEventNode(Node))
+				{
+					AddGraphNode(Path, GraphName, Node, DslIdToNodeId, Warnings, OutNodeCount, DeferredDefaults, &DslPinRemap);
+				}
+			}
+
+			if (bCompileForCustomEvents)
+			{
+				Client->HandleCompileBlueprint(MakePayload(Path));
+			}
+
+			for (const TSharedPtr<FJsonValue>& NodeValue : *Nodes)
+			{
+				const TSharedPtr<FJsonObject> Node = NodeValue->AsObject();
+				if (Node.IsValid() && !IsCustomEventNode(Node))
+				{
+					AddGraphNode(Path, GraphName, Node, DslIdToNodeId, Warnings, OutNodeCount, DeferredDefaults, &DslPinRemap);
+				}
+			}
+		}
+
+		ConnectGraph(Path, Graph, DslIdToNodeId, Warnings, OutConnectionCount, &DslPinRemap);
+		ApplyDeferredPinDefaults(DeferredDefaults, Warnings);
+	}
 }
+
+using namespace ForgeMindGraphOps;
 
 // ---------------------------------------------------------------------------
 // Handler
@@ -1380,61 +1600,17 @@ void FBlueprintIRHandler::ApplyBlueprintDefinition(UBlueprint* Blueprint, FIRApp
 			}
 			FString GraphName = TEXT("EventGraph");
 			Graph->TryGetStringField(TEXT("name"), GraphName);
-			FString GraphType = TEXT("event");
-			Graph->TryGetStringField(TEXT("type"), GraphType);
 
-		TMap<FString, FString> DslIdToNodeId;
-		// Macro tunnel pin remap: DSL node id → (DSL pin → real pin).
-		// Populated by AddGraphNode when mapping FunctionEntry/FunctionResult
-		// onto macro tunnel nodes; consumed by ConnectGraph.
-		TMap<FString, TMap<FString, FString>> DslPinRemap;
-		// Pin defaults rejected during node creation, replayed after connections (scope must cover ConnectGraph)
-		TArray<FDeferredPinDefault> DeferredDefaults;
-		const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
-		if (Graph->TryGetArrayField(TEXT("nodes"), Nodes))
-		{
-			// Two-pass creation: CustomEvent / Event nodes first, then the
-			// rest.  Custom events compile into UFunctions, so they must
-			// exist (and the blueprint must be compiled) before any
-			// K2Node_CallFunction that references them is created —
-			// otherwise the CallFunction node has no pins and every
-			// connection attempt fails with BP_PIN_TYPE_MISMATCH.
-			auto IsCustomEventNode = [](const TSharedPtr<FJsonObject>& Node)
-			{
-				FString Kind, NodeType;
-				Node->TryGetStringField(TEXT("kind"), Kind);
-				Node->TryGetStringField(TEXT("type"), NodeType);
-				return Kind == TEXT("customevent")
-					|| NodeType == TEXT("CustomEvent")
-					|| NodeType == TEXT("InputAction")
-					|| NodeType == TEXT("EnhancedInputAction")
-					|| NodeType == TEXT("InputAxis");
-			};
-
-			for (const TSharedPtr<FJsonValue>& NodeValue : *Nodes)
-			{
-				const TSharedPtr<FJsonObject> Node = NodeValue->AsObject();
-				if (Node.IsValid() && IsCustomEventNode(Node))
-				{
-					AddGraphNode(Path, GraphName, Node, DslIdToNodeId, Ctx.Warnings, NodeCount, DeferredDefaults, &DslPinRemap);
-				}
-			}
-
-			// Compile so the custom event UFunctions are visible.
-			Client->HandleCompileBlueprint(MakePayload(Path));
-
-			// Second pass: all remaining nodes (branches, calls, etc.)
-			for (const TSharedPtr<FJsonValue>& NodeValue : *Nodes)
-			{
-				const TSharedPtr<FJsonObject> Node = NodeValue->AsObject();
-				if (Node.IsValid() && !IsCustomEventNode(Node))
-				{
-					AddGraphNode(Path, GraphName, Node, DslIdToNodeId, Ctx.Warnings, NodeCount, DeferredDefaults, &DslPinRemap);
-				}
-			}
-		}
-		ConnectGraph(Path, Graph, DslIdToNodeId, Ctx.Warnings, ConnectionCount, &DslPinRemap);
-		ApplyDeferredPinDefaults(DeferredDefaults, Ctx.Warnings);
+			// The sequence itself is the shared engine's (ApplyGraphBody): event and custom-event nodes
+			// first, the compile that makes their UFunctions visible, the remaining nodes, the connections,
+			// then the deferred pin defaults. It used to be spelled out here, which left the widget domain
+			// with no way to apply a graph at all without copying this block.
+			//
+			// The graph's own "type" is not consulted any more: this loop has always treated every entry as a
+			// page to fill (the default name being the ubergraph page "EventGraph"), and the engine does not
+			// branch on it either. The widget domain is the one that distinguishes event from function
+			// graphs, and it does so on "kind" - see ForgeMindGraphOps.h.
+			ApplyGraphBody(Path, GraphName, Graph, Ctx.Warnings, NodeCount, ConnectionCount);
 	}
 	}
 
@@ -1454,23 +1630,10 @@ void FBlueprintIRHandler::ApplyBlueprintDefinition(UBlueprint* Blueprint, FIRApp
 			{
 				continue;
 			}
-			TMap<FString, FString> DslIdToNodeId;
-			TMap<FString, TMap<FString, FString>> DslPinRemap;
-			TArray<FDeferredPinDefault> DeferredDefaults;
-			const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
-			if (Function->TryGetArrayField(TEXT("nodes"), Nodes))
-			{
-				for (const TSharedPtr<FJsonValue>& NodeValue : *Nodes)
-				{
-					const TSharedPtr<FJsonObject> Node = NodeValue->AsObject();
-					if (Node.IsValid())
-					{
-						AddGraphNode(Path, Name, Node, DslIdToNodeId, Ctx.Warnings, NodeCount, DeferredDefaults, &DslPinRemap);
-					}
-				}
-			}
-			ConnectGraph(Path, Function, DslIdToNodeId, Ctx.Warnings, ConnectionCount, &DslPinRemap);
-			ApplyDeferredPinDefaults(DeferredDefaults, Ctx.Warnings);
+			// Same engine, one difference: a function body cannot contain custom events, so the
+			// intermediate compile between the two passes is skipped (it would be a compile per function for
+			// nothing; the definition compiles once after this loop).
+			ApplyGraphBody(Path, Name, Function, Ctx.Warnings, NodeCount, ConnectionCount, /*bCompileForCustomEvents=*/false);
 		}
 	}
 
@@ -1969,6 +2132,9 @@ bool FBlueprintIRHandler::Update(UObject* Asset, FIRApplyContext& Ctx)
 		{
 			Ctx.Warn(TEXT("UNSUPPORTED_PATCH_TYPE"),
 				FString::Printf(TEXT("patch type '%s' is not handled by the blueprint domain"), *Type));
+			// Fixed state: even an unhandled patch type gets its conclusion entry;
+			// AddPatchResult resolves the code from the warning just emitted.
+			Ctx.AddPatchResult(TEXT("failed"), Type, Name, false);
 			continue;
 		}
 

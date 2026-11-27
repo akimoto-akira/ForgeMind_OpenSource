@@ -1,19 +1,22 @@
 ﻿# Vývojářský průvodce ForgeMind
 
-Pro vývojáře, kteří chtějí rozšiřovat ForgeMind: jak sestavit, ladit, přidávat nové nástroje MCP, přidávat adaptéry enginů a spouštět testy. Dokument vychází z reálného kódu **veřejného výřezu** (`OpenSource\`, `UEProject\`, `tests\`).
+Pro vývojáře, kteří chtějí rozšiřovat ForgeMind: jak sestavit, ladit, přidávat nové nástroje MCP, přidávat adaptéry enginů a spouštět testy. Dokument vychází z reálného kódu ve **veřejném výřezu** (`OpenSource\`, `UEProject\`, `tests\`).
 
 ## 1. Přehled projektu
 
 | Projekt | Odpovědnost |
 |---|---|
-| `OpenSource\ForgeMindServer` | Host MCP serveru: vestavěné 4 nástroje, spuštění TCP bridge, načítání pluginů |
+| `OpenSource\ForgeMindServer` | Host MCP serveru: 4 vestavěné nástroje, spuštění TCP bridge, načítání pluginů |
 | `OpenSource\ForgeMind.OfflineEngineKit` | Plugin: nástroje engine / project / project_files / switch_version / launch / build / editor |
 | `OpenSource\ForgeMind.Assets` | Plugin: nástroj asset (offline čtení `.uasset`) |
-| `OpenSource\ForgeMind.Knowledge` | Plugin: nástroj knowledge (vyhledávání v znalostní bázi) |
+| `OpenSource\ForgeMind.Knowledge` | Plugin: nástroj knowledge (vyhledávání ve znalostech) |
+| `OpenSource\ForgeMind.Candela` | Plugin: nástroj candela (lokální překladový model Candela, pouze CPU; inspect / tokenize / translate) |
+| `OpenSource\ForgeMind.Candela.Core` | Sdílená knihovna: BPE tokenizér, úložiště korpusu, formát balíčku modelu, detekce vlastností CPU (používá plugin Candela a trenér `Tools/Wick`) |
 | `OpenSource\ForgeMind.EngineScanner` | Skener příkazového řádku: enumeruje enginy a balí `.spk` |
-| `OpenSource\ForgeMind.Scan` / `.Scan.Abstractions` / `.Scan.Unreal` | Index skenování: abstrakce, balení, implementace UE (DocumentEngine) |
-| `OpenSource\ForgeMind.Speedy` | Formát balení SPK (výkonný soubor balíčku) |
-| `tests\ForgeMind.PublicTests` | Veřejné jednotkové testy (bez závislosti na enginu) |
+| `OpenSource\ForgeMind.Scan` / `.Scan.Abstractions` / `.Scan.Unreal` | Index skenování: abstrakce, balení, implementace pro UE (DocumentEngine) |
+| `OpenSource\ForgeMind.Speedy` | Formát balíčku SPK (vysoce výkonný soubor balíčku) |
+| `tests\ForgeMind.PublicTests` | Veřejné unit testy (bez závislosti na enginu) |
+| `tests\ForgeMind.SpkTool` | Čtení SPK / dotazy na třídy a funkce / arbitráž při řešení názvů / offline CLI pro DSL→IR dump (odkazuje na `Commercial\ForgeMind.Dsl`; tento komerční projekt ve veřejném výřezu chybí, nelze jej sestavit samostatně) |
 | `tests\ForgeMindServerTest` | Integrační testy serveru (vyžadují editor UE) |
 | `UEProject\ForgeMind_5_0` | Ukázkový projekt UE (5.0–5.8) |
 
@@ -21,88 +24,88 @@ Pro vývojáře, kteří chtějí rozšiřovat ForgeMind: jak sestavit, ladit, p
 
 ```powershell
 dotnet build OpenSource\ForgeMindServer\ForgeMindServer.csproj
-# Projekty pluginů a knihoven: viz contributing.md §3 (nesestavovat přímo celé ForgeMind.sln — obsahuje odkazy na komerční projekty)
+# Pluginy a knihovní projekty: viz contributing.md §3 (nesestavujte přímo celý ForgeMind.sln, obsahuje odkazy na komerční projekty)
 ```
 
-- Vstupní bod hostu: `OpenSource\ForgeMindServer\Program.cs` (ve výchozím stavu HTTP naslouchá na `127.0.0.1:8765`, přepnutí na `--stdio`, přepsání portu přes `--port` / `FORGEMIND_PORT`).
-- Logy: `LogManager`; nástroje vracejí `ToolResult` (úspěch / chyba se zprávou).
+- Vstupní bod hostitele: `OpenSource\ForgeMindServer\Program.cs` (výchozí HTTP na `127.0.0.1:8765`, přepínač `--stdio`, port lze přepsat pomocí `--port` / `FORGEMIND_PORT`).
+- Logování: `LogManager`; nástroje vracejí `ToolResult` (úspěch / selhání včetně zprávy).
 
-## 3. Mechanismus pluginů a nové nástroje MCP
+## 3. Mechanismus pluginů a přidání nástroje MCP
 
-Host má vestavěné pouze 4 nástroje: `settings`, `get_task_result`, `list_executing_tasks`, `cleanup_tasks`. Ostatní nástroje poskytují **pluginy v adresáři plugins**:
+Hostitel má vestavěné pouze 4 nástroje: `settings`, `get_task_result`, `list_executing_tasks`, `cleanup_tasks`. Ostatní nástroje injektují **pluginy v adresáři plugins**:
 
-- Adresář pluginů: `<adresář_hostu>\plugins\` (přepsání proměnnou prostředí `FORGEMIND_PLUGINS_DIR`).
-- Rozložení balíčku pluginu: uvnitř `plugins\<název_pluginu>\` leží hlavní DLL, stejnojmenný `.manifest.json` a závislosti; podporovány jsou i volné DLL v kořenovém adresáři (ruční drop-in).
-- `PluginLoader` hostu skenuje pluginy → injekce `PluginContext` (tabulka nástrojů, registr enginů, bridge) → plugin volá `RegisterTool` v `OnLoad` pro registraci nástrojů.
-- Integrita pluginů: `PluginIntegrityVerifier` / `PluginSigningKeys` ověřují manifesty a podpisy; důvěryhodné pluginy mohou rozšiřovat služby přes ServiceOverride (viz §7).
+- Adresář pluginů: `<adresář hostitele>\plugins\` (lze přepsat proměnnou prostředí `FORGEMIND_PLUGINS_DIR`).
+- Rozvržení balíčku pluginu: v `plugins\<název pluginu>\` je hlavní DLL + `.manifest.json` stejného názvu + závislosti; podporovány jsou i volně ložené DLL v kořenovém adresáři (ruční drop-in).
+- `PluginLoader` hostitele proskenuje pluginy → injektuje `PluginContext` (tabulka nástrojů, registr enginů, bridge) → plugin v `OnLoad` volá `RegisterTool` a registruje nástroje.
+- Integrita pluginů: `PluginIntegrityVerifier` / `PluginSigningKeys` zajišťují ověření manifestu a podpisu pluginů; důvěryhodné pluginy mohou rozšířit služby přes ServiceOverride (viz §7).
 
-Pro přidání nového nástroje MCP:
+Přidání nového nástroje MCP:
 
 1. Implementujte kontrakt `ITool` (`OpenSource\ForgeMindServer\Compat\ITool.cs`):
-   - `Name` / `DisplayName`: název a zobrazovaný název nástroje;
-   - `Description`: popis určený pro AI klienty;
+   - `Name` / `DisplayName`: název nástroje a zobrazovaný název;
+   - `Description`: popis pro AI klienty;
    - `GetParameterSchema()`: deklarace parametrů ve stylu JSON Schema;
    - `Execute(Guid callerId, Dictionary<string, object> parameters)`: vrací `ToolResult`.
-2. Vytvořte nový projekt pluginu (nebo přidejte do existujícího, např. OfflineEngineKit), implementujte `IPlugin` a zavolejte `RegisterTool` v `OnLoad`.
-3. Do stejného adresáře umístěte stejnojmenný `.manifest.json` (popis pluginu / deklarace závislostí).
-4. Pro funkce na straně enginu posílejte příkazy přes bridge a implementujte zpracování příkazů na straně adaptéru (viz §5).
+2. Vytvořte nový projekt pluginu (nebo přidejte do existujícího pluginu, např. OfflineEngineKit), napište implementaci `IPlugin` a v `OnLoad` zavolejte `RegisterTool`.
+3. Do stejného adresáře umístěte `.manifest.json` stejného názvu (popis pluginu / deklarace závislostí).
+4. Pokud potřebujete možnosti na straně enginu, pošlete je přes příkaz bridge a v adaptéru implementujte obsluhu příkazů (viz §5).
 5. Napište testovací případy (§6) a aktualizujte `tools-reference.md`.
 
-## 4. Jak přidat nový adaptér enginu
+## 4. Jak přidat adaptér enginu
 
-ForgeMind zpracovává logiku specifickou pro engine přes „adaptéry"; nový engine se řídí stejným bridge protokolem (4bajtový prefix délky + JSON obálka, viz `api-reference.md`):
+ForgeMind přebírá logiku specifickou pro jednotlivé enginy pomocí „adaptérů“; nový engine se řídí stejným protokolem bridge (4bajtový délkový prefix + JSON obálka, viz `api-reference.md`):
 
-1. Implementujte klienta bridge: přečtěte `%USERPROFILE%\.forgemind\bridge.json` pro discovery a autentizaci, připojení → handshake → smyčka zpráv.
-2. Zaregistrujte obsluhy do whitelistu podle názvů příkazů; všechny příkazy se provádějí v hlavním vlákně enginu (obdoba game thread v UE).
-3. Implementujte funkce na straně enginu (čtení/zápis assetů, operace s projektem atd.) a namapujte je na výsledky nástrojů serveru.
-4. Přidejte testovací případy a dokumentaci pro tento engine.
+1. Implementujte klienta bridge: načtěte `%USERPROFILE%\.forgemind\bridge.json` pro dokončení objevování a autentizace, připojení → handshake → smyčka zpráv.
+2. Zaregistrujte obsluhy whitelistu podle názvů příkazů; všechny příkazy se vykonávají v hlavním vlákně enginu (u UE v herním vlákně).
+3. Implementujte možnosti na straně enginu (čtení a zápis assetů, operace s projektem atd.) a namapujte je na návratové hodnoty nástrojů serveru.
+4. Doplňte testovací případy a dokumentaci pro daný engine.
 
-První implementací je UE adaptér `UEProject\ForgeMind_5_0\ForgeMind_5_0\Plugins\ForgeMindForUE\` (plugin modulu Editor, klient bridge + aplikátor IR).
+Současnou první implementací je adaptér pro UE `UEProject\ForgeMind_5_0\ForgeMind_5_0\Plugins\ForgeMindForUE\` (plugin modulu Editor, klient bridge + aplikátor IR).
 
-## 5. Bridge příkazy na straně enginu (aktuální implementace UE)
+## 5. Příkazy bridge na straně enginu (současná implementace pro UE)
 
-- Plugin `ForgeMindForUE` na straně adaptéru obsahuje klienta bridge; obsluhy příkazů se provádějí v game thread.
-- Operace na úrovni assetů mohou znovu použít IR obsluhy pluginu, čímž se vyhnete duplikaci logiky editoru.
-- Ladění: kategorie `LogForgeMindBridge` v logech editoru UE; při odpojení dochází k opětovnému připojení s exponenciálním backoff.
+- Plugin `ForgeMindForUE` na straně adaptéru obsahuje klienta bridge; obsluha příkazů se vykonává v herním vlákně.
+- Operace na úrovni assetů mohou znovu použít obsluhu IR domény uvnitř pluginu, aby se logika editoru neimplementovala dvakrát.
+- Ladění: kategorie `LogForgeMindBridge` v logu editoru UE; při odpojení se reconnectuje s exponenciálním backoffem.
 
 ## 6. Spouštění testů
 
-### Veřejné jednotkové testy (bez editoru)
+### Veřejné unit testy (bez editoru)
 
 ```powershell
 dotnet run --project tests\ForgeMind.PublicTests\ForgeMind.PublicTests.csproj
 ```
 
-Pokrývají round-trip balení SPK, víceverzní SPK a poskytovatele dat skenování (`EmbeddedSpkTests` / `ScanPackRoundTripTests` / `SpkMultiVersionTests` / `SpkScanDataProviderTests`).
+Pokrývají round-trip balení SPK, víceverzové SPK, poskytovatele dat skenování atd. (`EmbeddedSpkTests` / `ScanPackRoundTripTests` / `SpkMultiVersionTests` / `SpkScanDataProviderTests`).
 
 ### Integrační testy serveru (vyžadují editor UE + ukázkový projekt)
 
 ```powershell
-# Ve výchozím stavu: sestaví host a pluginy, provede staging do adresáře plugins, spustí host, načte pluginy a reflexivně provede všechny ITestCase
+# Výchozí: předběžné sestavení hostitele a pluginů a staging do adresáře plugins, poté spuštění hostitele s načtením pluginů a reflexní spuštění všech ITestCase
 ForgeMindServerTest.exe
 
-# Filtr: podle skupiny + pořadí
+# Filtrování: podle skupiny + pořadí
 ForgeMindServerTest.exe [group] [order]          # nebo --Test [group] [order]
-# Přeskočit předběžné sestavení
+# Přeskočení předběžného sestavení
 ForgeMindServerTest.exe --NoBuild
 ```
 
 Mechanismus:
 
-- Předběžné sestavení: nejprve sestaví `ForgeMindServer.csproj`, pak najde projekty pluginů se stejnojmenným `.manifest.json` pod `ForgeMind.*` a sestaví je jeden po druhém, přičemž provede staging do `<vstupní_adresář>\plugins\<název_pluginu>\`.
-- Provádění: reflexivní objevování `ITestCase`, řazení podle `Group` / `Order`, **fail-fast**; „otevřít editor / zavřít editor" jsou také běžné případy (`Order=0` otevírá, `Order=int.MaxValue` zavírá), session je sdílená ve skupině.
-- Případy volají nástroje přímo přes `ITool.Execute` (bez protokolu MCP); interně nástroje komunikují s UE přes bridge.
-- Výstup: na konci je generována JSON zpráva a čitelné shrnutí (výstupní adresář je uveden ve výsledku spuštění).
-- Testovací assety: 30+ `Blueprint_*_Tests.cs` pod `Task\UE5_0\` (různé domény blueprintů: proměnné / funkce / události / materiály / makra / rozhraní atd.) + `Task\Base\Engine_List_Tests.cs`; `BlueprintTestHelper` zapouzdřuje bridge příkazy, distribuci textu a porovnání IR snímků (pro ochranu před náhodnými změnami).
+- Předběžné sestavení: nejprve se sestaví `ForgeMindServer.csproj`, poté se v adresářích `ForgeMind.*` najdou projekty pluginů s `.manifest.json` stejného názvu, každý se sestaví a provede se staging do `<adresář vstupního bodu>\plugins\<název pluginu>\`.
+- Spuštění: reflexně se najdou `ITestCase`, seřadí se podle `Group` / `Order`, **fail-fast**; „spuštění editoru / zavření editoru“ jsou také běžné případy (`Order=0` spuštění, `Order=int.MaxValue` zavření), stejná skupina sdílí relaci.
+- Testovací případy volají nástroje přímo přes `ITool.Execute` (mimo protokol MCP), nástroje uvnitř komunikují s UE přes bridge.
+- Výstup: po dokončení se vypíše JSON report a čitelný summary (výstupní adresář viz upozornění ve výsledku spuštění).
+- Testovací assety: v `Task\UE5_0\` je 30+ souborů `Blueprint_*_Tests.cs` (oblasti Blueprintů: proměnné / funkce / události / materiály / makra / rozhraní atd.) + `Task\Base\Engine_List_Tests.cs`; `BlueprintTestHelper` zapouzdřuje příkazy bridge, distribuci textu a porovnání IR snapshotů (ochrana proti nechtěným změnám).
 
-> Poznámka: případy týkající se „textových cest (DSL)" závisí na komerčních DSL funkcích; integrační testy veřejného výřezu se opírají hlavně o bridge příkazy, jak ukazují reálné případy ve `Task\` výřezu.
+> Poznámka: případy, které se týkají „textové cesty (DSL)“, závisí na komerční DSL schopnosti; integrační testy veřejného výřezu jsou založeny hlavně na cestě příkazů bridge, konkrétně platí skutečné případy v `Task\` uvnitř výřezu.
 
-## 7. Autorizace a komerční funkce (přehled)
+## 7. Autorizace a komerční možnosti (přehled)
 
-- Ve výchozím stavu `OpenAuthorizationService` (`ForgeMindServer\Authorization\Open\`): pevné komunitní schopnosti, neanalyzuje žádný licenční soubor.
-- Komerční autorizace je poskytována nahrazením `IAuthorizationService` přes ServiceOverride v manifestu pluginu (host aplikuje `ApplyServiceOverride`). Veřejný výřez tento komerční plugin neobsahuje, zachovává pouze mechanismus nahrazování (host nezná pojem „komerční", pouze nahrazuje podle abstraktního typu).
+- Výchozí `OpenAuthorizationService` (`ForgeMindServer\Authorization\Open\`): pevné komunitní možnosti, neparsuje žádný license soubor.
+- Komerční autorizace nahrazuje implementaci `IAuthorizationService` pomocí ServiceOverride v Manifestu pluginu (`ApplyServiceOverride` hostitele). Veřejný výřez tento komerční plugin neobsahuje, zůstává pouze mechanismus nahrazení (hostitel nezná pojem „komerční“, nahrazuje pouze podle abstraktního typu).
 
-## 8. Konvence kódování
+## 8. Zásady kódování
 
-- Záhlaví souborů obsahuje SPDX identifikátor licence a prohlášení o autorských právech (Apache-2.0).
-- Neodkazujte na komerční moduly; nové pluginy respektují hranice výřezu definované v `contributing.md`.
+- Hlavičkové komentáře obsahují identifikátor licence SPDX a copyright (Apache-2.0).
+- Neodkazovat na komerční moduly; nové pluginy dodržují hranice výřezu z `contributing.md`.

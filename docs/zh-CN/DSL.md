@@ -1,4 +1,4 @@
-# ForgeMind DSL（领域特定语言）
+﻿# ForgeMind DSL（领域特定语言）
 
 > 本文档介绍 ForgeMind DSL 是什么、它如何工作，以及它在整个系统中的角色。面向希望了解或使用 ForgeMind DSL 的开发者。
 
@@ -236,19 +236,16 @@ DSL 字符串中的每个声明块通过其携带的 `[Attribute]` 标记自动�
 [BehaviorTree(Path = "...")]       // → 行为树翻译器 → assetType = "behavior_tree"
 ```
 
-**Attribute → assetType 映射表：**
+**Attribute → assetType 映射表**（与 `OpenSource\ForgeMindServer\DSL\ParserFactory.cs` 的 `DomainMap` 一一对应，共 28 项；表序即源码声明顺序，专有属性在前、通用属性在后）：
 
-| Attribute | 资产类型 |
-|-----------|----------|
-| `[Blueprint]` | `blueprint` |
+| Attribute | assetType |
+|-----------|-----------|
 | `[WidgetBlueprint]` | `widget_blueprint` |
-| `[Material]` | `material` / `material_instance_constant` |
+| `[AnimBlueprint]` | `anim_blueprint` |
+| `[MaterialInstance]` | `material_instance_constant` |
 | `[MaterialFunction]` | `material_function` |
 | `[BehaviorTree]` | `behavior_tree` |
 | `[Blackboard]` | `blackboard` |
-| `[AnimBlueprint]` | `anim_blueprint` |
-| `[Enum]` | `user_defined_enum` |
-| `[Struct]` | `user_defined_struct` |
 | `[InputAction]` | `input_action` |
 | `[InputMappingContext]` | `input_mapping_context` |
 | `[NiagaraEmitter]` | `niagara_emitter` |
@@ -260,16 +257,28 @@ DSL 字符串中的每个声明块通过其携带的 `[Attribute]` 标记自动�
 | `[FoliageType]` | `foliage_type` |
 | `[PhysicsAsset]` | `physics_asset` |
 | `[PaperFlipbook]` | `paper_flipbook` |
+| `[PaperTileMap]` | `paper_tile_map` |
+| `[PaperSprite]` | `paper_sprite` |
 | `[LevelSequence]` | `level_sequence` |
-| … | … |
+| `[Enum]` | `user_defined_enum` |
+| `[Struct]` | `user_defined_struct` |
+| `[Material]` | `material` |
+| `[LevelBlueprint]` | `level_blueprint` |
+| `[BlueprintFunctionLibrary]` | `blueprint_function_library` |
+| `[MacroLibrary]` | `blueprint_macro_library` |
+| `[BlueprintInterface]` | `blueprint_interface` |
+| `[Blueprint]` | `blueprint` |
 
-> 以上为当前已知域的映射。新域的加入仅需在翻译侧注册新的 Attribute → 翻译器映射——宿主框架无需改动。
+> 上表是宿主侧的**域识别**依据（决定 `assetType`）；某个域是否真的有翻译器可用，取决于是否已注册对应的 `ITranslator`（见 §9）。`material_instance_constant` 由 `[MaterialInstance]` 声明，不由 `[Material]` 推断。
 
 ### 5.2 路由规则
 
-- 解析器对每个声明块做精确的名称匹配（按 token 级别，非子串匹配）
-- 多个 Attribute 时按映射表顺序第一个命中即止（`[WidgetBlueprint]` 优先于 `[Blueprint]`）
-- **未识别的 Attribute 不会静默回退**，而是报告错误并终止整批
+- 解析器对每个声明块只取**声明头部文本**（从块首到第一个未加引号的 `{` 或 `;`）做域名匹配，因此成员级 Attribute 不参与域识别
+- 匹配是 token 级精确匹配（正则 `\[([A-Za-z_][A-Za-z0-9_]*)` 抓取属性名后在映射表中做 Ordinal 精确查找），不做子串匹配
+- 一个块内出现多个 Attribute 时，**按源码中的书写顺序取第一个命中映射表的属性**（不是按映射表顺序）：
+  - `[WidgetBlueprint(Path="...")]` → `widget_blueprint`
+  - 若写成 `[Serializable]`、`[Blueprint(Path="...")]`、`[WidgetBlueprint]` 这样把 `[Blueprint]` 写在前面，命中的是 `blueprint` —— 专有属性必须写在通用属性之前
+- **未识别的 Attribute 不会静默回退**：块内没有任何属性命中映射表时抛出 `UnrecognizedDomainException`（`FM1001`），终止整批
 
 ### 5.3 一份 DSL 中混合多域
 
@@ -337,15 +346,26 @@ DSL 的错误处理分两个阶段：
 
 翻译期的警告（Warn）不影响整批，但会附在响应文本中返回给 AI。
 
-### 7.1 常见翻译期错误码
+### 7.1 翻译期诊断码
 
-部分示例错误码（具体以域文档为准）：
+翻译期诊断码分 `FM1xxx`（框架 / 批量装配层）与 `FM11xx`（成员与调用校验层）。级别为 **Error** 时整批终止、IR 不上 Bridge；**Warning** 只记录不中断（见 `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`）。
 
-| 错误码 | 含义 |
-|--------|------|
-| `FM1004` | 非法的 Mode 值 |
-| `FM1005` | 缺少必填的 Path 参数 |
-| `FM1002` | 域翻译失败（通用兜底码） |
+| 错误码 | 级别 | 含义 | 触发位置 |
+|--------|------|------|----------|
+| `FM1000` | Error | DSL 代码为空 | `BatchIRAssembler` |
+| `FM1001` | Error | 未识别的域：块内属性均不在 `DomainMap` 中，或块内没有域属性 | `ParserFactory.DetectAssetType` → `UnrecognizedDomainException` |
+| `FM1002` | Error | 域翻译失败（翻译器抛异常的通用兜底码） | `BatchIRAssembler` / 各域翻译器 |
+| `FM1003` | Warning | 块内出现未标注域标记的成员（如 AnimBlueprint 块内缺 `[Variable]` / `[NativeOverride]` / `[BlueprintEvent]` / `[LinkLayer]`），该成员被跳过 | 各域翻译器 |
+| `FM1004` | Error | 非法 Mode 值，或布尔字面量位置给了非 `true` / `false` 内容 | `DomainTranslatorBase.ResolveMode` / `ParseBoolLiteral` |
+| `FM1005` | Error | 缺少必填参数：`Mode`（`Create` / `Update` / `Delete`）或 `Path` | `DomainTranslatorBase.ResolveMode` / `ResolvePath` |
+| `FM1006` | Error | DSL 中没有任何顶层声明块（class / struct / enum） | `BatchIRAssembler` |
+| `FM1007` | Error | 块产出的 IR 不是合法 JSON，或顶层不是 JSON 对象 | `BatchIRAssembler` |
+| `FM1101` | Warning | 翻译器遇到未知 / 未支持的成员或语法，跳过该成员并继续 | `BlueprintTranslator` / `BlueprintInterfaceTranslator` / `UserDefinedEnumTranslator` / `UserDefinedStructTranslator` |
+| `FM1102` | Error | 调用的函数在扫描索引中不存在，或存在声明但无重载匹配调用点 | `DslValidator` |
+| `FM1103` | Error | 位置实参个数超过函数形参个数 | `DslValidator` |
+| `FM1104` | Error | 命名实参在函数形参中不存在 | `DslValidator` |
+
+> 上表依据 `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`、`OpenSource\ForgeMindServer\DSL\ParserFactory.cs` 与 `Commercial\ForgeMind.Dsl\`（`BatchIRAssembler.cs`、`DomainTranslatorBase.cs`、`Validation\DslValidator.cs`、`Translators\`）汇总；`FM11xx` 段属商业插件中的成员校验实现。
 
 ### 7.2 主要资产级错误码（应用期）
 
@@ -397,19 +417,23 @@ ForgeMind 的 DSL 能力分为两部分：
 
 ### 9.1 OpenSource（公开核心）
 
-开源核心提供 DSL 的宿主框架：
+开源核心提供 DSL 的宿主框架，代码位于 `OpenSource\ForgeMindServer\DSL\`：
 
-- **DSL 框架层**：负责 DSL 字符串的解析（按顶层声明块切割、识别 Attribute 并路由到翻译器）、翻译器接口与注册机制、诊断报告等基础设施。
-- **插件契约与注册机制**：新域翻译器通过注册发现，宿主框架不需要内置具体的域分支逻辑。
-- **开源不包含域翻译器**：具体域的翻译逻辑（蓝图、材质、行为树等）不属于开源核心部分。
+- **解析框架**：`ParserFactory.cs`（Roslyn 单次 `ParseText` → 按顶层声明切块 → 头部属性识别 `assetType`，含 `DomainMap` 28 项映射）、`UnrecognizedDomainException.cs`
+- **扩展契约与注册表**：`ITranslator.cs` / `TranslatorRegistry.cs`（域翻译器注册与查找）、`IIrConverter.cs` / `IrConverterRegistry.cs`（各域 IR 转换器注册）
+- **诊断通道**：`DiagnosticReporter.cs`（`DiagnosticEntry` / `DiagnosticSeverity`，诊断与 IR 分属两个通道，诊断不进入 Bridge 载荷）
+- **成员目录**：`Catalog\ParentAssetMemberIndex.cs`（父资产成员索引）
+- **开源不包含域翻译器**：具体域的翻译逻辑（蓝图、材质、行为树等）不在开源核心内
 
 ### 9.2 Commercial（商业扩展）
 
-商业扩展模块在开源框架之上提供：
+商业扩展模块 `Commercial\ForgeMind.Dsl\` 在开源框架之上提供：
 
-- 全部具体域翻译器实现（蓝图、材质、行为树、动画蓝图、Niagara、MetaSound、Chaos、Groom、Landscape、Foliage、Physics、Paper2D、Sequencer、…）
-- MCP `dsl` 工具入口，作为 DSL 翻译与下发的执行点
-- 各域的 IR 转换器，在 IR 下发引擎前做域专属处理
+- **全部具体域翻译器**：`Translators\`（Blueprint、WidgetBlueprint、AnimBlueprint、BlueprintFunctionLibrary、BlueprintInterface、MacroLibrary、LevelBlueprint、Material、MaterialInstance、MaterialFunction、BehaviorTree、Blackboard、InputAction、InputMappingContext、NiagaraEmitter、NiagaraSystem、MetaSoundSource、ChaosSolver、GroomBinding、Landscape、FoliageType、PhysicsAsset、PaperFlipbook、PaperTileMap、PaperSprite、LevelSequence、UserDefinedEnum、UserDefinedStruct，另有共享 `TranslatorKit.cs` 与 `GraphCallLowering.cs`）
+- **批量装配与基类**：`BatchIRAssembler.cs`（切块 → 翻译 → 组装 Batch IR，产出 `FM1000`–`FM1007` 诊断）、`DomainTranslatorBase.cs`（Path / Mode 解析与校验基线）
+- **成员 / 调用校验**：`Validation\DslValidator.cs`（`FM1102`–`FM1104`）
+- **MCP `dsl` 工具入口**：`DslTool.cs` + 插件装配 `DslPlugin.cs` / `DslRegistrar.cs` / `ForgeMind.Dsl.manifest.json`
+- **IR 转换器**：`PluginIrConverter.cs`（域专属 IR 处理），配合 `ParentAssetPrefetcher.cs`（父资产预取）
 
 > 开源核心定义框架与扩展机制；具体领域能力（蓝图、材质、行为树等的 DSL 语法与翻译器）由商业扩展模块提供。开源用户可以基于框架注册自定义域翻译器，扩展自己的 DSL 能力。
 

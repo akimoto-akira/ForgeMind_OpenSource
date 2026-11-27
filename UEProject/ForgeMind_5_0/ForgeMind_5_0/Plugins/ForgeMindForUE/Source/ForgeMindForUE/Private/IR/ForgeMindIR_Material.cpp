@@ -1411,6 +1411,9 @@ bool FMaterialIRHandler::Update(UObject* Asset, FIRApplyContext& Ctx)
 
 		Ctx.Warn(TEXT("UNSUPPORTED_PATCH_TYPE"),
 			FString::Printf(TEXT("patch type '%s' is not handled by the material domain"), *Type));
+		// Fixed state: even the patches no branch handled leave a conclusion entry, and
+		// AddPatchResult resolves its code from the warning just emitted.
+		Ctx.AddPatchResult(TEXT("failed"), Type, Name, false);
 	}
 	// Patches move wires and add constants, so the graph gets the same tidy pass a
 	// create or a step command gets.

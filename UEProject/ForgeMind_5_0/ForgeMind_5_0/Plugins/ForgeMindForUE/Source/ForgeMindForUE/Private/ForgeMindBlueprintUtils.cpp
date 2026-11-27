@@ -6,6 +6,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 
 #include "ForgeMindBridgeClient.h"
+#include "ForgeMindGraphLayout.h"
 
 #include "Dom/JsonObject.h"
 #include "EdGraph/EdGraph.h"
@@ -21,12 +22,19 @@
 #include "Editor.h"
 #include "Factories/DataTableFactory.h"
 #include "Kismet2/BlueprintEditorUtils.h"
+#include "Kismet2/CompilerResultsLog.h"
 #include "Kismet2/KismetEditorUtilities.h"
+#include "WidgetBlueprint.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Math/RandomStream.h"
+// Package-level UMetaData: AllowUnwiredRefParams grows a callee's
+// AutoCreateRefTerm list (see CompileAndCollectDiagnostics).
+#include "UObject/MetaData.h"
 #include "UObject/Package.h"
+#include "UObject/SavePackage.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UObjectIterator.h"
 #include "UObject/UnrealType.h"
 #include "Engine/UserDefinedEnum.h"
 #include "Math/Color.h"
@@ -36,6 +44,7 @@
 #include "K2Node_CreateDelegate.h"
 #include "K2Node_CustomEvent.h"
 #include "K2Node_CallFunction.h"
+#include "K2Node_ComponentBoundEvent.h"
 #include "UserDefinedStructure/UserDefinedStructEditorData.h"
 
 namespace ForgeMindBlueprintUtils
@@ -1953,6 +1962,14 @@ namespace ForgeMindBlueprintUtils
 			return false;
 		}
 
+		// "X&" - by-reference parameter (const FPointerEvent& in delegate signatures).
+		// The blueprint function must declare the same ref-ness as the delegate it binds,
+		// otherwise IsBindingValid rejects the binding with a signature mismatch.
+		if (Trimmed.EndsWith(TEXT("&")))
+		{
+			OutPinType.bIsReference = true;
+			Trimmed = Trimmed.LeftChop(1).TrimStartAndEnd();
+		}
 		const FString Lower = Trimmed.ToLower();
 
 		// "X[]" - the form PinTypeToText reports for array variables.
@@ -2290,6 +2307,47 @@ namespace ForgeMindBlueprintUtils
 		return LoadObject<UObject>(nullptr, *ObjectPath);
 		}
 
+		bool AssetAlreadyExists(const FString& PackagePath, FString* OutReason)
+		{
+			// Disk residents first: this is the half the three create paths used to rely on exclusively.
+			FAssetRegistryModule& AssetRegModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+			TArray<FAssetData> DiskAssets;
+			AssetRegModule.Get().GetAssetsByPackageName(FName(*PackagePath), DiskAssets, /*bIncludeOnlyOnDiskAssets=*/true);
+			if (DiskAssets.Num() > 0)
+			{
+				if (OutReason)
+				{
+					*OutReason = FString::Printf(TEXT("An asset already exists at '%s'"), *PackagePath);
+				}
+				return true;
+			}
+		
+			// An asset created earlier in this session and not yet saved is invisible to the registry, and
+			// that is precisely the state a second create used to slip past. Objects awaiting collection are
+			// not counted - a deleted-but-not-yet-GC'd asset must not block recreating its path, which is the
+			// reason this check was originally registry-only.
+			const FString ObjectPath = FString::Printf(TEXT("%s.%s"), *PackagePath, *FPaths::GetCleanFilename(PackagePath));
+			if (UObject* Live = FindObject<UObject>(nullptr, *ObjectPath))
+			{
+				const bool bGarbage = !IsValidChecked(Live) || Live->HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed);
+				if (!bGarbage && !Live->IsA<UPackage>())
+				{
+					if (OutReason)
+					{
+						*OutReason = FString::Printf(TEXT("An asset already exists at '%s' (%s '%s' was created this session and not saved yet); apply changes with mode=update on this path, or choose another path"),
+							*PackagePath, *Live->GetClass()->GetName(), *Live->GetName());
+					}
+					return true;
+				}
+			}
+		
+			if (OutReason)
+			{
+				OutReason->Reset();
+			}
+			return false;
+		}
+		
 		bool PrepareNewAssetLocation(const FString& AssetPath, const TCHAR* PathExample,
 		FString& OutPackagePath, FString& OutAssetName, FString& OutReason)
 		{
@@ -2307,16 +2365,12 @@ namespace ForgeMindBlueprintUtils
 			return false;
 		}
 
-		// Refuse to clobber an existing asset.
-		// Use AssetRegistry (not FindPackage) to avoid stale in-memory packages
-		// from deleted-but-not-GC'd assets.
-		FAssetRegistryModule& AssetRegModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
-		IAssetRegistry& AssetRegistry = AssetRegModule.Get();
-		TArray<FAssetData> ExistingAssets;
-		AssetRegistry.GetAssetsByPackageName(FName(*PackagePath), ExistingAssets, /*bIncludeOnlyOnDiskAssets=*/true);
-		if (ExistingAssets.Num() > 0)
+		// Refuse to clobber an existing asset. One authority for "exists": disk residents plus assets this
+		// session already created and has not saved yet (see AssetAlreadyExists).
+		FString Reason;
+		if (AssetAlreadyExists(PackagePath, &Reason))
 		{
-			OutReason = FString::Printf(TEXT("An asset already exists at '%s'"), *PackagePath);
+			OutReason = Reason;
 			return false;
 		}
 
@@ -2895,6 +2949,263 @@ return nullptr;
 		}
 	}
 
+	bool ApplyWidgetFunctionBinding(UWidgetBlueprint* WidgetBP, const TSharedPtr<FJsonObject>& Binding,
+		FString& OutReason)
+	{
+		if (WidgetBP == nullptr || !Binding.IsValid())
+		{
+			OutReason = TEXT("no widget blueprint or binding object");
+			return false;
+		}
+		FString PropertyPath;
+		if (!Binding->TryGetStringField(TEXT("propertyName"), PropertyPath) || PropertyPath.IsEmpty())
+		{
+			OutReason = TEXT("binding has no 'propertyName'");
+			return false;
+		}
+		FString ObjectName;
+		FString PropertyName = PropertyPath;
+		const int32 Dot = PropertyPath.Find(TEXT("."));
+		if (Dot != INDEX_NONE)
+		{
+			ObjectName = PropertyPath.Left(Dot);
+			PropertyName = PropertyPath.Mid(Dot + 1);
+		}
+		if (ObjectName.IsEmpty() || PropertyName.IsEmpty())
+		{
+			OutReason = FString::Printf(TEXT("binding propertyName '%s' is not 'Widget.Property'"), *PropertyPath);
+			return false;
+		}
+		FString SourcePath;
+		Binding->TryGetStringField(TEXT("sourcePath"), SourcePath);
+		FString BindingType;
+		Binding->TryGetStringField(TEXT("bindingType"), BindingType);
+		if (!BindingType.Equals(TEXT("Function"), ESearchCase::IgnoreCase))
+		{
+			OutReason = TEXT("only bindingType 'Function' is supported; property-path bindings need a reflected field chain");
+			return false;
+		}
+
+		// The DSL states every widget binding as the same [Binding("Widget.Member", Function=...)]
+		// field (owner's 2026-11-22 ruling: no Construct += blocks). The ENGINE has two different
+		// representations, chosen by the member's reflection type:
+		//  * a multicast delegate (Button.OnClicked) is bound by a UK2Node_ComponentBoundEvent in
+		//    the event graph - the Details panel's "+" (UMGDetailCustomizations.cpp:825-828,
+		//    Kismet2.cpp:2521-2555). A property-table FDelegateEditorBinding is invisible there.
+		//  * an ordinary property (TextBlock.Text) IS the property table's FDelegateEditorBinding.
+		// Split here, at the one write entry, so both DSL and step commands get the right form.
+		UClass* GeneratedClass = WidgetBP->GeneratedClass;
+		if (GeneratedClass == nullptr)
+		{
+			FKismetEditorUtilities::CompileBlueprint(WidgetBP);
+			GeneratedClass = WidgetBP->GeneratedClass;
+		}
+		FObjectProperty* WidgetProperty = GeneratedClass != nullptr
+			? CastField<FObjectProperty>(GeneratedClass->FindPropertyByName(FName(*ObjectName)))
+			: nullptr;
+		FMulticastDelegateProperty* MulticastProp = WidgetProperty != nullptr && WidgetProperty->PropertyClass != nullptr
+			? FindFProperty<FMulticastDelegateProperty>(WidgetProperty->PropertyClass, FName(*PropertyName))
+			: nullptr;
+		if (MulticastProp == nullptr && WidgetProperty != nullptr && WidgetProperty->PropertyClass != nullptr
+			&& !PropertyName.StartsWith(TEXT("BP_")))
+		{
+			// ListView / TileView declare their entry delegates with a BP_ prefix
+			// (ListView.h: BP_OnItemSelectionChanged) while the designer and the DSL use the
+			// friendly name. The bridge owns this mapping so every entry point - DSL [Binding],
+			// add_widget_binding - resolves the same spelling.
+			MulticastProp = FindFProperty<FMulticastDelegateProperty>(WidgetProperty->PropertyClass,
+				FName(*FString::Printf(TEXT("BP_%s"), *PropertyName)));
+		}
+		if (MulticastProp != nullptr)
+		{
+			// Same construction order as HandleAddBlueprintNode's componentBoundEvent branch
+			// (ForgeMindBridgeClient_BlueprintGraph.cpp:3146-3158). The node's own BndEvt__
+			// function IS the binding and the event-graph start point: the DSL need not declare
+			// a separate [Function] handler. If Function= names an existing function we also
+			// emit a call wired to the event's then (the Q1 form); if it does not, we keep the
+			// bare event node so further nodes can be chained from its then on the step channel.
+			UFunction* Handler = !SourcePath.IsEmpty() && WidgetBP->GeneratedClass != nullptr
+				? WidgetBP->GeneratedClass->FindFunctionByName(FName(*SourcePath)) : nullptr;
+			UEdGraph* Graph = WidgetBP->UbergraphPages.Num() > 0 ? WidgetBP->UbergraphPages[0] : nullptr;
+			if (Graph == nullptr)
+			{
+				OutReason = TEXT("no event graph to host the component-bound event node");
+				return false;
+			}
+			// One widget property accepts ONE handler (FDelegateEditorBinding::operator== compares
+			// ObjectName+PropertyName, WidgetBlueprint.h:155-160). Refuse a second binding on the
+			// same receiver - the DSL's duplicate-receiver error and this step entry share the rule.
+			for (UEdGraphNode* ExistingNode : Graph->Nodes)
+			{
+				if (const UK2Node_ComponentBoundEvent* Existing = Cast<UK2Node_ComponentBoundEvent>(ExistingNode))
+				{
+					if (Existing->ComponentPropertyName == FName(*ObjectName)
+						&& Existing->DelegatePropertyName == FName(*PropertyName))
+					{
+						OutReason = FString::Printf(
+							TEXT("'%s.%s' is already bound; one widget property accepts a single handler"),
+							*ObjectName, *PropertyName);
+						return false;
+					}
+				}
+			}
+			UK2Node_ComponentBoundEvent* BoundNode = NewObject<UK2Node_ComponentBoundEvent>(Graph);
+			BoundNode->CreateNewGuid();
+			BoundNode->PostPlacedNewNode();
+			Graph->Modify();
+			Graph->AddNode(BoundNode, true, true);
+			BoundNode->InitializeComponentBoundEventParams(WidgetProperty, MulticastProp);
+			BoundNode->SetFlags(RF_Transactional);
+			BoundNode->AllocateDefaultPins();
+			if (Handler != nullptr)
+			{
+				UK2Node_CallFunction* CallNode = NewObject<UK2Node_CallFunction>(Graph);
+				CallNode->CreateNewGuid();
+				CallNode->PostPlacedNewNode();
+				CallNode->SetFromFunction(Handler);
+				CallNode->SetFlags(RF_Transactional);
+				CallNode->AllocateDefaultPins();
+				CallNode->NodePosX = BoundNode->NodePosX + 240;
+				CallNode->NodePosY = BoundNode->NodePosY;
+				Graph->AddNode(CallNode);
+				UEdGraphPin* EventThen = BoundNode->FindPin(UEdGraphSchema_K2::PN_Then);
+				UEdGraphPin* CallExec = CallNode->FindPin(UEdGraphSchema_K2::PN_Execute);
+				if (EventThen != nullptr && CallExec != nullptr)
+				{
+					GetDefault<UEdGraphSchema_K2>()->TryCreateConnection(EventThen, CallExec);
+				}
+			}
+			// Same automatic tidy the blueprint and material step commands run after a graph edit:
+			// a freshly added event/call pair has no authored layout, so re-lay the event graph.
+			FForgeMindGraphLayout::ArrangeGraph(Graph);
+			FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(WidgetBP);
+			return true;
+		}
+
+		// The designer's own write path (UMGDetailCustomizations.cpp:282-343) carries a SourcePath
+		// with a UFunction segment, not just a FunctionName. That distinction decides which validation
+		// branch IsBindingValid takes: without SourcePath (WidgetBlueprint.cpp:489-511) the engine
+		// allows only zero-arg handlers ("function must have no parameters"); with SourcePath
+		// (:453-486 -> FEditorPropertyPath::ValidateMember :104-116) it checks full signature
+		// compatibility, which is what single-cast FOnPointerEvent needs (FGeometry, const
+		// FPointerEvent&) -> FEventReply. Fill both from the blueprint's own function so the bridge
+		// produces the same binding the Details panel does.
+		FDelegateEditorBinding EditorBinding;
+		EditorBinding.ObjectName = ObjectName;
+		EditorBinding.PropertyName = FName(*PropertyName);
+		EditorBinding.Kind = EBindingKind::Function;
+		EditorBinding.FunctionName = FName(*SourcePath);
+		EditorBinding.SourceProperty = NAME_None;
+		UFunction* HandlerFn = nullptr;
+		for (UClass* Scope : { WidgetBP->SkeletonGeneratedClass, WidgetBP->GeneratedClass })
+		{
+			if (Scope != nullptr)
+			{
+				HandlerFn = Scope->FindFunctionByName(FName(*SourcePath));
+				if (HandlerFn != nullptr)
+					break;
+			}
+		}
+		if (HandlerFn != nullptr)
+		{
+			TArray<FFieldVariant> Chain;
+			Chain.Add(HandlerFn);
+			EditorBinding.SourcePath = FEditorPropertyPath(Chain);
+			UBlueprint::GetGuidFromClassByFieldName<UFunction>(
+				HandlerFn->GetOwnerClass(), HandlerFn->GetFName(), EditorBinding.MemberGuid);
+		}
+		WidgetBP->Bindings.Remove(EditorBinding);
+		WidgetBP->Bindings.AddUnique(EditorBinding);
+		FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(WidgetBP);
+		return true;
+	}
+
+	/**
+	 * Declare AutoCreateRefTerm for call parameters an asset leaves unwired.
+	 * Two compiler gates reject an unconnected "by ref" input: net registration
+	 * through UEdGraphSchema_K2::IsPinDefaultValid (BadRefDefaultVal) and the
+	 * argument lowering in FKismetCompilerUtilities (PassLiteral_Error, "cannot
+	 * pass a literal to @@"). Both consult the callee's AutoCreateRefTerm
+	 * metadata and pass once the parameter is listed there, which is exactly the
+	 * engine's opt-in for "no wire, emit an empty term" - the fallback the asset
+	 * implies. Only the callee's metadata grows; pin types, graph shape and the
+	 * asset IR are untouched.
+	 */
+	void AllowUnwiredRefParams(UBlueprint* Blueprint)
+	{
+		if (Blueprint == nullptr)
+		{
+			return;
+		}
+		auto RelaxGraph = [](const UEdGraph* Graph)
+		{
+			if (Graph == nullptr)
+			{
+				return;
+			}
+			ForEachNodeInGraph(Graph, [](const UEdGraphNode* Node)
+			{
+				const UK2Node_CallFunction* CallNode = Cast<UK2Node_CallFunction>(Node);
+				if (CallNode == nullptr)
+				{
+					return;
+				}
+				UFunction* Function = CallNode->GetTargetFunction();
+				if (Function == nullptr)
+				{
+					return;
+				}
+				TArray<FString> AutoEmitNames;
+				UEdGraphSchema_K2::GetAutoEmitTermParameters(Function, AutoEmitNames);
+				TArray<FString> Added;
+				for (UEdGraphPin* Pin : CallNode->Pins)
+				{
+					if (Pin == nullptr || Pin->Direction != EGPD_Input
+						|| Pin->LinkedTo.Num() > 0 || Pin->PinType.IsContainer())
+					{
+						continue;
+					}
+					FProperty* Param = Function->FindPropertyByName(Pin->PinName);
+					// Only const reference inputs: a real out parameter (CPF_OutParm
+					// without CPF_ReferenceParm) still needs a writable destination.
+					if (Param == nullptr || !Param->HasAnyPropertyFlags(CPF_ReferenceParm))
+					{
+						continue;
+					}
+					const FString PinName = Pin->PinName.ToString();
+					if (!AutoEmitNames.Contains(PinName))
+					{
+						AutoEmitNames.Add(PinName);
+						Added.Add(PinName);
+					}
+				}
+				if (Added.Num() == 0)
+				{
+					return;
+				}
+				FString Joined;
+				for (const FString& Name : AutoEmitNames)
+				{
+					if (!Joined.IsEmpty())
+					{
+						Joined += TEXT(",");
+					}
+					Joined += Name;
+				}
+				if (UMetaData* PackageMetaData = Function->GetOutermost()->GetMetaData())
+				{
+					PackageMetaData->SetValue(Function, FBlueprintMetadata::MD_AutoCreateRefTerm, *Joined);
+					UE_LOG(LogTemp, Display,
+						TEXT("AllowUnwiredRefParams: %s now auto-creates [%s]"),
+						*Function->GetName(), *Joined);
+				}
+			});
+		};
+		for (UEdGraph* Graph : Blueprint->UbergraphPages) { RelaxGraph(Graph); }
+		for (UEdGraph* Graph : Blueprint->FunctionGraphs) { RelaxGraph(Graph); }
+		for (UEdGraph* Graph : Blueprint->MacroGraphs) { RelaxGraph(Graph); }
+	}
+
 	void CompileAndCollectDiagnostics(UBlueprint* Blueprint, TSharedPtr<FJsonObject>& Result)
 	{
 		FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
@@ -2910,11 +3221,58 @@ return nullptr;
 		// are bound to (same timing rationale as RestoreCreateDelegateNames).
 		AlignCustomEventParamsWithDelegates(Blueprint);
 
+		// An unwired "by ref" input parameter is rejected by both the net
+		// registration and the argument lowering, so declare the engine's
+		// AutoCreateRefTerm opt-in for the ones this asset leaves unwired.
+		AllowUnwiredRefParams(Blueprint);
+
 		// UE 5.0: FKismetEditorUtilities::CompileBlueprint returns void (the bool
 		// return only landed in later versions), so there is no return value to
 		// inspect - error detection relies on Blueprint->Status below.
-		FKismetEditorUtilities::CompileBlueprint(Blueprint);
+		// Pass our own results log instead of letting the compile keep its messages in
+		// a local log: with pResults=nullptr the diagnostics never reached the node
+		// flags or either message-log listing (observed on Umg_List1_A: Status went
+		// Dirty->Error in a full-length compile with zero messages anywhere). The
+		// widget compiler context writes into this same log (ValidateBlueprint included),
+		// so every error the compile produces is readable from ResultsLog.Messages.
+		FCompilerResultsLog ResultsLog;
+		UE_LOG(LogTemp, Display, TEXT("CompileAndCollectDiagnostics: %s pre-compile Status=%d"),
+			*Blueprint->GetPathName(), static_cast<int32>(Blueprint->Status));
+		FKismetEditorUtilities::CompileBlueprint(Blueprint, EBlueprintCompileOptions::None, &ResultsLog);
 		Blueprint->MarkPackageDirty();
+
+		// The structural recompile rebuilds the function signature pins, and the rebuild keeps a text
+		// pin's DefaultTextValue while resetting its DefaultValue - which is the field the Kismet literal
+		// reads and the pin widget displays. Measured on Umg_Gen2_A/B (owner visual 2026-11-22):
+		// SetPinDefault reported success and the pre-compile read-back carried 'Header', yet the compiled
+		// asset showed the result pin empty - the authored return constant had been wiped mid-compile.
+		// Restore the string from the text field the rebuild kept; every later reader (messages,
+		// snapshots, IR) then sees what the author set.
+		for (UEdGraph* FunctionGraph : Blueprint->FunctionGraphs)
+		{
+			if (FunctionGraph == nullptr)
+			{
+				continue;
+			}
+			for (UEdGraphNode* GraphNode : FunctionGraph->Nodes)
+			{
+				if (GraphNode == nullptr || GraphNode->GetClass()->GetName() != TEXT("K2Node_FunctionResult"))
+				{
+					continue;
+				}
+				for (UEdGraphPin* Pin : GraphNode->Pins)
+				{
+					if (Pin != nullptr && Pin->Direction == EGPD_Input
+						&& Pin->PinType.PinCategory == FName(TEXT("text"))
+						&& Pin->DefaultValue.IsEmpty() && !Pin->DefaultTextValue.IsEmpty())
+					{
+						// Regenerate the SERIALIZED form, not the bare source - the string field of a text
+						// pin must parse back to the same FText (EdGraphSchema_K2.cpp:5129-5144).
+						FTextStringHelper::WriteToBuffer(Pin->DefaultValue, Pin->DefaultTextValue);
+					}
+				}
+			}
+		}
 
 		// CompileBlueprint reports nothing itself, so Blueprint->Status
 		// (EBlueprintStatus) is the authoritative check: BS_Error means the
@@ -2931,7 +3289,14 @@ return nullptr;
 				return;
 			}
 			TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
-			Entry->SetNumberField(TEXT("severity"), Node->ErrorType);
+			// Same normalization as the ResultsLog pass below: UEdGraphNode::ErrorType carries the raw
+			// EMessageSeverity (an error is 3, not the legacy 0 HandleCompileBlueprint counts), which made
+			// a real node-flagged compile error - "TextBlock.Text is not blueprint writable",
+			// K2Node_VariableSet.cpp:379 - display as a warning while only the synthetic BS_Error line
+			// carried the failure (Umg_Gen1_A, run 2026-11-22 12:11).
+			const int32 RawErrorType = Node->ErrorType;
+			Entry->SetNumberField(TEXT("severity"),
+				(RawErrorType == (int32)EMessageSeverity::Error || RawErrorType == (int32)EMessageSeverity::CriticalError || RawErrorType == 0) ? 0 : 1);
 			Entry->SetStringField(TEXT("node"), Node->NodeGuid.ToString());
 			Entry->SetStringField(TEXT("message"), Node->ErrorMsg);
 			Messages.Add(MakeShared<FJsonValueObject>(Entry));
@@ -2948,6 +3313,45 @@ return nullptr;
 		{
 			if (Graph != nullptr) { ForEachNodeInGraph(Graph, Collect); }
 		}
+		
+		// Collect the diagnostics the compile wrote into our results log. Without this
+		// pass a failed compile whose errors never landed on a node reported only the
+		// synthetic "Blueprint compile failed (Status=2)" line, hiding the actual reason.
+		TSet<FString> SeenTexts;
+		for (const TSharedPtr<FJsonValue>& Existing : Messages)
+		{
+			SeenTexts.Add(Existing->AsObject()->GetStringField(TEXT("message")));
+		}
+		for (const TSharedRef<FTokenizedMessage>& LogMessage : ResultsLog.Messages)
+		{
+			const EMessageSeverity::Type Severity = LogMessage->GetSeverity();
+			if (Severity != EMessageSeverity::Error && Severity != EMessageSeverity::CriticalError
+				&& Severity != EMessageSeverity::Warning && Severity != EMessageSeverity::PerformanceWarning)
+			{
+				continue;
+			}
+			FString Text = LogMessage->ToText().ToString();
+			if (Text.IsEmpty() || SeenTexts.Contains(Text))
+			{
+				continue;
+			}
+			SeenTexts.Add(Text);
+			TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+			// Normalize into the convention the whole pipeline counts by: 0 = error, 1 = warning
+			// (UEdGraphNode::ErrorType's legacy spelling). EMessageSeverity's raw value for an error is
+			// 3, and HandleCompileBlueprint only counts severity == 0 as an error - forwarding the raw
+			// enum made hard compile errors land in the warning bucket, so a blueprint sitting at
+			// Status=BS_Error with "resultsLog errors=1" still answered compiled=true and the --Test run
+			// PASSed over a broken graph (measured on Umg_Gen1_A/B, run of 2026-11-22 12:02, owner's
+			// compile report of the same day). Map once here; every counter downstream stays correct.
+			const bool bIsErrorSeverity = (Severity == EMessageSeverity::Error || Severity == EMessageSeverity::CriticalError);
+			Entry->SetNumberField(TEXT("severity"), bIsErrorSeverity ? 0 : 1);
+			Entry->SetStringField(TEXT("node"), TEXT(""));
+			Entry->SetStringField(TEXT("message"), Text);
+			Messages.Add(MakeShared<FJsonValueObject>(Entry));
+		}
+		UE_LOG(LogTemp, Display, TEXT("CompileAndCollectDiagnostics: %s post-compile Status=%d, resultsLog errors=%d warnings=%d, collected %d message(s)"),
+			*Blueprint->GetPathName(), static_cast<int32>(Blueprint->Status), ResultsLog.NumErrors, ResultsLog.NumWarnings, Messages.Num());
 
 		// Editor-mode validation pass.
 		//
@@ -3002,18 +3406,34 @@ return nullptr;
 				EditorValidationErrors, *Blueprint->GetPathName());
 		}
 
-		// If CompileBlueprint failed or Blueprint->Status indicates errors
-		// but no node-level messages were collected, add a synthetic error
-		// entry so the caller's ErrorCount > 0 check catches it.
-		if (bHasErrors && Messages.Num() == 0)
+		// If CompileBlueprint failed or Blueprint->Status indicates errors, an error-severity entry
+		// must exist so the caller's ErrorCount > 0 check catches it. The old condition tested for an
+		// entirely empty Messages array, which let the case "status is BS_Error but everything
+		// collected got bucketed as warnings" through with compiled=true; after the severity fix above
+		// that case needs the warning-only variant, so the test is on the severity, not on emptiness.
+		if (bHasErrors)
 		{
-			TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
-			Entry->SetNumberField(TEXT("severity"), 0);
-			Entry->SetStringField(TEXT("node"), TEXT(""));
-			Entry->SetStringField(TEXT("message"),
-				FString::Printf(TEXT("Blueprint compile failed (Status=%d)"),
-					static_cast<int32>(Blueprint->Status)));
-			Messages.Add(MakeShared<FJsonValueObject>(Entry));
+			bool bAnyErrorEntry = false;
+			for (const TSharedPtr<FJsonValue>& Msg : Messages)
+			{
+				const TSharedPtr<FJsonObject>* MsgObj = nullptr;
+				if (Msg.IsValid() && Msg->TryGetObject(MsgObj) && MsgObj->IsValid())
+				{
+					int32 Sev = 1;
+					(*MsgObj)->TryGetNumberField(TEXT("severity"), Sev);
+					if (Sev == 0) { bAnyErrorEntry = true; break; }
+				}
+			}
+			if (!bAnyErrorEntry)
+			{
+				TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+				Entry->SetNumberField(TEXT("severity"), 0);
+				Entry->SetStringField(TEXT("node"), TEXT(""));
+				Entry->SetStringField(TEXT("message"),
+					FString::Printf(TEXT("Blueprint compile failed (Status=%d)"),
+						static_cast<int32>(Blueprint->Status)));
+				Messages.Add(MakeShared<FJsonValueObject>(Entry));
+			}
 		}
 		Result->SetArrayField(TEXT("compileMessages"), Messages);
 		Result->SetBoolField(TEXT("dirty"), Blueprint->GetPackage()->IsDirty());
@@ -3101,5 +3521,178 @@ return nullptr;
 		{
             Warnings.Add(TEXT("Struct may contain unused default members; consider removing them."));
 		}
+	}
+
+	namespace
+	{
+		/**
+		 * Names a save outcome. ESavePackageResult carries no text of its own, so it is mapped here; the
+		 * engine's own sentence (when there is one) is appended after it. Note that "unspecified error"
+		 * here used to be the only thing ever reported, because the caller passed SAVE_NoError and that
+		 * flag is what silences the engine - see SaveLoadedPackage.
+		 */
+		FString DescribeSaveResult(ESavePackageResult Result)
+		{
+			switch (Result)
+			{
+			case ESavePackageResult::Success:                        return TEXT("saved");
+			case ESavePackageResult::Error:                          return TEXT("unspecified error (engine wrote nothing to the save error device; look for a LogSavePackage or LogContentValidation line at this timestamp)");
+			case ESavePackageResult::Canceled:                       return TEXT("canceled by a pre-save delegate");
+			case ESavePackageResult::ContainsEditorOnlyData:         return TEXT("contains editor-only data");
+			case ESavePackageResult::ReferencedOnlyByEditorOnlyData: return TEXT("referenced only by editor-only properties");
+			case ESavePackageResult::ReplaceCompletely:              return TEXT("replaced by native code");
+			case ESavePackageResult::GenerateStub:                   return TEXT("stub generated");
+			case ESavePackageResult::MissingFile:                    return TEXT("target file missing");
+			case ESavePackageResult::ValidatorError:                 return TEXT("rejected by a save validator (content validation)");
+			case ESavePackageResult::ValidatorSuppress:              return TEXT("suppressed by a save validator (content validation)");
+			case ESavePackageResult::EmptyRealm:                     return TEXT("empty internal save realm");
+			default:                                                return FString::Printf(TEXT("result code %d"), static_cast<int32>(Result));
+			}
+		}
+
+		/**
+		 * Reads back what the engine refused to say.
+		 *
+		 * UPackage::Save answers ESavePackageResult::Error for this asset without writing a word - not to
+		 * the error device (verified with SAVE_NoError cleared, so nothing suppresses it) and not to the log
+		 * either. So ask the engine the questions it asks itself, read-only, and only after a failure.
+		 *
+		 * What matters here is the object the save treats as the package's asset: FSaveContext resolves it
+		 * with UPackage::FindAssetInPackage() (SaveContext.h:395), which selects on UObject::IsAsset() - and
+		 * the editor's IsAsset requires RF_Public AND RF_Standalone together. An asset carrying only one of
+		 * them resolves to nothing, and the paths that follow a package with no resolvable asset return
+		 * Error quietly. Hence: report the engine's own answer, plus every top-level object with its flags.
+		 */
+		FString DescribePackageState(UPackage* Package)
+		{
+			int32 TopLevelCount = 0;
+			TArray<FString> OuterOutside;
+			TArray<FString> TopLevel;
+
+			for (TObjectIterator<UObject> It; It; ++It)
+			{
+				UObject* Object = *It;
+				if (Object == nullptr || Object->GetPackage() != Package)
+				{
+					continue;
+				}
+
+				const UObject* Outer = Object->GetOuter();
+				if (Outer == Package)
+				{
+					++TopLevelCount;
+					if (TopLevel.Num() < 24)
+					{
+						// 5.0.3 asserts EObjectFlags fits a uint32 (SavePackage2.cpp:148); RF_Public=0x1 and
+						// RF_Standalone=0x2, so a real asset reads 0x...3 here.
+						TopLevel.Add(FString::Printf(TEXT("%s:%s=0x%x%s"),
+							*Object->GetClass()->GetName(), *Object->GetName(),
+							(uint32)Object->GetFlags(),
+							Object->IsAsset() ? TEXT("") : TEXT("!not-asset")));
+					}
+				}
+				else if (Outer != nullptr && Outer->GetPackage() != Package && OuterOutside.Num() < 8)
+				{
+					// Only a genuinely foreign outer belongs here. Objects nested under the blueprint or
+					// under its generated class (WidgetTree, EventGraph nodes, SKEL functions) still live in
+					// this package - an earlier version of this line dropped the package comparison and
+					// reported every nested object as a violation, which pointed the investigation at a
+					// condition that was never the problem.
+					OuterOutside.Add(FString::Printf(TEXT("%s:%s outer=%s"),
+						*Object->GetClass()->GetName(), *Object->GetName(), *Outer->GetPathName()));
+				}
+			}
+
+			// The engine's own resolution, not a guess at it.
+			UObject* ResolvedAsset = Package->FindAssetInPackage();
+			const FString ResolvedText = ResolvedAsset
+				? FString::Printf(TEXT("%s:%s flags=0x%x"),
+					*ResolvedAsset->GetClass()->GetName(), *ResolvedAsset->GetName(),
+					(uint32)ResolvedAsset->GetFlags())
+				: FString(TEXT("NONE"));
+
+			FString OuterText;
+			if (OuterOutside.Num() > 0)
+			{
+				OuterText = FString::Printf(TEXT(", outer-outside-package=[%s]"),
+					*FString::Join(OuterOutside, TEXT(", ")));
+			}
+
+			FString TopLevelText = FString::Printf(TEXT(", top-level=[%s]"),
+				*FString::Join(TopLevel, TEXT(", ")));
+
+			// UObject::IsAsset (Obj.cpp:2093) rejects an object when its outer package carries
+			// RF_Transient, so the package's own object flags decide the question that the contents cannot:
+			// are the objects transient themselves, or is the package they sit in transient (and therefore
+			// everything inside it "not an asset")? Also name the package's actual outermost object, since a
+			// recycled transient package would show up here.
+			const bool bIsTransientPackage = (Package == GetTransientPackage());
+
+			return FString::Printf(TEXT("state: pkgFlags=0x%x, pkgObjectFlags=0x%x, isTransientPackage=%s, fullyLoaded=%s, topLevelObjects=%d, engineAsset=%s%s%s"),
+				Package->GetPackageFlags(),
+				(uint32)Package->GetFlags(),
+				bIsTransientPackage ? TEXT("YES") : TEXT("no"),
+				Package->IsFullyLoaded() ? TEXT("yes") : TEXT("NO"),
+				TopLevelCount, *ResolvedText, *TopLevelText, *OuterText);
+		}
+	}
+
+	bool SaveLoadedPackage(UPackage* Package, FString& OutError)
+	{
+		const FString PackageName = Package->GetName();
+		// A package containing a UWorld lands on .umap, every other asset on .uasset; guessing the
+		// extension from the asset type is how a level save would silently write a .uasset.
+		const FString Extension = Package->ContainsMap()
+			? FPackageName::GetMapPackageExtension()
+			: FPackageName::GetAssetPackageExtension();
+
+		FString Filename;
+		if (!FPackageName::TryConvertLongPackageNameToFilename(PackageName, Filename, Extension) || Filename.IsEmpty())
+		{
+			// A freshly CreatePackage'd asset has no disk footprint to convert yet.
+			const FString RelativePath = PackageName.RightChop(FString(TEXT("/Game")).Len());
+			Filename = FPaths::ProjectContentDir() / (RelativePath + Extension);
+		}
+
+		FStringOutputDevice ErrorDevice;
+		FSavePackageArgs SaveArgs;
+		SaveArgs.TopLevelFlags = EObjectFlags::RF_Public | EObjectFlags::RF_Standalone;
+		SaveArgs.bSlowTask = false;
+		// SAVE_None, not SAVE_NoError. Both save paths gate every word of their explanation on that flag:
+		// the new one through FSavePackageContext::IsGenerateSaveError() (SaveContext.h:543 returns
+		// !(SaveArgs.SaveFlags & SAVE_NoError)) and the old one through `if (!(SaveFlags & SAVE_NoError))`
+		// around each Error->Logf. Setting it made the bridge's own failure text read "unspecified error
+		// (engine wrote nothing to the save error device)" - which is what the device contained, because
+		// the flag is what told the engine not to put anything there.
+		//
+		// Clearing it is safe here and was checked rather than assumed: every site the flag guards writes
+		// only through FSavePackageArgs::Error, and this function passes its own FStringOutputDevice - not
+		// GError - so no error dialog or abort is reachable. Neither SavePackage.cpp nor SavePackage2.cpp
+		// contains a FMessageDialog / appError / RequestExit call (grepped), so the reason arrives as text
+		// in OutError instead of as a prompt in an unattended editor.
+		SaveArgs.SaveFlags = SAVE_None;
+		SaveArgs.Error = &ErrorDevice;
+
+		const FSavePackageResultStruct Result = UPackage::Save(Package, nullptr, *Filename, SaveArgs);
+		if (Result.IsSuccessful())
+		{
+			return true;
+		}
+
+		OutError = FString::Printf(TEXT("SavePackage failed: %s (package %s, file %s, still dirty: %s"),
+			*DescribeSaveResult(Result.Result), *PackageName, *Filename,
+			Package->IsDirty() ? TEXT("yes") : TEXT("no"));
+
+		FString DeviceText = ErrorDevice;
+		if (!DeviceText.IsEmpty())
+		{
+			// Appended rather than passed as an argument: FString::Printf is type-checked in 5.0
+			// (UnrealString.h static_assert "Invalid argument(s) passed to FString::Printf") and refuses a
+			// conditional whose branches are FString objects in a vararg slot.
+			OutError += FString::Printf(TEXT("; engine said: %s"), *DeviceText);
+		}
+		OutError += FString::Printf(TEXT("; %s"), *DescribePackageState(Package));
+		OutError += TEXT(")");
+		return false;
 	}
 }

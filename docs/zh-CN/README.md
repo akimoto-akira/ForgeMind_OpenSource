@@ -27,6 +27,8 @@ OpenSource\
   ForgeMind.OfflineEngineKit    引擎/工程/启动/构建/编辑器工具（插件）
   ForgeMind.Assets              .uasset 离线读取（插件）
   ForgeMind.Knowledge           知识检索（插件）
+  ForgeMind.Candela             Candela 本地翻译模型入口（插件，仅 CPU）
+  ForgeMind.Candela.Core        Candela 共享核心（BPE 分词器、语料存储、模型包格式、CPU 特性探测）
   ForgeMind.Scan.Abstractions   扫描数据与 Provider 抽象
   ForgeMind.Scan               SPK 读取与打包
   ForgeMind.Scan.Unreal        Unreal Engine 扫描实现

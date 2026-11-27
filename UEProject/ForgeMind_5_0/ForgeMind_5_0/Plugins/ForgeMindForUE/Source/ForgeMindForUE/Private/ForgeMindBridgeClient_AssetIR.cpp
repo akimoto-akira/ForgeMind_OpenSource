@@ -601,15 +601,12 @@ if (AssetType == TEXT("blueprint") || AssetType == TEXT("widgetBlueprint")
 		{
 			PackagePath = PackagePath.Left(DotIdx);
 		}
-		// Use AssetRegistry as the sole authority. Disk-resident orphan
-		// .uasset files (from crashed sessions, etc.) are invisible to
-		// AssetRegistry after a scan and should not block recreation —
-		// the asset creation flow will overwrite them.
-		FAssetRegistryModule& AssetRegModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
-		IAssetRegistry& AssetRegistry = AssetRegModule.Get();
-		TArray<FAssetData> AssetDataList;
-		AssetRegistry.GetAssetsByPackageName(FName(*PackagePath), AssetDataList, /*bIncludeOnlyOnDiskAssets=*/true);
-		return AssetDataList.Num() > 0;
+		// Delegated to the one authority (see ForgeMindBlueprintUtils::AssetAlreadyExists): disk
+		// residents plus an asset this session created and has not saved yet. The registry-only query
+		// this replaces kept a live unsaved asset invisible, so a second create was routed here as
+		// "nothing there" and went on to overwrite it; disk orphans left by a crashed session are still
+		// invisible to the registry half of the check, which is what that recreation case relies on.
+		return ForgeMindBlueprintUtils::AssetAlreadyExists(PackagePath);
 	}
 
 	/** Loads an existing asset or returns nullptr. */

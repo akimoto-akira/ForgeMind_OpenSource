@@ -102,9 +102,24 @@ namespace
 			Spec.Name = SpecFName;
 			Spec.Type = SpecPinType;
 			OutSpecs.Add(Spec);
-		}
-		return true;
-	}
+			}
+			return true;
+			}
+
+			/**
+			* A same-named function that overrides a parent BlueprintImplementableEvent must use the parent's
+			* EXACT signature - by-value vs const-ref, parameter names, and the FEventReply return all have to
+			* match or the compiler rejects it ("cannot be overridden ... different signature"). The DSL cannot
+			* express const-ref/UPARAM(ref) today, so when the parent declares this function we copy its reflected
+			* pin types straight into the function shell. This is the bridge half of UMG/blueprint isomorphism:
+			* both domains create override functions through this one entry and get the real parent signature.
+			*/
+			static bool ParentDeclaresSignature(UBlueprint* Blueprint, const FString& GraphName)
+			{
+				UClass* Parent = Blueprint != nullptr ? Blueprint->ParentClass : nullptr;
+				return Parent != nullptr && Parent->FindFunctionByName(FName(*GraphName)) != nullptr;
+			}
+
 }
 
 TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleCreateFunctionGraph(const TSharedPtr<FJsonObject>& Payload)
@@ -162,6 +177,19 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleCreateFunctionGraph(const 
 		|| !ParseSignatureSpecs(Payload, TEXT("outputs"), TEXT("Output"), UsedNames, OutputSpecs, Result))
 	{
 		return Result;
+	}
+
+	// A function graph named after a parent UFunction is an override. EntryNode above was created
+	// with FunctionReference = parent's member and bIsEditable = true, so AllocateDefaultPins()
+	// already copied the EXACT parent signature (const-ref params, return type). Adding our own
+	// user-defined pins on top duplicates every parameter ("IsDesignTime:bool" twice) and makes
+	// the compiler reject the override as signature-mismatched (Q2/Q3, 2026-11-23). Keep the
+	// parent-generated pins and skip all DSL-declared specs for these functions.
+	const bool bParentSignature = ParentDeclaresSignature(Blueprint, GraphName);
+	if (bParentSignature)
+	{
+		ParamSpecs.Reset();
+		OutputSpecs.Reset();
 	}
 
 	UEdGraph* Graph = NewObject<UEdGraph>(Blueprint, *GraphName);
@@ -327,8 +355,13 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleCreateFunctionGraph(const 
 	// pins silently fall back to defaults, and the compiler only emits a
 	// non-blocking Warning ("ReturnNode Exec pin has no connections").
 	// Connect only when BOTH exec pins are unwired so user logic is preserved.
-	// Pure functions have no exec path at all, so nothing is wired for them.
-	if (!OutputSpecs.IsEmpty() && !bPure)
+	// bPure does not apply here: FUNC_BlueprintPure removes exec pins on the CALL node
+	// (K2Node_CallFunction.cpp:747-757), never on the definition graph's Entry/Result.
+	// K2Node_FunctionEntry.cpp:369 and K2Node_FunctionResult.cpp:167 create those pins
+	// unconditionally, and BlueprintEditorUtils.cpp:9967-9973 wires them together with no
+	// pure check. Skipping it for pure functions left the designer showing a disconnected
+	// function header and return node (owner visual 2026-11-22, Q3 GetHeaderText).
+	if (!OutputSpecs.IsEmpty())
 	{
 		UEdGraphPin* EntryThen = EntryNode->FindPin(UEdGraphSchema_K2::PN_Then);
 		UEdGraphPin* ResultExec = ReturnNode->FindPin(UEdGraphSchema_K2::PN_Execute);
@@ -667,5 +700,26 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleCompileBlueprint(const TSh
 	Result->SetStringField(TEXT("path"), Blueprint->GetPathName());
 	Result->SetNumberField(TEXT("errors"), ErrorCount);
 	Result->SetNumberField(TEXT("warnings"), WarningCount);
+	// Carriers that only read reason (CompileAndSave's front message) must still see why a compile
+	// failed - without this the failure surface is an empty string and the count alone.
+	if (ErrorCount > 0 && Messages != nullptr)
+	{
+		for (const TSharedPtr<FJsonValue>& MsgValue : *Messages)
+		{
+			const TSharedPtr<FJsonObject>* MsgObjPtr = nullptr;
+			if (MsgValue.IsValid() && MsgValue->TryGetObject(MsgObjPtr) && MsgObjPtr->IsValid())
+			{
+				int32 Severity = 0;
+				(*MsgObjPtr)->TryGetNumberField(TEXT("severity"), Severity);
+				if (Severity == 0)
+				{
+					FString MsgText;
+					(*MsgObjPtr)->TryGetStringField(TEXT("message"), MsgText);
+					Result->SetStringField(TEXT("reason"), MsgText.IsEmpty() ? TEXT("compile produced an error without a message") : MsgText);
+					break;
+				}
+			}
+		}
+	}
 	return Result;
 }

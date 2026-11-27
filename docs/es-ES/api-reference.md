@@ -1,66 +1,78 @@
 ﻿# Referencia de API de ForgeMind
 
-Este documento describe la parte pública de las interfaces externas de ForgeMind: conexión de protocolo MCP, protocolo de puente, contratos de herramientas y mecanismo de tareas de larga duración. Las funciones comerciales (DSL) se describen solo a nivel general en §6.
+Este documento describe la parte pública de las interfaces externas de ForgeMind: acceso mediante protocolo MCP, protocolo de puente, contratos de herramientas y el mecanismo de tareas largas. Las capacidades comerciales (DSL) solo se resumen en §6.
 
-## 1. Conexión MCP
+## 1. Acceso MCP
 
-- **Modo HTTP** (por defecto): `http://127.0.0.1:8765/mcp`, Streamable HTTP (compatible con SSE anterior). El proceso del host es residente y se puede usar para múltiples sesiones de clientes con una sola conexión.
-- **Modo stdio**: `ForgeMindServer.exe --stdio`, ejecuta un proceso por cliente.
-- Puerto: `--port N` > variable de entorno `FORGEMIND_PORT` > valor predeterminado 8765.
+- **Modo HTTP** (por defecto): `http://127.0.0.1:8765/mcp`, Streamable HTTP (`POST /mcp` para peticiones, `DELETE /mcp` para cerrar la sesión), conservando además la ruta compatible con el antiguo HTTP+SSE (`GET /sse`, `GET /mcp` como retroceso SSE). El proceso del host es residente y una conexión puede abarcar varias sesiones de cliente.
+- **Modo stdio**: `ForgeMindServer.exe --stdio`, JSON-RPC 2.0 delimitado por saltos de línea, spawn-per-client (`Mcp\McpStdioServer.cs`).
+- Prioridad de puerto: `--port N` > variable de entorno `FORGEMIND_PORT` > valor por defecto `8765` (`Program.cs`). La dirección de escucha es fija, `127.0.0.1`.
+- Versión del protocolo: `2025-06-18` (si el cliente envía `protocolVersion`, se devuelve su valor; en caso contrario se usa esta constante).
 
-Métodos MCP estándar admitidos: `initialize`, `tools/list`, `tools/call`, `notifications/cancelled`, etc. El esquema de las herramientas lo proporciona `ITool.GetParameterSchema()`.
+Métodos JSON-RPC implementados (`Mcp\McpRequestHandler.cs`):
 
-## 2. Contrato de herramientas
+| Método | Comportamiento |
+|---|---|
+| `initialize` | Devuelve `protocolVersion`, `capabilities.tools.listChanged=false` y `serverInfo` (nombre `ForgeMindServer`, versión tomada de la versión del ensamblado) |
+| `ping` | Devuelve un resultado vacío |
+| `tools/list` | Devuelve por herramienta `name` / `description` / `inputSchema`; `inputSchema` proviene de `ITool.GetParameterSchema()` |
+| `tools/call` | Localiza la herramienta por `params.name` y la ejecuta |
 
-Las herramientas del servidor implementan una interfaz unificada (`OpenSource\ForgeMindServer\Compat\ITool.cs`):
+- Las **notificaciones (notification)** sin `id` solo se ejecutan y no devuelven resultado; los métodos desconocidos con `id` devuelven `-32601 Method not found`; una excepción durante la ejecución de la herramienta devuelve `-32603 Internal error`.
 
-- `Name` / `DisplayName`: identificador y nombre para mostrar de la herramienta;
-- `Description`: texto de descripción para el cliente de IA;
-- `GetParameterSchema()`: declaración de parámetros (estilo JSON Schema);
-- `Execute(Guid callerId, Dictionary<string, object> parameters)`: devuelve `ToolResult` (resultado de éxito o mensaje de error) tras la ejecución.
+## 2. Contratos de herramientas
 
-Flujo de llamada: cliente `tools/call` → el host identifica `ITool` → validación de parámetros → `Execute` → devolución de resultados. Las herramientas que requieren funciones del motor emiten comandos internamente a través del puente TCP.
+Las herramientas del servidor implementan una interfaz común (`OpenSource\ForgeMindServer\Compat\ITool.cs`):
+
+- `Name`: nombre único de la herramienta (se usa como nombre de función en las peticiones de la IA);
+- `Description`: texto descriptivo destinado a los clientes de IA;
+- `GetDisplayName()`: devuelve el nombre visible localizado según el idioma;
+- `GetParameterSchema()`: declaración de parámetros como `Dictionary<string, object>`; el nivel superior debe ser `"type": "object"`;
+- `Execute(Guid callerId, Dictionary<string, object> parameters)`: ejecuta de forma síncrona y devuelve `ToolResult` (resultado correcto o mensaje de error, véase `Compat\ToolResult.cs`).
+
+Flujo de invocación: cliente `tools/call` → el host localiza el `ITool` → validación de parámetros → `Execute` → devolución del resultado. El host no convierte `tools/call` en asíncrono, sino que eleva las llamadas lentas a tarea larga según un umbral de tiempo de espera (véase §4). Las herramientas que requieren capacidades del lado del motor envían comandos internamente a través del puente TCP.
 
 ## 3. Protocolo de puente (host ↔ adaptador de motor)
 
-- Transporte: TCP local. Formato de trama = prefijo de longitud de 4 bytes + sobre JSON (`BridgeMessage`, ver `Bridge\BridgeMessage.cs` / `FrameCodec.cs`).
-- Descubrimiento y autenticación: el adaptador lee `%USERPROFILE%\.forgemind\bridge.json` (incluye host, puerto y credenciales), completa la conexión → protocolo de enlace → bucle de mensajes.
-- Semántica de comandos: la solicitud incluye nombre de comando y parámetros. El servidor enruta el comando a la implementación del adaptador; la respuesta incluye código de estado, mensaje y datos. Los comandos del lado del motor se ejecutan en el hilo principal del motor (hilo de juego de UE).
-- Ciclo de vida: el host comienza a escuchar el puente al iniciarse. El adaptador se reconecta con retroceso exponencial al desconectarse.
+- Transporte: TCP local (escucha en `127.0.0.1`, puerto asignado dinámicamente por el sistema); formato de trama = prefijo de longitud de 4 bytes + sobre JSON (`BridgeMessage`, véase `Bridge\BridgeMessage.cs` / `FrameCodec.cs`).
+- Descubrimiento y autenticación: el host escribe `port` / `token` / `reserve1` / `reserve2` / `reserve3` (clave AES) / `pid` / `hostVersion` en `%USERPROFILE%\.forgemind\bridge.json`; el plugin acompañante del lado del motor (`UEProject\ForgeMind_5_0\...\Plugins\ForgeMindForUE`, `ForgeMindBridgeClient.cpp`) lee ese archivo y se conecta → handshake → bucle de mensajes. Al detener el servicio se elimina dicho archivo de descubrimiento.
+- Semántica de comandos: las peticiones contienen el nombre del comando y sus parámetros; el servidor enruta por comando a la implementación del adaptador; las respuestas contienen código de estado, mensaje y datos. Los comandos del lado del motor se ejecutan en el hilo principal del motor (en UE, el hilo de juego).
+- Ciclo de vida: el host escucha en el puente desde su arranque; tras una desconexión, el plugin acompañante se reconecta con retroceso exponencial (desde 1 s, duplicando, máximo 60 s); las sesiones se asocian a rutas de proyecto (`GetSessionByProject`), de modo que el proceso del editor puede localizarse por proyecto.
 
-## 4. Mecanismo de tareas de larga duración
+## 4. Mecanismo de tareas largas
 
-- Las tareas de larga duración (`launch`, `build`, etc.) se ejecutan de forma asíncrona y no bloquean la llamada de herramientas.
+- Las llamadas síncronas esperan el resultado dentro de `CommandTimeoutMs` del `McpSettingsManager` (30000 ms por defecto; la aplicación masiva de DSL usa un umbral mayor); **al agotarse el tiempo, la llamada se eleva automáticamente a tarea larga**: se devuelve de inmediato un `taskId` a la IA y el host sigue esperando en segundo plano y registra el estado del resultado.
 - Herramientas integradas relacionadas:
-  - `get_task_result`: consulta el resultado de la tarea;
-  - `list_executing_tasks`: lista las tareas en curso;
-  - `cleanup_tasks`: limpia los registros de tareas.
-- `LongTaskManager` interno gestiona el ciclo de vida de las tareas (`LongTaskManager.cs` / `LongTaskTools.cs`).
+  - `get_task_result`: consulta el resultado de una tarea por `taskId`;
+  - `list_executing_tasks`: enumera las tareas en curso;
+  - `cleanup_tasks`: limpia los registros de tareas ya finalizadas.
+- El registro de tareas largas lo gestiona el `LongTaskManager` (`LongTaskManager.cs` / `LongTaskTools.cs`), que incluye límite de concurrencia, asociación de la PID del motor por proyecto y marcado de fallos.
+- La IA solo pasa la ruta del proyecto, nunca la PID; el host consulta la PID del editor a través de la sesión del puente.
 
-## 5. Herramientas integradas (incluidas en el host, sin complementos)
+## 5. Herramientas integradas (propias del host, sin plugin)
 
 | Herramienta | Descripción |
 |---|---|
-| `settings` | Lectura/escritura de configuración del servidor (`McpSettingsManager`, persistencia inmediata) |
-| `get_task_result` | Consulta de resultados de tareas de larga duración |
-| `list_executing_tasks` | Consulta de tareas en curso |
-| `cleanup_tasks` | Limpieza de registros de tareas |
+| `settings` | Lee y escribe la configuración del servidor (`McpSettingsManager`; los cambios se persisten de inmediato) |
+| `get_task_result` | Consulta el resultado de una tarea larga |
+| `list_executing_tasks` | Muestra las tareas en curso |
+| `cleanup_tasks` | Limpia los registros de tareas |
 
-Para la lista completa de herramientas inyectadas por complementos, consulte `tools-reference.md`.
+La lista completa de herramientas inyectadas por plugins está en `tools-reference.md`.
 
-## 6. Funciones comerciales (DSL, visión general)
+## 6. Capacidades comerciales (DSL, resumen)
 
-- OpenSource proporciona **contratos de extensión de DSL** (interfaces y registros de `ParserFactory` / `ITranslator` / `TranslatorRegistry` / `IIrConverter` / `IrConverterRegistry` / `DiagnosticReporter` en `ForgeMindServer\DSL\` están disponibles públicamente). La implementación específica de la sintaxis DSL, Parser, Translator, reglas IR y lógica de generación de activos pertenece a Commercial y no está en OpenSource.
-- Las herramientas DSL las inyecta el complemento comercial. Los nombres y API específicos siguen la documentación de la versión comercial. La lista de herramientas OpenSource no incluye herramientas DSL.
+- OpenSource proporciona los **contratos base de extensión DSL** (`ParserFactory` / `ITranslator` / `TranslatorRegistry` / `IIrConverter` / `IrConverterRegistry` / `DiagnosticReporter` y otras abstracciones que siguen siendo de uso público); la implementación concreta de la sintaxis DSL, el Parser, el Translator, las reglas IR y la lógica de generación de assets pertenecen a Commercial y no se publican con OpenSource.
+- Las herramientas DSL las inyecta un plugin comercial; los nombres concretos y las API se rigen por la documentación de la versión comercial. La lista de herramientas de OpenSource no incluye herramientas DSL.
 
-| Función | Atribución |
+| Capacidad | Pertenencia |
 |---|---|
-| Interfaz de extensión DSL | OpenSource ✅ |
+| Interfaces de extensión DSL | OpenSource ✅ |
 | Parser DSL | Commercial 🔒 |
 | Translator DSL | Commercial 🔒 |
 | Reglas IR | Commercial 🔒 |
-| Lógica de generación de activos | Commercial 🔒 |
+| Lógica de generación de assets | Commercial 🔒 |
 
 ## 7. Notas de compatibilidad
 
-- El formato de trama del protocolo de puente y el esquema de herramientas siguen este documento. Los cambios destructivos publicarán un aviso de migración con anticipación.
+- El formato de trama del protocolo de puente y los esquemas de las herramientas se rigen por este documento; ante cambios incompatibles se publicará primero una guía de migración.

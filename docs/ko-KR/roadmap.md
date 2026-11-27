@@ -1,15 +1,15 @@
 # ForgeMind 개발 로드맵
 
-이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-11-16 실행).
+이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-11-23 실행).
 
 ## 개요
 
 | 상태 | 개수 |
 | --- | ---: |
 | 완료 | 127 |
-| 개발 중 | 2 |
+| 개발 중 | 12 |
 | 계획 중 | 56 |
-| 합계 | 185 |
+| 합계 | 195 |
 
 ## 분야별
 
@@ -20,7 +20,7 @@
 | UMG | 0 | 0 | 19 |
 | 캐릭터 모델링 | 0 | 0 | 19 |
 | 하드 서피스 모델링 | 0 | 0 | 18 |
-| 인프라 | 0 | 1 | 0 |
+| 인프라 | 0 | 11 | 0 |
 
 ## 블루프린트
 
@@ -236,8 +236,18 @@
 
 ## 인프라
 
-### 개발 중 (1)
+### 개발 중 (11)
 
 - 엔진 기초 Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > 이 로드맵은 프로젝트 표시 이름만 나열하며, 구체적인 진행 데이터는 최신 소재 수집 스냅샷을 따릅니다.

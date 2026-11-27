@@ -16,6 +16,7 @@ class UClass;
 class UEnum;
 class FJsonObject;
 class UUserDefinedStruct;
+class UWidgetBlueprint;
 class UDataTable;
 class UPackage;
 class UScriptStruct;
@@ -307,6 +308,15 @@ namespace ForgeMindBlueprintUtils
 	 */
 	void CompileAndCollectDiagnostics(UBlueprint* Blueprint, TSharedPtr<FJsonObject>& Result);
 
+	/**
+	 * The single write path for a Widget Blueprint function binding. Accepts the UMG IR shape
+	 * {propertyName: "Widget.Property", sourcePath: "FunctionName", bindingType: "Function"} and
+	 * writes the FDelegateEditorBinding the UMG compiler turns into a runtime binding. Both the IR
+	 * handler and the step command call this so the two channels cannot drift.
+	 */
+	bool ApplyWidgetFunctionBinding(UWidgetBlueprint* WidgetBP, const TSharedPtr<FJsonObject>& Binding,
+		FString& OutReason);
+
 	/** Scoped guard that marks a blueprint structurally modified and leaves it dirty. */
 	void MarkBlueprintModified(UBlueprint* Blueprint);
 
@@ -393,4 +403,40 @@ namespace ForgeMindBlueprintUtils
 	 * invents keys the write refuses is what breaks a read-modify-write round trip.
 	 */
 	TSharedPtr<FJsonObject> SlotPropertiesToJson(const UPanelSlot* Slot);
+
+	/**
+	 * Write one loaded package to disk: .umap when it holds a UWorld, .uasset otherwise, falling back
+	 * to mapping /Game onto the project's Content directory for a package with no disk footprint yet.
+	 *
+	 * This existed twice - once in front of the IR apply path, once in front of save_asset - and the two
+	 * had drifted: only the IR copy reported why a save failed, so a save_asset failure answered with the
+	 * bare words "SavePackage failed" while the engine had written nothing to say why. That cost two
+	 * runs of guessing on Umg_SubRef_A, where the same failure reproduced with no new information.
+	 * One entry point now, and its failure text carries the named result, the target file and the
+	 * package's dirty state.
+	 *
+	 * Returns true on success; on failure OutError holds the reason.
+	 */
+	bool SaveLoadedPackage(UPackage* Package, FString& OutError);
+
+	/**
+	 * True when an asset occupies this package path - resident on disk, or live in memory because this
+	 * session created it and has not saved it yet. Every create path asks this one function whether it
+	 * would duplicate something.
+	 *
+	 * The memory half is not decoration. Three separate create paths previously consulted only the asset
+	 * registry with bIncludeOnlyOnDiskAssets=true, so an asset made moments earlier in the same session
+	 * looked free; create_blueprint then took its stale-package cleanup, destroyed and rebuilt that live
+	 * asset, and the rebuilt package came out with every object carrying RF_Transient. UObject::IsAsset
+	 * (Obj.cpp:2093) rejects RF_Transient, so UPackage::FindAssetInPackage resolves to nothing and
+	 * UPackage::Save returns ESavePackageResult::Error without writing a word to the error device or the
+	 * log - measured on Umg_SubRef_A (TestRuns/20261121_2203): engineAsset=NONE, every top-level object
+	 * !not-asset, save failed in 0.000s. Refusing the duplicate create is what keeps that path unreachable.
+	 *
+	 * Objects awaiting collection (deleted this session but not yet garbage-collected) are deliberately
+	 * not counted, which is what the registry-only check was originally protecting against.
+	 *
+	 * When OutReason is supplied it receives the refusal text naming the occupant.
+	 */
+	bool AssetAlreadyExists(const FString& PackagePath, FString* OutReason = nullptr);
 }

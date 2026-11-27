@@ -1,104 +1,103 @@
-# ForgeMind DSL (Domain-Specific Language)
+﻿# ForgeMind DSL(도메인 특정 언어)
 
-> 이 문서는 ForgeMind DSL이 무엇인지, 어떻게 작동하는지, 그리고 전체 시스템에서의 역할에 대해 설명합니다. ForgeMind DSL을 이해하거나 사용하려는 개발자를 대상으로 합니다.
+> 본 문서는 ForgeMind DSL이 무엇이고 어떻게 동작하며 전체 시스템에서 어떤 역할을 하는지 설명합니다. ForgeMind DSL을 이해하거나 사용하려는 개발자를 대상으로 합니다.
 
 ---
 
-## 1. DSL이란
+## 1. DSL이란 무엇인가
 
-**DSL(Domain-Specific Language)**은 ForgeMind에서 AI가 게임 엔진 에셋을 일괄 생성/수정하기 위한 **선언형 코드 채널**입니다.
+**DSL(Domain-Specific Language, 도메인 특정 언어)** 은 ForgeMind에서 AI가 게임 엔진 에셋을 일괄 생성/수정하는 **선언적 코드 채널**입니다.
 
-AI가 C#과 유사한 구문 스타일로 작성 가능한 텍스트를 사용하여 생성 또는 수정할 엔진 에셋(블루프린트, 머티리얼, 비헤이비어 트리 등)을 설명한 다음, 트랜슬레이터를 통해 구조화된 IR(Intermediate Representation)로 변환하여 엔진 편집기로 전송하여 적용합니다.
+AI가 C# 문법 스타일과 유사한 읽기 쉬운 텍스트로 생성하거나 수정할 엔진 에셋(블루프린트, 머티리얼, 비헤이비어 트리 등)을 기술하면, 번역기가 이를 구조화된 중간 표현(IR, Intermediate Representation)으로 변환한 뒤 엔진 에디터로 전송해 적용합니다.
 
 ### 1.1 핵심 모델
 
-ForgeMind DSL을 이해하는 핵심은 다음 파이프라인입니다:
+ForgeMind DSL의 핵심은 다음 파이프라인을 이해하는 것입니다.
 
 ```
 AI
   ↓  DSL 문자열 출력
 DSL
-  ↓  트랜슬레이터 번역
-IR (중간 표현)
+  ↓  번역기 번역
+IR(중간 표현)
   ↓  Bridge 전송
-Companion (엔진 어댑터)
+Companion(엔진 어댑터)
   ↓  적용
-엔진 에셋
+Engine Asset(엔진 에셋)
 ```
 
-이 파이프라인은 두 단계로 나뉩니다:
+이 파이프라인은 두 단계로 나뉩니다.
 
-- **번역 단계**(MCP 서버 측): DSL 텍스트가 파서에 의해 IR JSON으로 번역됩니다. 트랜슬레이터는 구문 분석만 수행하며, 컴파일, 외부 참조 해결, 디스크 액세스를 수행하지 않습니다. 번역 오류가 발생하면 전체 배치가 종료되며 IR은 엔진으로 전송되지 않습니다.
-- **적용 단계**(엔진 측): Companion이 IR JSON을 수신하고 에셋별로 생성/업데이트/삭제 작업을 적용합니다. 하나의 에셋 실패가 같은 배치의 다른 에셋에 영향을 미치지 않습니다.
+- **번역기**(MCP 서버 측): DSL 텍스트가 파서에 의해 IR JSON으로 번역됩니다. 번역기는 문법 분석만 수행하며, 컴파일하지 않고, 외부 참조를 해석하지 않으며, 디스크에 접근하지 않습니다. 번역 오류가 하나라도 있으면 전체 배치가 중단되고 IR은 엔진으로 전송되지 않습니다.
+- **적용기**(엔진 측): Companion이 IR JSON을 받아 에셋별로 생성/갱신/삭제 작업을 적용합니다. 특정 에셋의 실패는 같은 배치의 다른 에셋에 영향을 주지 않습니다.
 
 ### 1.2 DSL과 MCP Action의 관계
 
-ForgeMind의 AI 제어 기능은 두 가지 도구 유형에서 제공됩니다:
+ForgeMind의 AI 제어 능력은 두 종류의 도구에서 나옵니다.
 
-| 차원 | MCP Action | DSP |
+| 차원 | MCP Action | DSL |
 |------|-----------|-----|
-| 세분성 | 단일 엔터티 정밀 제어 | 일괄 선언적 생성/수정 |
-| 예시 | 변수 추가, 와이어 연결 | 블루프린트 에셋 전체를 생성하는 텍스트 블록 |
-| 채널 | Bridge를 통해 엔진으로 직접 전송 | 먼저 IR로 번역한 후 Bridge를 통해 전송 |
-| 역할 | 세부 조정 | 전체 아키텍처 구축 |
+| 단위 | 단일 엔티티 정밀 제어 | 일괄 선언적 생성/수정 |
+| 예시 | 변수 하나 추가, 선 하나 연결 | 텍스트 한 단락으로 블루프린트 에셋 전체 생성 |
+| 채널 | Bridge를 통해 엔진으로 직접 전송 | 먼저 IR로 번역한 뒤 Bridge를 통해 전송 |
+| 용도 | 세부 조정 | 전체 아키텍처 구축 |
 
-둘은 **보완적**인 관계입니다 — DSL은 "처음부터" 일괄 구성을 담당하고, Action은 "더 나은 상태로" 정밀 조정을 담당합니다.
+둘은 **상호 보완** 관계입니다 — DSL은 "무에서 유"의 일괄 구축을, Action은 "있는 것을 더 낫게" 정밀 조정을 담당합니다.
 
 ---
 
-## 2. DSL의 시스템 내 위치
+## 2. 시스템에서 DSL의 위치
 
 ```
 ┌──────────────┐   MCP   ┌──────────────────────────┐
-│  AI 클라이언트   │ ◄────► │  ForgeMindServer (호스트)   │
-└──────────────┘         │  • DSL 문자열 수신           │
-                         │  • 트랜슬레이터를 호출하여    │
-                         │    IR 생성               │
-                         │  • Bridge를 통해 IR 전송   │
-                         └────────────┬─────────────┘
-                                      │ 로컬 TCP 브리지
-                         ┌────────────▼─────────────┐
-                         │  Companion (엔진 어댑터)   │
-                         │  • IR 수신              │
-                         │  • 에셋별 적용           │
-                         │  • 컴파일 / 저장          │
+│ AI 클라이언트│ ◄─────► │ ForgeMindServer(호스트)  │
+└──────────────┘         │   • DSL 문자열 수신      │
+                         │   • 번역기 호출로 IR 산출│
+                         │   • Bridge로 IR 전송     │
+                         └──────────┬───────────────┘
+                                    │ 로컬 TCP 브리지
+                         ┌──────────▼───────────────┐
+                         │ Companion(엔진 어댑터)   │
+                         │   • IR 수신              │
+                         │   • 에셋별 적용          │
+                         │   • 컴파일 / 저장        │
                          └──────────────────────────┘
 ```
 
 ForgeMind에서 DSL의 위치:
 - AI가 DSL 선언 텍스트를 출력
-- MCP `dsl` 도구가 텍스트를 수신하고 트랜슬레이터를 호출하여 IR JSON 생성
-- IR JSON이 TCP Bridge를 통해 라이브 엔진 편집기로 전송
-- Companion(엔진 어댑터)이 편집기 내에서 적용하여 에셋 생성 완료
+- MCP `dsl` 도구가 텍스트를 받아 번역기를 호출해 IR JSON을 산출
+- IR JSON이 TCP Bridge를 통해 실행 중인 엔진 에디터로 전송
+- Companion(엔진 어댑터)이 에디터에서 적용해 에셋 생성을 완료
 
 ---
 
-## 3. DSL 기본 구문 스타일
+## 3. DSL 기본 문법 스타일
 
-DSL은 C#의 구문 형식을 빌려오지만 **C# 컴파일러를 거치지 않습니다**. C#의 작성 관례를 모방하지만, 컴파일러 내부 의미 분석(타입 체크, 오버로드 해결 등)은 트랜슬레이터 자체에서 처리됩니다.
+DSL은 C#의 문법 형태를 빌려오지만 **C# 컴파일러를 거치지 않습니다**. C#의 작성 관습을 모방하되, 컴파일러 내부의 의미 분석(타입 검사, 오버로드 해석 등)은 번역기가 직접 담당합니다.
 
 ### 3.1 선언 블록 구조
 
-각 DSL 선언 블록은 `[Attribute]`를 가진 최상위 클래스(또는 struct/enum) 선언입니다:
+각 DSL 선언 블록은 `[Attribute]`를 가진 최상위 클래스(또는 struct/enum) 선언입니다.
 
 ```csharp
 [DomainAttr(Path = "/Game/Path/AssetName", Mode = Create)]
 [AdditionalAttributes]
 public class AssetName
 {
-    // 멤버 선언: 변수, 컴포넌트, 함수 등
+    // 변수, 컴포넌트, 함수 등의 멤버 선언
 }
 ```
 
-### 3.2 Create / Update / Delete 모든
+### 3.2 Create / Update / Delete 모드
 
-모든 도메인은 3가지 작업 모드를 통일적으로 지원합니다:
+모든 도메인은 세 가지 작업 모드를 공통으로 지원합니다.
 
-| 모드 값 | 의미 | 페이로드 |
-|---------|------|----------|
-| `Create` | 새 에셋 생성 | `definition` (완전한 에셋 정의) |
-| `Update` | 기존 에셋 수정 | `patches` (멤버별 대상 상태 배열) |
-| `Delete` | 에셋 전체 삭제 | 비어있는 `patches` |
+| Mode 값 | 의미 | 페이로드 |
+|---------|------|------|
+| `Create` | 새 에셋 생성 | `definition`(전체 에셋 정의) |
+| `Update` | 기존 에셋 수정 | `patches`(멤버 수준 목표 상태 배열) |
+| `Delete` | 에셋 전체 삭제 | 빈 `patches` |
 
 **Create 예시:**
 ```csharp
@@ -117,13 +116,13 @@ public class BP_Chest
 {
     [Variable] float MaxHealth = 200f;     // 에셋에 없음 → 추가
     [Variable(Category = "Stats")]
-    float Health = 90f;                    // 에셋에 있음 → 교체
+    float Health = 90f;                    // 에셋에 이미 있음 → 교체
     [Delete]                              // 삭제 표시
     float LegacyVariable;                  // → 기존 멤버 삭제
 }
 ```
 
-실제 작업 유형(추가/교체/삭제)은 Companion이 대상 에셋에 멤버가 존재하는지, 그리고 `[Delete]` 주석이 있는지를 기반으로 추론합니다 — DSL 선언이 아닙니다.
+Delete의 실제 작업 유형(add / replace / delete)은 멤버가 대상 에셋에 존재하는지, 그리고 `[Delete]`가 표시되었는지에 따라 **Companion**이 추론하며, DSL 선언이 결정하지 않습니다.
 
 **Delete 예시:**
 ```csharp
@@ -133,13 +132,13 @@ public class BP_OBSOLETE { }
 
 ### 3.3 다른 에셋 참조 — using 별칭
 
-DSL은 에셋 간 참조를 단순화하기 위해 using 별칭 구문을 지원합니다:
+DSL은 using 별칭 문법을 지원해 에셋 간 참조를 단순화합니다.
 
 ```csharp
-// 파일 수준 using (모든 블록에 적용)
+// 파일 수준 using(모든 블록에 적용)
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// 블록 수준 using (해당 블록에만 적용)
+// 블록 내 using(해당 블록에서만 유효)
 [Blueprint(Path = "/Game/Chest/BP_GoldenChest", Mode = Create)]
 public class BP_GoldenChest
 {
@@ -148,23 +147,31 @@ public class BP_GoldenChest
 }
 ```
 
-이것은 DSL 구칙 규칙입니다 — `using`은 식별자를 에셋 경로 문자열에 매핑하여 선언에서 참조하기 쉽게 합니다.
+이는 DSL의 문법 관례입니다 — `using`으로 식별자를 에셋 경로 문자열에 매핑해 선언에서 편하게 참조할 수 있습니다.
 
-### 3.4 블록 간 형식 참조
+### 3.4 블록 간 타입 참조
 
-명시적 `using` 외에도 DSL은 암시적 블록 간 형식 참조를 지원합니다:
+명시적 using 외에도 DSL은 암묵적 블록 간 타입 참조를 지원합니다.
 
-최상위 선언이 `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }`인 경우, 후속 블록에서 `BP_Hunter` 식별자를 직접 사용할 수 있으며, 자동으로 에셋 경로 `"/Game/AI/BP_Hunter"`로 확인됩니다.
+어떤 최상위 선언이 `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }`라면, 이후 블록에서 `BP_Hunter` 식별자를 그대로 사용할 수 있으며 자동으로 에셋 경로 `"/Game/AI/BP_Hunter"`로 해석됩니다.
+
+### 3.5 주석
+
+DSL은 C# 스타일 주석을 지원합니다.
+- `//` 한 줄 주석
+- `/* */` 블록 주석
+
+주석은 IR 출력을 만들지 않습니다.
 
 ---
 
-## 4. IR (중간 표현)
+## 4. IR(중간 표현)
 
-IR은 트랜슬레이터와 Companion 사이의 번역 결과물 — JSON 형식의 구조화된 에셋 설명입니다. DSL과 엔진 사이의 "브릿지 언어"입니다.
+IR은 번역기와 Companion 사이의 중간 산출물로, JSON 형식의 구조화된 에셋 서술입니다. DSL과 엔진 사이의 "다리 언어"입니다.
 
-### 4.1 배치 IR vs 단일 에셋 IR
+### 4.1 Batch IR과 단일 에셋 IR
 
-**배치 IR** (다중 에셋 배치):
+**Batch IR**(다중 에셋 일괄):
 ```json
 {
   "version": "5.6",
@@ -176,7 +183,7 @@ IR은 트랜슬레이터와 Companion 사이의 번역 결과물 — JSON 형식
 }
 ```
 
-**단일 에셋 IR:**
+**단일 에셋 IR**:
 ```json
 {
   "version": "5.6",
@@ -189,59 +196,56 @@ IR은 트랜슬레이터와 Companion 사이의 번역 결과물 — JSON 형식
 }
 ```
 
-### 4.2 단일 에셋 IR 필드 참조
+### 4.2 단일 에셋 IR 필드 설명
 
-| 필드 | 유형 | 설명 |
-|-----|------|------|
-| `version` | string | 엔진 버전(예: "5.6"), 엔진 주 버전과 정확히 일치해야 함 |
-| `assetType` | string | 도메인 유형 (블록의 Attribute에 의해 결정됨) |
-| `path` | string | 에셋 경로 (필수) |
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `version` | string | 엔진 버전(예: `"5.6"`), 엔진 주 버전과 정확히 일치해야 함 |
+| `assetType` | string | 도메인 타입(블록의 Attribute가 결정) |
+| `path` | string | 에셋 경로(필수) |
 | `mode` | string | `create` / `update` / `delete` |
-| `compile` | bool | 적용 후 컴파일 여부 (기본값 true) |
-| `save` | bool | 적용 후 디스크에 저장 여부 |
-| `patches` | array | update 모드 필수 (멤버별 대상 상태, op 필드 없음) |
-| `definition` | object | create 모드 필수 (완전한 에셋 정의) |
+| `compile` | bool | 적용 후 컴파일 여부(기본 true) |
+| `save` | bool | 적용 후 디스크 저장 여부 |
+| `patches` | array | update 모드에서 필수(멤버 수준 목표 상태, op 필드 없음) |
+| `definition` | object | create 모드에서 필수(에셋 전체 정의) |
 
-> **모드/페이로드 제약**: `mode=create`는 `definition`을 포함해야 하며 `patches`를 포함할 수 없습니다. `mode=update`는 `patches`를 포함해야 하며 `definition`을 포함할 수 없습니다. `mode=delete`는 비어있는 `patches`를 포함합니다. 불일치는 잘못된 페이로드입니다.
+> **모드와 페이로드의 강한 제약**: `mode=create`는 반드시 `definition`을 포함해야 하고 `patches`가 나타나서는 안 됩니다. `mode=update`는 반드시 `patches`를 포함해야 하고 `definition`이 나타나서는 안 됩니다. `mode=delete`는 빈 `patches`를 포함합니다. 일치하지 않으면 잘못된 페이로드입니다.
 
 ### 4.3 양방향 대칭성
 
-ForgeMind의 IR은 "쓰기 방향"(apply_asset_ir)과 "읽기 방향"(get_asset_ir) 모두에서 **동일한 페이로드 구조**를 사용합니다:
+ForgeMind의 IR은 "쓰기 방향"(`apply_asset_ir`)과 "읽기 방향"(`get_asset_ir`)이 **동일한 payload 구조**를 사용합니다.
 
 | 방향 | 명령 | `mode` 값 |
 |------|------|----------|
 | 쓰기 | `apply_asset_ir` | `create` / `update` / `delete` |
 | 읽기 | `get_asset_ir` | `read` |
 
-이를 통해 AI는 스키마 변환 없이 동일한 IR을 "읽기 → 모드 수정 → 쓰기 되돌리기"할 수 있습니다.
+덕분에 AI는 "읽기 → mode 수정 → 쓰기"를 같은 IR에서 수행할 수 있으며 schema 변환이 필요 없습니다.
 
 ---
 
-## 5. 도메인 인식 및 라우팅
+## 5. 도메인 인식과 라우팅
 
-### 5.1 속성이 도메인 결정
+### 5.1 Attribute가 도메인을 결정
 
-DSL 문자열의 각 선언 블록은 `[Attribute]` 마커를 통해 자동으로 에셋 유형으로 라우팅됩니다:
+DSL 문자열의 각 선언 블록은 자신이 가진 `[Attribute]` 표시로 에셋 타입을 자동 결정합니다.
 
 ```csharp
-[Blueprint(Path = "...")]          // → 블루프린트 트랜슬레이터 → assetType = "blueprint"
-[Material(Path = "...")]           // → 머티리얼 트랜슬레이터 → assetType = "material"
-[BehaviorTree(Path = "...")]       // → 비헤이비어 트리 트랜슬레이터 → assetType = "behavior_tree"
+[Blueprint(Path = "...")]          // → 블루프린트 번역기 → assetType = "blueprint"
+[Material(Path = "...")]           // → 머티리얼 번역기 → assetType = "material"
+[BehaviorTree(Path = "...")]       // → 비헤이비어 트리 번역기 → assetType = "behavior_tree"
 ```
 
-**속성 → assetType 매핑 테이블:**
+**Attribute → assetType 매핑 표**(`OpenSource\ForgeMindServer\DSL\ParserFactory.cs`의 `DomainMap`과 1:1 대응, 총 28개, 표 순서는 소스 선언 순서로 전용 속성이 앞, 범용 속성이 뒤):
 
-| 속성 | 에셋 유형 |
-|-----|----------|
-| `[Blueprint]` | `blueprint` |
+| Attribute | assetType |
+|-----------|-----------|
 | `[WidgetBlueprint]` | `widget_blueprint` |
-| `[Material]` | `material` / `material_instance_constant` |
+| `[AnimBlueprint]` | `anim_blueprint` |
+| `[MaterialInstance]` | `material_instance_constant` |
 | `[MaterialFunction]` | `material_function` |
 | `[BehaviorTree]` | `behavior_tree` |
 | `[Blackboard]` | `blackboard` |
-| `[AnimBlueprint]` | `anim_blueprint` |
-| `[Enum]` | `user_defined_enum` |
-| `[Struct]` | `user_defined_struct` |
 | `[InputAction]` | `input_action` |
 | `[InputMappingContext]` | `input_mapping_context` |
 | `[NiagaraEmitter]` | `niagara_emitter` |
@@ -253,20 +257,32 @@ DSL 문자열의 각 선언 블록은 `[Attribute]` 마커를 통해 자동으�
 | `[FoliageType]` | `foliage_type` |
 | `[PhysicsAsset]` | `physics_asset` |
 | `[PaperFlipbook]` | `paper_flipbook` |
+| `[PaperTileMap]` | `paper_tile_map` |
+| `[PaperSprite]` | `paper_sprite` |
 | `[LevelSequence]` | `level_sequence` |
-| … | … |
+| `[Enum]` | `user_defined_enum` |
+| `[Struct]` | `user_defined_struct` |
+| `[Material]` | `material` |
+| `[LevelBlueprint]` | `level_blueprint` |
+| `[BlueprintFunctionLibrary]` | `blueprint_function_library` |
+| `[MacroLibrary]` | `blueprint_macro_library` |
+| `[BlueprintInterface]` | `blueprint_interface` |
+| `[Blueprint]` | `blueprint` |
 
-> 위는 현재 알려진 모든 도메인의 매핑입니다. 새 도메인을 추가하려면 변환 측에서 새 속성 → 트랜슬레이터 매핑을 등록하면 됩니다 — 호스트 프레임워크는 변경할 필요가 없습니다.
+> 위 표는 호스트 측 **도메인 인식**의 근거이며 `assetType`을 결정합니다. 특정 도메인에 실제로 사용할 번역기가 있는지는 해당 `ITranslator`가 등록되었는지에 달려 있습니다(§9 참조). `material_instance_constant`는 `[MaterialInstance]`가 선언하며 `[Material]`에서 추론되지 않습니다.
 
 ### 5.2 라우팅 규칙
 
-- 파서는 각 선언 블록에 대해 정확한 이름 일치를 수행합니다(토큰 수준, 하위 문자열 매칭 아님)
-- 여러 속성이 있을 경우 매핑 테이블에서 첫 번째로 일치하는 것이 우선합니다(`[WidgetBlueprint]`이 `[Blueprint]`보다 우선)
-- **인식할 수 없는 속성은 자동으로 대체되지 않습니다** — 오류를 보고하고 전체 배치를 종료합니다
+- 파서는 각 선언 블록에서 **선언 헤더 텍스트**만(블록 시작부터 따옴표 밖의 첫 `{` 또는 `;`까지) 취해 도메인 이름을 매칭하므로, 멤버 수준 Attribute는 도메인 인식에 참여하지 않습니다.
+- 매칭은 token 수준의 정확 매칭입니다(정규식 `\[([A-Za-z_][A-Za-z0-9_]*)`로 속성 이름을 잡은 뒤 매핑 표에서 Ordinal 정확 조회). 부분 문자열 매칭은 하지 않습니다.
+- 한 블록에 여러 Attribute가 있으면 **소스에 적힌 순서대로 매핑 표에 처음 적중하는 속성**을 취합니다(매핑 표 순서가 아님):
+  - `[WidgetBlueprint(Path="...")]` → `widget_blueprint`
+  - `[Serializable]`, `[Blueprint(Path="...")]`, `[WidgetBlueprint]`처럼 `[Blueprint]`를 앞에 쓰면 적중하는 것은 `blueprint`입니다 — 전용 속성은 반드시 범용 속성보다 앞에 써야 합니다.
+- **인식되지 않은 Attribute는 조용히 폴백하지 않습니다**: 블록 내 어떤 속성도 매핑 표에 적중하지 않으면 `UnrecognizedDomainException`(`FM1001`)을 던져 전체 배치를 중단합니다.
 
 ### 5.3 하나의 DSL에서 여러 도메인 혼합
 
-단일 DSL 문자열에 **임의의 수, 임의의 도메인** 선언 블록을 포함할 수 있습니다:
+하나의 DSL 문자열에는 **임의 개수, 임의 도메인**의 선언 블록을 담을 수 있습니다.
 
 ```csharp
 using WoodTex = "/Game/Textures/T_Wood.uasset";
@@ -293,7 +309,7 @@ public function M_Wood
 }
 ```
 
-동일한 DSL의 모든 선언 블록은 독립적으로 번역되며, 각각 자체 IR을 생성하여 하나의 배치 IR로 조립되어 Bridge를 통해 엔진으로 함께 전송됩니다.
+같은 DSL 안의 모든 선언 블록은 각각 독립적으로 번역되고 각각 IR을 산출하며, 하나의 Batch IR로 조립되어 Bridge를 통해 엔진으로 함께 전송됩니다.
 
 ---
 
@@ -301,125 +317,140 @@ public function M_Wood
 
 ### 6.1 Bridge 전송
 
-IR은 로컬 TCP 브릿지를 통해 엔진 편집기로 전송됩니다:
-- 브릿지 계층은 IR을 엔진 쪽으로 안정적으로 전달할 책임이 있습니다
-- Bridge는 ForgeMind의 로컬 프로세스 간 통신 인프라입니다. 호스트 측이 브릿지 서버를 유지하고 엔진 어댑터 측이 브릿지 클라이언트를 유지합니다
+IR은 로컬 TCP 브리지를 통해 엔진 에디터로 전송됩니다.
+- 브리지 계층이 IR을 엔진 측까지 안정적으로 전달합니다.
+- Bridge는 ForgeMind의 로컬 프로세스 간 통신 기반 시설로, 호스트 측이 브리지 서버를, 엔진 어댑터 측이 브리지 클라이언트를 유지합니다.
 
 ### 6.2 Companion의 역할
 
-Companion은 엔진 내부의 어댑터 플러그인입니다(예: ForgeMindForUE). 그 역할은 다음과 같습니다:
+Companion은 엔진 내부의 어댑터 플러그인(예: ForgeMindForUE)입니다. 그 역할은 다음과 같습니다.
 
-1. **IR JSON 수신** → `assetType` 기반으로 엔진 도메인 핸들러로 디스패치
-2. **Create**: `definition`에서 완전한 에셋 구축 → 에셋 레지스트리에 등록 → 선택적으로 컴파일 → 선택적으로 디스크에 저장
-3. **Update**: `patches`에서 멤버 수준 수정 적용 (add / replace / delete를 Companion이 추론)
+1. **IR JSON 수신** → `assetType`에 따라 엔진 도메인 핸들러로 분배
+2. **Create**: `definition`에 따라 에셋 전체 구축 → 에셋 레지스트리에 등록 → 선택적 컴파일 → 선택적 디스크 저장
+3. **Update**: `patches`에 따라 멤버 수준 수정 적용(add / replace / delete는 Companion이 추론)
 4. **Delete**: 에셋 패키지 언로드 → 에셋 레지스트리에서 제거 → 디스크 파일 삭제
-5. **결과 보고**: 에셋별로 성공/오류 반환; 쓰기 방향은 `patchResults[].actualOp`를 반환합니다
+5. **결과 보고**: 에셋별로 success / error 반환, 쓰기 방향은 `patchResults[].actualOp` 반환
 
-> 하나의 에셋 실패가 같은 배치의 다른 에셋에 영향을 미치지 않습니다(트랜잭션 롤백 없음). 이것은 ForgeMind의 의도적인 설계 선택입니다 — 편집기 에셋의 상태 공간이 크고, 트랜잭션 비용이 높으며, 부분적 성공이 전부 아니면 전무 방식보다 우선시됩니다.
+> 특정 에셋의 실패는 같은 배치의 다른 에셋에 영향을 주지 않습니다(트랜잭션 롤백 없음). 이는 ForgeMind의 명시적 설계 선택입니다 — 에디터 에셋의 상태 공간이 크고 트랜잭션 비용이 높아, 부분 성공이 전체 포기보다 낫습니다.
 
 ---
 
-## 7. 진단 및 오류 처리
+## 7. 진단과 오류 처리
 
-DSL 오류 처리는 두 단계로 나뉩니다:
+DSL의 오류 처리는 두 단계로 나뉩니다.
 
-| 단계 | 오류 유형 | 처리 |
-|------|----------|------|
-| 번역 단계(MCP 측) | 구문 오류, 인식할 수 없는 속성, 필수 매개변수 누락 등 | 모든 오류 → 전체 배치 종료, IR은 Bridge로 전송되지 않음 |
-| 적용 단계(Companion 측) | 에셋을 찾을 수 없음, 유형 불일치, 컴파일 실패 등 | 단일 에셋 실패가 다른 에셋에 영향을 미치지 않음 |
+| 단계 | 오류 유형 | 처리 방식 |
+|------|----------|----------|
+| 번역기(MCP 측) | 문법 오류, 인식되지 않은 Attribute, 필수 매개변수 누락 등 | Error가 하나라도 있으면 전체 배치 중단, IR은 Bridge로 전송되지 않음 |
+| 적용기(Companion 측) | 에셋 미존재, 타입 불일치, 컴파일 실패 등 | 개별 에셋만 실패, 같은 배치의 다른 에셋에는 영향 없음 |
 
-번역 단계 동안의 경고(Warn)는 배치를 종료하지 않지만 AI에게 반환되는 응답 텍스트에 첨부됩니다.
+번역기의 경고(Warn)는 전체 배치에 영향을 주지 않지만, 응답 텍스트에 첨부되어 AI에 반환됩니다.
 
-### 7.1 일반적인 번역 단계 오류 코드
+### 7.1 번역기 진단 코드
 
-일부 오류 코드 예시(세부 사항은 도메인 문서 참조):
+번역기 진단 코드는 `FM1xxx`(프레임워크 / 배치 조립 계층)와 `FM11xx`(멤버 및 호출 검증 계층)로 나뉩니다. 레벨이 **Error**이면 전체 배치가 중단되고 IR은 Bridge로 전송되지 않으며, **Warning**은 기록만 하고 중단하지 않습니다(`OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs` 참조).
+
+| 오류 코드 | 레벨 | 의미 | 발생 위치 |
+|--------|------|------|----------|
+| `FM1000` | Error | DSL 코드가 비어 있음 | `BatchIRAssembler` |
+| `FM1001` | Error | 인식되지 않은 도메인: 블록 내 속성이 모두 `DomainMap`에 없거나 블록에 도메인 속성이 없음 | `ParserFactory.DetectAssetType` → `UnrecognizedDomainException` |
+| `FM1002` | Error | 도메인 번역 실패(번역기가 예외를 던질 때의 일반 폴백 코드) | `BatchIRAssembler` / 각 도메인 번역기 |
+| `FM1003` | Warning | 블록에 도메인 표시가 없는 멤버가 있음(예: AnimBlueprint 블록에 `[Variable]` / `[NativeOverride]` / `[BlueprintEvent]` / `[LinkLayer]` 누락), 해당 멤버는 건너뜀 | 각 도메인 번역기 |
+| `FM1004` | Error | 잘못된 Mode 값, 또는 불리언 리터럴 위치에 `true` / `false`가 아닌 내용 | `DomainTranslatorBase.ResolveMode` / `ParseBoolLiteral` |
+| `FM1005` | Error | 필수 매개변수 누락: `Mode`(`Create` / `Update` / `Delete`) 또는 `Path` | `DomainTranslatorBase.ResolveMode` / `ResolvePath` |
+| `FM1006` | Error | DSL에 최상위 선언 블록(class / struct / enum)이 하나도 없음 | `BatchIRAssembler` |
+| `FM1007` | Error | 블록이 산출한 IR이 유효한 JSON이 아니거나, 최상위가 JSON 객체가 아님 | `BatchIRAssembler` |
+| `FM1101` | Warning | 번역기가 알 수 없거나 지원되지 않는 멤버 또는 문법을 만나 해당 멤버를 건너뛰고 계속 진행 | `BlueprintTranslator` / `BlueprintInterfaceTranslator` / `UserDefinedEnumTranslator` / `UserDefinedStructTranslator` |
+| `FM1102` | Error | 호출한 함수가 스캔 인덱스에 없거나, 선언은 있으나 호출 지점과 매칭되는 오버로드가 없음 | `DslValidator` |
+| `FM1103` | Error | 위치 인수의 개수가 함수 매개변수 개수를 초과 | `DslValidator` |
+| `FM1104` | Error | 이름 있는 인수가 함수 매개변수에 존재하지 않음 | `DslValidator` |
+
+> 위 표는 `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`, `OpenSource\ForgeMindServer\DSL\ParserFactory.cs` 및 `Commercial\ForgeMind.Dsl\`(`BatchIRAssembler.cs`, `DomainTranslatorBase.cs`, `Validation\DslValidator.cs`, `Translators\`)를 근거로 정리한 것입니다. `FM11xx` 구간은 상용 플러그인 내부의 멤버 검증 구현입니다.
+
+### 7.2 주요 에셋 수준 오류 코드(적용기)
 
 | 오류 코드 | 의미 |
-|----------|------|
-| `FM1004` | 잘못된 모드 값 |
-| `FM1005` | 필수 경로 매개변수가 없습니다 |
-| `FM1002` | 도메인 번역 실패(제네릭 폴백 코드) |
-
-### 7.2 주요 에셋 수준 오류 코드(적용 단계)
-
-| 오류 코드 | 의미 |
-|----------|------|
-| `ASSET_NOT_FOUND` | 에셋 경로가 존재하지 않습니다(업데이트/삭제 시나리오) |
-| `ASSET_ALREADY_EXISTS` | 경로가 이미 존재합니다(만들기 시나리오, 기본적으로 덮어쓰지 않음) |
-| `ASSET_TYPE_MISMATCH` | 유형 불일치 |
-| `ASSET_LOCKED` | 에셋이 편집기에서 잠겨 있습니다 |
+|--------|------|
+| `ASSET_NOT_FOUND` | 에셋 경로가 존재하지 않음(update / delete 상황) |
+| `ASSET_ALREADY_EXISTS` | 경로가 이미 존재함(create 상황, 기본적으로 덮어쓰지 않음) |
+| `ASSET_TYPE_MISMATCH` | 타입 불일치 |
+| `ASSET_LOCKED` | 에셋이 에디터에서 잠겨 있음 |
 
 ---
 
 ## 8. DSL 도메인 확장
 
-### 8.1 도메인의 구성 요소
+### 8.1 도메인의 구성
 
-완전한 DSL 도메인은 다음 부분으로 구성됩니다:
+완전한 DSL 도메인은 다음으로 구성됩니다.
 
-1. **속성 마커** — 예: `[Blueprint]`, `[Material]`, 라우팅 인식에 사용
-2. **도메인 트랜슬레이터 구현** — 해당 도메인의 DSL 선언을 IR JSON으로 변환할 역할을 담당합니다
-3. **DSL 구문 문서** — 도메인의 선언 규칙 및 속성 매개변수를 정의합니다
-4. **IR 스키마 규칙** — 도메인의 `definition` / `patches` JSON 구조를 정의합니다
-5. **Companion 도메인 핸들러** — 엔진 측의 해당 구현으로, IR에서 에셋을 편집기에 적용합니다
+1. **Attribute 표시** — `[Blueprint]`, `[Material]` 등, 라우팅 인식에 사용
+2. **도메인 번역기 구현** — 해당 도메인의 DSL 선언을 IR JSON으로 번역
+3. **DSL 문법 문서** — 해당 도메인의 선언 규칙과 Attribute 매개변수 정의
+4. **IR schema 규약** — 해당 도메인의 `definition` / `patches` JSON 구조 정의
+5. **Companion 도메인 핸들러** — 엔진 측 대응 구현으로 IR에 따라 에디터에서 에셋 적용
 
-### 8.2 새 도메인을 추가하는 기본 단계
+### 8.2 새 도메인 추가 기본 단계
 
-1. 도메인의 루트 속성 이름 정의(예: `[NewDomain]`)
-2. 도메인 트랜슬레이터 구현(트랜슬레이터 기본 클래스 상속, 구문 트리 방문자 메서드 재정의하여 도메인 의미 추출, IR JSON 출력)
-3. 프레임워크에 등록하여 파서가 `assetType`을 통해 트랜슬레이터를 찾을 수 있도록 함
-4. DSL 구문 문서 및 IR 스키약 규칙 작성
-5. 엔진 Companion 측에서 해당 도메인 핸들러 구현
+1. 도메인의 루트 Attribute 이름 정의(예: `[NewDomain]`)
+2. 도메인 번역기 구현(번역기 기반 클래스 상속, 문법 트리 방문 메서드 override로 도메인 의미 추출, IR JSON 산출)
+3. 프레임워크에 등록해 파서가 `assetType`으로 해당 번역기를 찾을 수 있게 함
+4. DSL 문법 문서와 IR schema 규약 작성
+5. 엔진 Companion 측에 대응 도메인 핸들러 구현
 
-새 도메인 추가에는 **호스트 코드 변경이 필요하지 않습니다** — 프레임워크는 등록 메커니즘을 통해 새 도메인 트랜슬레이터를 발견합니다.
+새 도메인 추가에는 **호스트 코드 수정이 필요하지 않습니다** — 프레임워크가 등록 메커니즘으로 새 도메인 번역기를 발견합니다.
 
-### 8.3 트랜슬레이터 구현 원칙
+### 8.3 번역기 구현 원칙
 
-트랜슬레이터는 다음 동작 규칙을 따릅니다. DSL 도메인을 확장할 때 준수해야 합니다:
+번역기는 다음 행동 계약을 따르며, DSL 도메인 확장 시에도 이를 지켜야 합니다.
 
-- **순수 함수**: 트랜텔레이터는 DSL 문자열을 입력으로 사용하고 IR JSON을 출력으로 내보냅니다. 부작용이나 잔여 상태가 없습니다. 동일한 DSL은 항상 동일한 IR을 생성합니다.
-- **구문 분석만**: 트랜텔레이터는 C# 컴파일을 실행하지 않고, 디스크에 액세스하지 않으며, 외부 에셋을 확인하지 않습니다. DSL의 구문 형태를 IR로 변환만 수행합니다. 의미 검증은 엔진 측의 책임입니다.
-- **오류 복원**: 번역을 중단시키지 않고 비표준 DSL 구칙(예: using 별칭에 문자열 할당)을 허용할 수 있습니다.
-- **알 수 없는 구문 저하**: 정확하게 변환할 수 없는 구문을 만나면 오류 대신 경고를 보고하고 엔진 적용 단계에 맡깁니다.
-
----
-
-## 9. 오픈 소스 및 상업적 경계
-
-ForgeMind의 DSL 기능은 두 부분으로 나뉩니다:
-
-### 9.1 오픈 소스(공개 코어)
-
-오픈 소스 코어는 DSL 호스트 프레임워크를 제공합니다:
-
-- **DSL 프레임워크 계층**: DSL 문자열 구문 분석(최상위 선언 블록별 분할, 속성 인식 및 트린슬레이터로 라우팅), 트랜슬레이터 인터페이스 및 등록 메커니즘, 진단 보고 및 기타 인프라를 담당합니다.
-- **플러그인 계약 및 등록 메커니즘**: 새 도메인 트랜슬레이터는 등록을 통해 발견됩니다. 호스트 프레임워크에는 도메인별 분기 로직이 필요하지 않습니다.
-- **오픈 소스는 도메인 트랜슬레이터를 포함하지 않습니다**: 특정 도메인 변환 로직(블루프린트, 머티리얼, 비헤이비어 트리 등)은 오픈 소스 코어의 일부가 아닙니다.
-
-### 9.2 상업적(유료 확장)
-
-상업적 확장 모듈은 오픈 소스 프레임워크 위에 구축되어 다음을 제공합니다:
-
-- 모든 특정 도메인 트랜슬레이터 구현(블루프린트, 머티리얼, 비헤이비어 트리, 애니메이션 블루프린트, 니아가라, 메타사운드, 카오스, 그룸, 랜드스케이프, 폴리지, 물리, Paper2D, 시퀀서, …)
-- DSL 변환 및 파견 실행 포인트 역할을 하는 MCP `dsl` 도구 진입점
-- IR이 엔진으로 전송되기 전 도메인 특정 처리를 수행하는 도메인별 IR 변환기
-
-> 오픈 소스 코어는 프레임워크와 확장 메커니즘을 정의합니다. 특정 도메인 기능(블루프린트, 머티리얼, 비헤이비어 트리 등에 대한 DSL 구문 및 트랜슬레이터)은 상업적 확장 모듈에 의해 제공됩니다. 오픈 소스 사용자는 프레임워크를 기반으로 사용자 정의 도메인 트랜슬레이터를 등록하여 자체 DSL 기능을 확장할 수 있습니다.
+- **순수 함수**: 번역기의 입력은 DSL 문자열, 출력은 IR JSON이며 부작용도 상태 잔존도 없습니다. 같은 DSL은 항상 같은 IR을 산출합니다.
+- **문법 분석만 수행**: 번역기는 C# 컴파일을 실행하지 않고, 디스크에 접근하지 않으며, 외부 에셋을 해석하지 않고, DSL의 문법 형태만 IR로 번역합니다. 의미 검증은 엔진 측이 담당합니다.
+- **오류 복구**: DSL의 비표준 작성(예: 문자열을 using 별칭에 할당)을 허용하며, 그 때문에 번역을 중단하지 않습니다.
+- **알 수 없는 문법의 단계적 처리**: 정확히 번역할 수 없는 문법을 만나면 오류가 아니라 경고를 보고하고, 엔진 적용 단계에 처리를 맡깁니다.
 
 ---
 
-## 10. 동작 제약 및 설계 원칙
+## 9. 오픈소스와 상용 경계
+
+ForgeMind의 DSL 능력은 두 부분으로 나뉩니다.
+
+### 9.1 OpenSource(공개 코어)
+
+오픈소스 코어는 DSL의 호스트 프레임워크를 제공하며, 코드는 `OpenSource\ForgeMindServer\DSL\`에 있습니다.
+
+- **파싱 프레임워크**: `ParserFactory.cs`(Roslyn 1회 `ParseText` → 최상위 선언 기준 분할 → 헤더 속성으로 `assetType` 인식, `DomainMap` 28개 매핑 포함), `UnrecognizedDomainException.cs`
+- **확장 계약과 레지스트리**: `ITranslator.cs` / `TranslatorRegistry.cs`(도메인 번역기 등록과 조회), `IIrConverter.cs` / `IrConverterRegistry.cs`(각 도메인 IR 변환기 등록)
+- **진단 채널**: `DiagnosticReporter.cs`(`DiagnosticEntry` / `DiagnosticSeverity`, 진단과 IR은 서로 다른 채널에 속하며 진단은 Bridge 페이로드에 들어가지 않음)
+- **멤버 카탈로그**: `Catalog\ParentAssetMemberIndex.cs`(부모 에셋 멤버 인덱스)
+- **오픈소스에는 도메인 번역기가 포함되지 않음**: 구체적 도메인(블루프린트, 머티리얼, 비헤이비어 트리 등)의 번역 로직은 오픈소스 코어에 없습니다.
+
+### 9.2 Commercial(상용 확장)
+
+상용 확장 모듈 `Commercial\ForgeMind.Dsl\`은 오픈소스 프레임워크 위에서 다음을 제공합니다.
+
+- **모든 구체 도메인 번역기**: `Translators\`(Blueprint, WidgetBlueprint, AnimBlueprint, BlueprintFunctionLibrary, BlueprintInterface, MacroLibrary, LevelBlueprint, Material, MaterialInstance, MaterialFunction, BehaviorTree, Blackboard, InputAction, InputMappingContext, NiagaraEmitter, NiagaraSystem, MetaSoundSource, ChaosSolver, GroomBinding, Landscape, FoliageType, PhysicsAsset, PaperFlipbook, PaperTileMap, PaperSprite, LevelSequence, UserDefinedEnum, UserDefinedStruct, 그 외 공용 `TranslatorKit.cs`와 `GraphCallLowering.cs`)
+- **배치 조립과 기반 클래스**: `BatchIRAssembler.cs`(분할 → 번역 → Batch IR 조립, `FM1000`–`FM1007` 진단 산출), `DomainTranslatorBase.cs`(Path / Mode 해석과 검증 기준선)
+- **멤버 / 호출 검증**: `Validation\DslValidator.cs`(`FM1102`–`FM1104`)
+- **MCP `dsl` 도구 진입점**: `DslTool.cs` + 플러그인 구성 `DslPlugin.cs` / `DslRegistrar.cs` / `ForgeMind.Dsl.manifest.json`
+- **IR 변환기**: `PluginIrConverter.cs`(도메인 전용 IR 처리), `ParentAssetPrefetcher.cs`(부모 에셋 프리페치)와 연동
+
+> 오픈소스 코어는 프레임워크와 확장 메커니즘을 정의하며, 구체적 도메인 능력(블루프린트, 머티리얼, 비헤이비어 트리 등의 DSL 문법과 번역기)은 상용 확장 모듈이 제공합니다. 오픈소스 사용자는 프레임워크를 기반으로 사용자 정의 도메인 번역기를 등록해 자신의 DSL 능력을 확장할 수 있습니다.
+
+---
+
+## 10. 행동 제약과 설계 원칙
 
 | 태그 | DSL 동작 | 의미 |
-|-----|---------|------|
-| 구문 스타일 | C#에서 영감을 받음 | C#은 AI 훈련 데이터가 가장 많은 언어로, 인지적 부담을 줄입니다 |
-| 노드 좌표 | DSL에서 표현하지 않습니다 | "무엇이 존재하고 어떻게 연결되어 있는지" 토폴로지 의미에만 집중합니다. 레이아웃은 엔진이 자동 생성합니다 |
-| 필수 경로 | 예 | 명명 규칙 및 모듈 소속은 AI가 명시적으로 결정합니다 |
-| 버전 일치 | 정확한 주 버전 | IR `version`은 엔진의 주 버전과 일치해야 합니다 |
-| 트랜잭션 정책 | 롤백 없음 | 배치 내 일부 에셋 실패가 다른 에셋에 영향을 미치지 않습니다 |
-| 시험 실행 | 존재하지 않음 | IR은 엔진으로 파견되며 호출자에게는 반환되지 않습니다 |
-| 인식되지 않는 속성 | 배치를 종료합니다 | 자동으로 대체되면 AI가 자동으로 잘못된 에셋 유형을 만들게 됩니다 |
-| 업데이트 패치 | 대상 상태를 표현합니다 | 패치에 `op` 필드가 없습니다; 작업은 Companion이 멤버 존재 여부에 따라 추론합니다 |
+|------|----------|------|
+| 문법 스타일 | C# 모방 | AI 학습 데이터에 C#이 가장 많아 인지 부담이 낮음 |
+| 노드 좌표 | DSL로 표현하지 않음 | "무엇이 있고 어떻게 연결되는지"의 위상 의미에만 집중하며 레이아웃은 엔진이 자동 생성 |
+| Path 필수 | 예 | 명명 규칙과 모듈 소속을 AI가 명시적으로 결정 |
+| 버전 매칭 | 주 버전 정확 일치 | IR의 `version`은 엔진 주 버전과 일치해야 함 |
+| 트랜잭션 전략 | 롤백 없음 | 같은 배치 내 일부 에셋 실패가 다른 에셋에 영향을 주지 않음 |
+| 시험 실행 | 없음 | IR은 엔진으로만 전달되며 호출자에게 되돌려지지 않음 |
+| 인식되지 않은 Attribute | 전체 배치 중단 | 조용한 폴백은 AI가 모르는 사이 잘못된 타입의 에셋을 만들게 함 |
+| Update patch | 목표 상태 표현 | patch는 op 필드를 갖지 않으며, 작업은 멤버 존재 여부에 따라 Companion이 추론 |
 
 ---
 
@@ -441,7 +472,7 @@ public class YourAsset
 }
 ```
 
-### 싱글 에셋 IR 템플릿
+### IR 단일 에셋 템플릿
 
 ```json
 {
@@ -455,17 +486,17 @@ public class YourAsset
 }
 ```
 
-### 파이프라인 개요
+### 파이프라인 요약
 
 ```
 AI 클라이언트
-  → DSL(하나 이상의 도메인 선언 블록을 포함한 텍스트)이 포함됨
-  → MCP dsl 도구(번역 단계)
-    → 파서가 속성을 기반으로 도메인 트랜슬레이터로 라우팅
-    → 트랜슬레이터가 IR JSON 생성
-  → 배치 IR({ version, batch, assets })
+  → DSL(하나 이상의 도메인의 선언 블록 텍스트 포함)
+  → MCP dsl 도구(번역기)
+    → 파서가 Attribute에 따라 도메인 번역기로 라우팅
+    → 각 번역기가 IR JSON 산출
+  → Batch IR({ version, batch, assets })
   → Bridge(로컬 TCP)
-  → Companion(적용 단계)
-    → 에셋별로 생성/업데이트/삭제/컴파일/저장 수행
-  → 엔진 에셋
+  → Companion(적용기)
+    → 에셋별 Create / Update / Delete / Compile / Save
+  → Engine Asset
 ```

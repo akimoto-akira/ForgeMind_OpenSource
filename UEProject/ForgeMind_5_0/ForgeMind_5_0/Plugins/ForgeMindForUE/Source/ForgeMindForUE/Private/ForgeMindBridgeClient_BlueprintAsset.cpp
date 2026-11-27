@@ -27,6 +27,7 @@
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "Editor.h"
+#include "Editor/TransBuffer.h"
 #include "Internationalization/Text.h"
 #include "UserDefinedStructure/UserDefinedStructEditorData.h"
 #include "UObject/Package.h"
@@ -41,51 +42,11 @@
 
 using namespace ForgeMindBlueprintUtils;
 
-namespace
-{
-	/**
-	 * Saves one loaded package to its .uasset and reports what happened.
-	 * The 5.6 SavePackage flavor takes an error string out-parameter and
-	 * never raises a dialog, which is exactly what the bridge needs.
-	 */
-	bool SaveLoadedPackage(UPackage* Package, FString& OutError)
-	{
-		const FString PackageName = Package->GetName();
-		// Map packages (containing UWorld) must be saved as .umap, regular assets as .uasset.
-		const FString Extension = Package->ContainsMap()
-			? FPackageName::GetMapPackageExtension()
-			: FPackageName::GetAssetPackageExtension();
-		FString Filename;
-		if (!FPackageName::TryConvertLongPackageNameToFilename(PackageName, Filename, Extension) || Filename.IsEmpty())
-		{
-			// Fallback for a freshly CreatePackage'd asset with no disk footprint:
-			// map the /Game mount point onto the project's Content directory.
-			const FString RelativePath = PackageName.RightChop(FString(TEXT("/Game")).Len());
-			Filename = FPaths::ProjectContentDir() / (RelativePath + Extension);
-		}
-
-		// FullyRegistered makes the content browser pick the asset up the
-		// moment the file lands on disk; the Error device collects any save
-		// failure text instead of raising a dialog.
-		FStringOutputDevice ErrorDevice;
-		FSavePackageArgs SaveArgs;
-		SaveArgs.TopLevelFlags = EObjectFlags::RF_Public | EObjectFlags::RF_Standalone;
-		SaveArgs.bSlowTask = false;
-		SaveArgs.SaveFlags = SAVE_NoError;
-		SaveArgs.Error = &ErrorDevice;
-
-		if (!UPackage::SavePackage(Package, nullptr, *Filename, SaveArgs))
-		{
-			OutError = ErrorDevice;
-			if (OutError.IsEmpty())
-			{
-				OutError = TEXT("SavePackage failed");
-			}
-			return false;
-		}
-		return true;
-	}
-}
+// Saving a package to disk is no longer duplicated here. This file and the IR apply path each kept a
+// copy of the same routine, and they had drifted: only the IR copy had grown the named failure text,
+// so a save_asset refusal still answered "SavePackage failed" with no reason - which is why the
+// Umg_SubRef_A failure reproduced twice without telling us anything new. Both callers now go through
+// ForgeMindBlueprintUtils::SaveLoadedPackage; the `using namespace` above resolves the calls below to it.
 
 TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSaveAsset(const TSharedPtr<FJsonObject>& Payload)
 {
@@ -247,6 +208,14 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleReloadAsset(const TSharedP
 
 	// For /Game assets the asset path is the package name.
 	const FString PackagePath = AssetPath;
+	// The editor's undo buffer root-references generated classes touched by earlier bridge
+	// commands (run 20261122_1904: UTransBuffer -> WidgetBlueprintGeneratedClass kept the
+	// package alive and the reload silently examined the old objects). Clearing transactions
+	// is an editor-state concern, not part of the asset being verified.
+	if (GEditor != nullptr && GEditor->Trans != nullptr)
+	{
+		GEditor->Trans->Reset(FText::GetEmpty());
+	}
 	const UPackage* ExistingAddress = FindObject<UPackage>(nullptr, *PackagePath);
 	if (ExistingAddress != nullptr)
 	{

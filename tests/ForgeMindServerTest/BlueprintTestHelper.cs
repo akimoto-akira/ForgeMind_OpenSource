@@ -720,6 +720,25 @@ public static class BlueprintTestHelper
                 }
             }
 
+            // Unified refusal interception shared by every domain (blueprint, UMG, material, ...):
+            // a bridge item refusal follows one fixed contract - a patchResults entry with
+            // success=false plus an errorCode (e.g. PANEL_SLOT_CAPACITY_EXCEEDED). Cases never
+            // pre-assume a refusal, so any entry reporting failure is an unexpected error and
+            // fails the distribution right here, before anything is compiled or saved.
+            foreach (var asset in assetResults)
+            {
+                var patchResults = asset?["patchResults"]?.AsArray();
+                if (patchResults == null)
+                    continue;
+                foreach (var item in patchResults)
+                {
+                    if (!(item?["success"]?.GetValue<bool>() ?? true))
+                        throw new TestFailureException(
+                            $"DSL applied but the bridge refused '{item?["name"]?.GetValue<string>()}' "
+                            + $"on '{asset?["path"]?.GetValue<string>()}': {item?.ToJsonString()}");
+                }
+            }
+
             foreach (var asset in assetResults)
             {
                 // Blueprint-backed asset types: anything not listed here exists only in memory
@@ -855,6 +874,11 @@ public static class BlueprintTestHelper
             // re-keying, otherwise macro body changes won't be visible to mis-touch detection.
             foreach (var m in def["macros"]?.AsArray() ?? new JsonArray())
                 NormalizeIrGraph(m?["graph"]);
+            // A widget blueprint keeps its graphs under definition.graphs, each entry carrying nodes
+            // directly rather than a nested .graph. Those nodes hold engine NodeGuids as well, so they
+            // need the same re-keying - otherwise a UMG snapshot freezes a guid that changes per compile.
+            foreach (var g in def["graphs"]?.AsArray() ?? new JsonArray())
+                NormalizeIrGraph(g);
             NormalizeExpressionGraphIds(def);
             return clone;
         }
@@ -931,15 +955,26 @@ public static class BlueprintTestHelper
         var seenCount = new Dictionary<string, int>();
         foreach (var n in nodes)
         {
-            string guid = n?["id"]?.GetValue<string>() ?? "";
-            string type = n?["type"]?.GetValue<string>() ?? "";
-            string title = n?["title"]?.GetValue<string>() ?? "";
+            if (n is null) continue;
+            // A widget blueprint's graph nodes are emitted as {nodeClass, nodeId} rather than the
+            // blueprint's {id, type, title}. The volatility is the same - an engine NodeGuid handed out
+            // per compile - only the spelling differs, so re-key whichever shape is present. Without
+            // this the UMG snapshot compared raw guids and failed on every re-read (observed
+            // TestRuns/20261118_1536: Umg_HBox1_A, 3 diffs, all graphs[0].nodes[*].nodeId).
+            bool widgetShape = n["nodeId"] != null;
+            string guid = widgetShape
+                ? n["nodeId"]!.GetValue<string>()
+                : n["id"]?.GetValue<string>() ?? "";
+            string type = widgetShape
+                ? n["nodeClass"]?.GetValue<string>() ?? ""
+                : n["type"]?.GetValue<string>() ?? "";
+            string title = widgetShape ? "" : n["title"]?.GetValue<string>() ?? "";
             string baseKey = $"{type}|{title}";
             int occ = seenCount.TryGetValue(baseKey, out int c) ? c : 0;
             seenCount[baseKey] = occ + 1;
             string key = $"{baseKey}#{occ}";
             guidToKey[guid] = key;
-            n["id"] = key;
+            if (widgetShape) n["nodeId"] = key; else n["id"] = key;
         }
         foreach (var w in graph["connections"]?.AsArray() ?? new JsonArray())
         {
@@ -1057,11 +1092,16 @@ public static class BlueprintTestHelper
         ctx.AssertTrue(defA is not null && defB is not null,
             $"cross-method check {pathA} vs {pathB}: a side reported no definition");
 
-        ctx.AssertTrue(CountNodes(defA!) > 0, $"get_asset_ir {pathA}: definition carries no expressions");
-        ctx.AssertTrue(CountNodes(defB!) > 0, $"get_asset_ir {pathB}: definition carries no expressions");
+        ctx.AssertTrue(CountContentUnits(defA!) > 0, $"get_asset_ir {pathA}: definition carries no content to compare");
+        ctx.AssertTrue(CountContentUnits(defB!) > 0, $"get_asset_ir {pathB}: definition carries no content to compare");
 
         var strippedA = StripAssetPathFields(defA.DeepClone());
         var strippedB = StripAssetPathFields(defB.DeepClone());
+        // A reference embedded in a property value (a self-referencing EntryWidgetClass, say) names
+        // its own asset on each side; normalise those to one token exactly as ExpectSameWidgetIr
+        // does, while references to any other asset stay fully compared.
+        NormalizeSelfReferences(strippedA, pathA);
+        NormalizeSelfReferences(strippedB, pathB);
 
         var diffs = new List<string>();
         DiffJson(strippedA, strippedB, "$", diffs);
@@ -1070,8 +1110,21 @@ public static class BlueprintTestHelper
             string.Join("\n", diffs));
     }
 
-    private static int CountNodes(JsonNode definition)
-        => definition["nodes"] is JsonArray nodes ? nodes.Count : 0;
+    /// <summary>
+    /// Counts the definition's content units: graph nodes for a blueprint or a material, widget-tree
+    /// entries for a widget blueprint. The gate only asks that the read side returned something to
+    /// compare - an empty definition would make any two assets trivially equal, which is the failure
+    /// this guard exists to catch. A widget definition has no "nodes" array, so counting only that
+    /// would refuse every UMG cross-channel comparison.
+    /// </summary>
+    private static int CountContentUnits(JsonNode definition)
+    {
+        if (definition["nodes"] is JsonArray nodes)
+            return nodes.Count;
+        if (definition["widgetTree"] is JsonArray widgets)
+            return widgets.Count;
+        return 0;
+    }
 
     /// <summary>
     /// Assert every texture-sample expression in the read-back IR references a texture.
@@ -1425,6 +1478,162 @@ public static class BlueprintTestHelper
     }
 
     /// <summary>
+    /// Widget-domain read-back, shared by the UMG cases. A widget blueprint stores its designer
+    /// hierarchy under definition.widgetTree, where each panel hangs its children off a slots array
+    /// and each slot carries one widget object plus that slot's attributes.
+    ///
+    /// This reads the tree; it does not judge it. What the asset should contain is the user's visual
+    /// call (collaboration spec section 2) - the machine's job here is to prove the two channels
+    /// produced the same thing, which ExpectSameWidgetIr does with these walkers.
+    ///
+    /// The walkers take IEnumerable&lt;JsonNode?&gt; because a panel's children are reached through its
+    /// slots - the widgets, not the array holding them - and a JsonArray is already such a sequence.
+    /// </summary>
+    public static JsonArray ReadWidgetTree(TestContext ctx, string assetPath)
+    {
+        var response = EditorCall(ctx, "get_asset_ir", new { path = assetPath, level = "full" });
+        ctx.AssertTrue(GetBool(response, "success"), $"get_asset_ir {assetPath}: {GetStr(response, "error")}");
+        var tree = response["response"]?["definition"]?["widgetTree"]?.AsArray();
+        ctx.AssertTrue(tree is not null,
+            $"{assetPath}: the read side carries no definition.widgetTree: {response.ToJsonString()}");
+        return tree!;
+    }
+
+    /// <summary>Returns the tree node of one widget (with its own slots), at any depth.</summary>
+    public static JsonObject? FindWidgetNode(IEnumerable<JsonNode?> nodes, string widgetName)
+    {
+        foreach (var entry in nodes)
+        {
+            if (entry is null)
+                continue;
+            if ((entry["name"]?.GetValue<string>() ?? "") == widgetName)
+                return entry.AsObject();
+            if (entry["slots"] is JsonArray slots)
+            {
+                var deeper = FindWidgetNode(slots.Select(s => s?["widget"]), widgetName);
+                if (deeper is not null)
+                    return deeper;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Finds the slot object whose child widget carries the given name, at any depth.</summary>
+    public static JsonObject? FindSlotHolding(IEnumerable<JsonNode?> nodes, string widgetName)
+    {
+        foreach (var entry in nodes)
+        {
+            if (entry?["slots"] is not JsonArray slots)
+                continue;
+            foreach (var slotEntry in slots)
+            {
+                var child = slotEntry?["widget"];
+                if (child is not null && (child["name"]?.GetValue<string>() ?? "") == widgetName)
+                    return slotEntry!.AsObject();
+            }
+            var deeper = FindSlotHolding(slots.Select(s => s?["widget"]), widgetName);
+            if (deeper is not null)
+                return deeper;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Writes a widget's Text property as a whole FText: namespace, key and source string. The key is
+    /// the widget name, and the namespace is stated by the caller so both channels of a question use
+    /// the same one - a namespace derived from the asset path would differ between the _A and _B
+    /// assets and break the cross-channel comparison.
+    ///
+    /// A bare string is refused by the bridge for an FText property: it carries no namespace and no
+    /// key, so the localization pipeline has nothing to gather and no stable identity for a
+    /// translation to attach to.
+    /// </summary>
+    public static void SetWidgetText(TestContext ctx, string assetPath, string widgetName,
+        string textNamespace, string source)
+    {
+        StepOk(ctx, EditorCall(ctx, "set_component_property", new
+        {
+            path = assetPath,
+            component = widgetName,
+            property = "Text",
+            value = new { @namespace = textNamespace, key = widgetName, source },
+        }), "set", $"set_component_property {widgetName} Text={textNamespace}/{widgetName}");
+    }
+
+    /// <summary>
+    /// Asserts two channels left the same data on one widget or its slot. This is the cross-channel
+    /// half of every UMG question: the two spellings of one grammar must not be able to drift, and
+    /// asset-path fields are dropped because the two assets live in different places. A reference
+    /// embedded in a property value (a ListView whose entry template is its own blueprint, say)
+    /// names its own asset on each side; those self-references are normalised to one token, while
+    /// references to any other asset stay compared so a shared-template drift still fails.
+    /// </summary>
+    public static void ExpectSameWidgetIr(TestContext ctx, string assetPathA, string assetPathB,
+        string widgetName, bool slot = false)
+    {
+        JsonNode? Pick(string path) => slot
+            ? FindSlotHolding(ReadWidgetTree(ctx, path), widgetName)
+            : FindWidgetNode(ReadWidgetTree(ctx, path), widgetName);
+
+        var nodeA = Pick(assetPathA);
+        var nodeB = Pick(assetPathB);
+        ctx.AssertTrue(nodeA is not null && nodeB is not null,
+            $"cross-method check for '{widgetName}' {(slot ? "slot" : "widget")} is missing on at least " +
+            $"one channel: {assetPathA}={(nodeA is not null ? "present" : "absent")}, " +
+            $"{assetPathB}={(nodeB is not null ? "present" : "absent")}");
+
+        string jsonA = StripIrChild(nodeA!, assetPathA);
+        string jsonB = StripIrChild(nodeB!, assetPathB);
+        ctx.AssertTrue(jsonA == jsonB,
+            $"cross-method IR mismatch for '{widgetName}'{(slot ? " slot" : "")} " +
+            $"({assetPathA} vs {assetPathB}):\n  A: {jsonA}\n  B: {jsonB}");
+    }
+
+    /// <summary>Keeps the attributes only - a nested child widget carries its own asset path.</summary>
+    private static string StripIrChild(JsonNode node, string assetPath)
+    {
+        var clone = JsonNode.Parse(node.ToJsonString())!.AsObject();
+        clone.Remove("widget");
+        clone.Remove("assetPath");
+        clone.Remove("path");
+        NormalizeSelfReferences(clone, assetPath);
+        return clone.ToJsonString();
+    }
+
+    /// <summary>
+    /// Replaces every string value that points at the asset itself - the bare package path or any
+    /// subobject of it, such as the generated class a self-referencing EntryWidgetClass reads back
+    /// as - with one stable token. The two assets of a question have different names, so without
+    /// this a legally identical self-reference would always mismatch; references to other assets
+    /// do not match the prefix and remain fully compared.
+    /// </summary>
+    private static void NormalizeSelfReferences(JsonNode? node, string assetPath)
+    {
+        bool IsSelf(string? s) => s is not null && (s == assetPath || s.StartsWith(assetPath + "."));
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var kvp in obj.ToList())
+                {
+                    if (kvp.Value is JsonValue value && value.TryGetValue(out string? text) && IsSelf(text))
+                        obj[kvp.Key] = "<self>";
+                    else
+                        NormalizeSelfReferences(kvp.Value, assetPath);
+                }
+                break;
+            case JsonArray arr:
+                for (int i = 0; i < arr.Count; i++)
+                {
+                    if (arr[i] is JsonValue value && value.TryGetValue(out string? text) && IsSelf(text))
+                        arr[i] = "<self>";
+                    else
+                        NormalizeSelfReferences(arr[i], assetPath);
+                }
+                break;
+        }
+    }
+
+    /// <summary>
     /// Read the finished material's settings back through get_asset_ir (level=graph). The read side reports
     /// them in definition.materialSettings under the engine property names.
     /// </summary>
@@ -1475,7 +1684,9 @@ public static class BlueprintTestHelper
     // Helper methods
     // =====================================================================
 
-    private static bool TryGetInt(JsonNode root, string field, out int value)
+    // Public for the same reason as GetBool/GetStr: a case asserting a step command's own
+    // business counts (list_widget_children count, expression counts) reads them the same way.
+    public static bool TryGetInt(JsonNode root, string field, out int value)
     {
         var val = root?["response"]?[field];
         if (val != null)

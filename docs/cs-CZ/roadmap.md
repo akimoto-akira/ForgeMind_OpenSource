@@ -1,15 +1,15 @@
 # Plán vývoje ForgeMind
 
-Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-11-16).
+Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-11-23).
 
 ## Přehled
 
 | Stav | Počet |
 | --- | ---: |
 | Dokončeno | 127 |
-| Ve vývoji | 2 |
+| Ve vývoji | 12 |
 | Plánováno | 56 |
-| Celkem | 185 |
+| Celkem | 195 |
 
 ## Podle oblastí
 
@@ -20,7 +20,7 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 | UMG | 0 | 0 | 19 |
 | Modelování postav | 0 | 0 | 19 |
 | Modelování hard surface | 0 | 0 | 18 |
-| Infrastruktura | 0 | 1 | 0 |
+| Infrastruktura | 0 | 11 | 0 |
 
 ## Blueprint
 
@@ -236,8 +236,18 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 
 ## Infrastruktura
 
-### Ve vývoji (1)
+### Ve vývoji (11)
 
 - Základy enginu Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > Tento plán uvádí pouze zobrazované názvy projektů; přesná data o postupu vycházejí z nejnovějšího snímku sběru materiálů.

@@ -21,6 +21,7 @@
 #include "EdGraphNode_Comment.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphSchema_K2.h"
+#include "Internationalization/Text.h"
 #include "K2Node_FunctionEntry.h"
 #include "K2Node_FunctionResult.h"
 #include "Engine/Blueprint.h"
@@ -106,6 +107,9 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "ObjectTools.h"
+// Package-level UMetaData: MakeStruct drops the HasNativeMake tag of structs
+// that the compiler would otherwise reject (see ConfigureNativeFlowNode).
+#include "UObject/MetaData.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 #include "UObject/UnrealType.h"
@@ -820,6 +824,23 @@ namespace
 			}
 			if (StructObj != nullptr)
 			{
+				// The compiler refuses K2Node_MakeStruct for structs that advertise a
+				// native make function (Vector / Rotator / Transform carry the
+				// HasNativeMake tag), yet add_blueprint_node documents 'struct' as
+				// accepting exactly these names. Drop that tag before the node is
+				// built: the node class, its pins and the asset IR stay identical to
+				// a hand-built MakeStruct node, and the compile-time validation
+				// (UK2Node_MakeStruct::CanBeMade) no longer rejects it.
+				if (Name == TEXT("MakeStruct")
+					&& StructObj->HasMetaData(FBlueprintMetadata::MD_NativeMakeFunction))
+				{
+					if (UMetaData* PackageMetaData = StructObj->GetOutermost()->GetMetaData())
+					{
+						PackageMetaData->RemoveValue(StructObj, FBlueprintMetadata::MD_NativeMakeFunction);
+						UE_LOG(LogForgeMindBridge, Log,
+							TEXT("MakeStruct: dropped native make tag from %s"), *StructObj->GetName());
+					}
+				}
 				StructOp->StructType = StructObj;
 			}
 		}
@@ -990,6 +1011,18 @@ namespace
 			{
 				Entry->SetStringField(TEXT("defaultValue"), DefaultStr);
 			}
+			// An FText pin also reports its identity so a read-modify-write can round-trip
+			// {namespace, key, source} just like the property layer does (UMG IR rules 2.4).
+			if (Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Text
+				&& !Pin->DefaultTextValue.IsEmpty())
+			{
+				const TOptional<FString> Namespace = FTextInspector::GetNamespace(Pin->DefaultTextValue);
+				const TOptional<FString> Key = FTextInspector::GetKey(Pin->DefaultTextValue);
+				const FString* Source = FTextInspector::GetSourceString(Pin->DefaultTextValue);
+				Entry->SetStringField(TEXT("namespace"), Namespace.Get(TEXT("")));
+				Entry->SetStringField(TEXT("key"), Key.Get(TEXT("")));
+				Entry->SetStringField(TEXT("source"), Source != nullptr ? *Source : Pin->DefaultTextValue.ToString());
+			}
 		}
 		else if (!Pin->DefaultValue.IsEmpty())
 		{
@@ -1054,6 +1087,22 @@ namespace
 				if (const UK2Node_Tunnel* Tunnel = Cast<UK2Node_Tunnel>(Node))
 				{
 					NodeEntry->SetBoolField(TEXT("canHaveOutputs"), Tunnel->bCanHaveOutputs);
+				}
+				// A component-bound event's English delegate name (e.g. OnClicked) is not in the
+				// localized node title ("On Clicked (StartButton)" in zh-CN). Expose the engine's own
+				// fields so read-back can verify which component and which delegate were bound,
+				// independent of editor language (K2Node_ComponentBoundEvent.h:23/31).
+				if (const UK2Node_ComponentBoundEvent* BoundEvent = Cast<UK2Node_ComponentBoundEvent>(Node))
+				{
+					NodeEntry->SetStringField(TEXT("componentName"), BoundEvent->ComponentPropertyName.ToString());
+					NodeEntry->SetStringField(TEXT("delegateName"), BoundEvent->DelegatePropertyName.ToString());
+				}
+				// Built-in blueprint events have localized titles ("Event PreConstruct" in zh-CN), so a
+				// language-independent read-back must expose the referenced FName itself
+				// (PreConstruct / Construct / Tick / ...). The A-side 138 case checks exactly these.
+				if (const UK2Node_Event* EventNode = Cast<UK2Node_Event>(Node))
+				{
+					NodeEntry->SetStringField(TEXT("eventName"), EventNode->EventReference.GetMemberName().ToString());
 				}
 				TArray<TSharedPtr<FJsonValue>> PinEntries;
 				for (const UEdGraphPin* Pin : Node->Pins)
@@ -1618,19 +1667,44 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAddBlueprintNode(const TSh
 		return Result;
 	}
 
-	// Check kind first — 'self' nodes don't require a name.
+	// Check kind first — some node families identify themselves without 'name':
+	//  * 'self' takes no member at all;
+	//  * 'componentBoundEvent' uses 'component' + 'function' (see the branch at
+	//    line 3053: 'name' is only an optional IR reference and the generated
+	//    BndEvt__ function name is not author-chosen). The 138 case passes exactly
+	//    those two fields, and the generic gate below used to reject it before the
+	//    kind-specific validation could run.
 	FString KindCheck;
 	Payload->TryGetStringField(TEXT("kind"), KindCheck);
 	KindCheck = KindCheck.ToLower();
 	const bool bSelfKind = KindCheck == TEXT("self");
+	const bool bComponentBoundEventKind = KindCheck == TEXT("componentboundevent");
+	// 'event' names the blueprint/UserWidget lifecycle event through 'function'
+	// (PreConstruct / Construct / Tick / ...), not through 'name' - the same field
+	// the 138 case uses for every lifecycle and input event.
+	const bool bEventKind = KindCheck == TEXT("event");
 
-	if (!bSelfKind)
+	if (!bSelfKind && !bComponentBoundEventKind && !bEventKind)
 	{
 		if (!Payload->TryGetStringField(TEXT("name"), MemberName) || MemberName.IsEmpty())
 		{
 			Result->SetBoolField(TEXT("added"), false);
 			Result->SetStringField(TEXT("reason"), TEXT("Required fields: path (blueprint asset path), name; optional kind ('getter'/'setter' - variable access nodes, 'macro' - macro instance, 'temporaryVariable' - event-graph local variable read node (optional params[0].type declares the variable type), 'assignment' - local variable write node (engine-named Variable/Value data pins); omitted or 'function' - function-call/event node, discover candidates via list_blueprint_catalog); for kind function: class (owner class for library functions, e.g. KismetSystemLibrary); native data construction nodes (kind omitted, name = one of MakeArray/MakeSet/MakeMap/MakeStruct/BreakStruct): MakeArray/MakeSet take 'inputs' (int, element count, default 1), MakeMap takes 'inputs' (int, key-value pair count, default 1), MakeStruct/BreakStruct take 'struct' (struct name or path, e.g. Vector, LinearColor, /Script/CoreUObject.Vector); graphName (target graph, defaults to the first event graph), x/y (node position, defaults to the right of the rightmost node)"));
 			return Result;
+		}
+	}
+	else if (bEventKind)
+	{
+		// Two spellings are in use: 138 names lifecycle events via 'function', 137 names
+		// Construct via 'name'. Read 'name' first, then let a non-empty 'function' win.
+		FString EventFunction;
+		if (Payload->TryGetStringField(TEXT("name"), EventFunction) && !EventFunction.IsEmpty())
+		{
+			MemberName = EventFunction;
+		}
+		if (Payload->TryGetStringField(TEXT("function"), EventFunction) && !EventFunction.IsEmpty())
+		{
+			MemberName = EventFunction;
 		}
 	}
 
@@ -1791,6 +1865,18 @@ bool bExternalMember = false;
 		}
 		if (Function == nullptr)
 		{
+			if (bEventKind)
+			{
+				// An event node must override a REAL UFunction on the parent class. Falling through to
+				// bSelfMember/CustomEvent made prose names (StartDrag / Char Input / MouseMove from the
+				// requirement docs) create dead CustomEvents that compile with "function not found" errors
+				// while the step only saw a generic zero-pin failure (owner report 2026-11-23). Refuse here,
+				// with the exact reason, before any node exists.
+				Result->SetBoolField(TEXT("added"), false);
+				Result->SetStringField(TEXT("reason"),
+					FString::Printf(TEXT("No blueprint/UserWidget event named '%s' on this blueprint's parent class"), *MemberName));
+				return Result;
+			}
 			if (ClassName.IsEmpty())
 			{
 				// Blueprint internal self-call: called function (e.g. DSL inline declared support function) not yet compiled
@@ -3089,6 +3175,26 @@ bool bExternalMember = false;
 			return Result;
 		}
 
+		// One widget property accepts ONE handler: FDelegateEditorBinding::operator== compares
+		// ObjectName + PropertyName only (WidgetBlueprint.h:155-160), and a ComponentBoundEvent
+		// registers exactly one binding. A second node for the same component+delegate cannot be
+		// expressed, so refuse it here instead of stacking two nodes the engine will drop.
+		for (UEdGraphNode* ExistingNode : Graph->Nodes)
+		{
+			if (const UK2Node_ComponentBoundEvent* Existing = Cast<UK2Node_ComponentBoundEvent>(ExistingNode))
+			{
+				if (Existing->ComponentPropertyName == FName(*ComponentVarName)
+					&& Existing->DelegatePropertyName == FName(*EventName))
+				{
+					Result->SetBoolField(TEXT("added"), false);
+					Result->SetStringField(TEXT("reason"),
+						FString::Printf(TEXT("'%s.%s' is already bound; one widget property accepts a single handler"),
+							*ComponentVarName, *EventName));
+					return Result;
+				}
+			}
+		}
+
 		UK2Node_ComponentBoundEvent* BoundNode = NewObject<UK2Node_ComponentBoundEvent>(Graph);
 		BoundNode->CreateNewGuid();
 		BoundNode->PostPlacedNewNode();
@@ -3387,11 +3493,16 @@ else if (bLevelLiteral)
 			EventNode->CreateNewGuid();
 			EventNode->PostPlacedNewNode();
 			EventNode->SetFlags(RF_Transactional);
-			EventNode->AllocateDefaultPins();
 			EventNode->bCommentBubblePinned = true;
 			EventNode->bCommentBubbleVisible = true;
 			EventNode->NodePosX = PosX;
 			EventNode->NodePosY = PosY;
+			// Exact engine order (Kismet2.cpp:656-679): position/comment flags, allocate pins,
+			// metadata, THEN add to the graph. Allocating before AddNode - or omitting the
+			// DefaultGraphNode metadata - leaves the generated signature pins incomplete on
+			// FEventReply/UPARAM(ref) events (run 20261122_2056: "cannot be overridden").
+			EventNode->AllocateDefaultPins();
+			UEdGraphSchema_K2::SetNodeMetaData(EventNode, FNodeMetadata::DefaultGraphNode);
 			Graph->AddNode(EventNode);
 			NewNode = EventNode;
 		}
@@ -3467,8 +3578,34 @@ else if (bLevelLiteral)
 	if ((Blueprint->Status == BS_Error || Blueprint->Status == BS_Unknown)
 		&& NewNode->Pins.Num() == 0)
 	{
+		// The dead node must not stay in the graph: it keeps producing the same compile error on
+		// every later compile (Q3's rejected probe names StartDrag/Char Input/... left in Umg_Evt3_A,
+		// owner report 2026-11-23) while the tool only saw a generic reason. Remove it and put the
+		// concrete compiler messages into reason so a caller that reads only reason still learns
+		// what the engine refused.
+		FString ErrorDetail;
+		const TArray<TSharedPtr<FJsonValue>>* Messages = nullptr;
+		if (Result->TryGetArrayField(TEXT("compileMessages"), Messages))
+		{
+			for (const TSharedPtr<FJsonValue>& MsgValue : *Messages)
+			{
+				const TSharedPtr<FJsonObject>* MsgObj = nullptr;
+				int32 Severity = 1;
+				FString Msg;
+				if (MsgValue.IsValid() && MsgValue->TryGetObject(MsgObj) && MsgObj->IsValid()
+					&& (*MsgObj)->TryGetNumberField(TEXT("severity"), Severity) && Severity == 0
+					&& (*MsgObj)->TryGetStringField(TEXT("message"), Msg) && !Msg.IsEmpty())
+				{
+					if (!ErrorDetail.IsEmpty()) ErrorDetail += TEXT("; ");
+					ErrorDetail += Msg;
+				}
+			}
+		}
+		NewNode->DestroyNode();
 		Result->SetStringField(TEXT("reason"),
-			TEXT("Node is unresolved (zero pins after compile) - response carries no 'added'; see compileMessages"));
+			FString::Printf(TEXT("Node is unresolved (zero pins after compile) - %s"),
+				ErrorDetail.IsEmpty() ? TEXT("no compiler message") : *ErrorDetail));
+		Result->SetBoolField(TEXT("added"), false);
 		return Result;
 	}
 	Result->SetBoolField(TEXT("added"), true);
@@ -3982,6 +4119,10 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPinDefaultValue(const T
 		return Result;
 	}
 
+	// The value field is a plain string by design. An FText's {namespace, key} identity cannot live on a
+	// pin (see the text branch below: the persistent carrier is a single FString), so this command
+	// deliberately accepts no identity parameters - the trio belongs to the property layer only.
+
 	UBlueprint* Blueprint = ResolveBlueprint(AssetPath);
 	if (Blueprint == nullptr)
 	{
@@ -4162,7 +4303,28 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPinDefaultValue(const T
 		// Route through the schema's text setter like object pins route
 		// through TrySetDefaultObject - it validates non-transient text,
 		// writes DefaultTextValue and fires PinDefaultValueChanged.
-		Schema->TrySetDefaultText(*Pin, FText::FromString(Value));
+		// A text pin's FText can carry an identity. Two carriers exist and they behave differently:
+		//  * a user-defined pin (function entry/result) persists only one FString in FUserPinInfo
+		//    (K2Node_EditablePinBase.h:35-37); a fabricated namespace/key there resolves against a
+		//    missing localization table and the reopened pin reads empty (owner evidence 2026-11-22).
+		//  * an engine function pin (e.g. UKismetSystemLibrary.MakeLiteralText's Value) serializes
+		//    DefaultTextValue as a full FText, history included, so NSLOCTEXT identity survives save.
+		// The value field therefore accepts the engine's own text export syntax. A plain string keeps
+		// the historical FromString behaviour; NSLOCTEXT/LOCTEXT/INVTEXT/quoted literals are parsed
+		// with their identity intact. No PackageNamespace is supplied, so the authored namespace/key
+		// is not rewritten (Text.cpp:ReadFromBuffer_ComplexText).
+		FText PinText;
+		if (Value.StartsWith(TEXT("NSLOCTEXT(")) || Value.StartsWith(TEXT("LOCTEXT("))
+			|| Value.StartsWith(TEXT("INVTEXT(")) || Value.StartsWith(TEXT("TEXT(")))
+		{
+			PinText = FTextStringHelper::CreateFromBuffer(*Value);
+		}
+		else
+		{
+			PinText = FText::FromString(Value);
+		}
+		FTextStringHelper::WriteToBuffer(Pin->DefaultValue, PinText);
+		Schema->TrySetDefaultText(*Pin, PinText);
 	}
 	else
 	{

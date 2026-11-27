@@ -1,104 +1,103 @@
-# ForgeMind DSL (Domain-Specific Language)
+﻿# ForgeMind DSL (Domain-Specific Language)
 
-> Tento dokument vysvětluje, co je ForgeMind DSL, jak funguje a jakou roli hraje v celém systému. Je určen pro vývojáří, kteří chtějí porozumět nebo používat ForgeMind DSL.
+> Tento dokument vysvětluje, co je ForgeMind DSL, jak funguje a jakou roli hraje v celém systému. Je určen vývojářům, kteří chtějí ForgeMind DSL pochopit nebo jej používat.
 
 ---
 
 ## 1. Co je DSL
 
-**DSL (Domain-Specific Language)** je **deklarativní kódový kanál** ve ForgeMind pro AI k hromadnému vytváření nebo úpravě herních aktiv engine.
+**DSL (Domain-Specific Language, jazyk specifický pro doménu)** je ve ForgeMind **deklarativní kódový kanál**, kterým AI hromadně vytváří či upravuje assety herního enginu.
 
-Umožňuje AI používat čitelný text napsaný v syntaktickém stylu podobném C# k popisu aktiv, která mají být vytvořena nebo upravena (jako jsou Blueprints, Materiály, Behavior Trees atd.), pak je převést do strukturované IR (Intermediate Representation) pomocí překladačů a odeslat do editoru engine k aplikaci.
+Umožňuje AI popsat v čitelném textu blízkém syntaxi C# assety enginu, které mají být vytvořeny nebo upraveny (například blueprinty, materiály, behavior tree), a ty jsou poté translatorem převedeny na strukturovanou intermediární reprezentaci (IR, Intermediate Representation), která se odešle do editoru enginu k aplikaci.
 
 ### 1.1 Základní model
 
-Klíčem k pochopení ForgeMind DSL je následující pipeline:
+Pochopení ForgeMind DSL spočívá v pochopení následující pipeline:
 
 ```
 AI
-  ↓  vydá řetězec DSL
+  ↓  输出 DSL 字符串
 DSL
-  ↓  překlad překladačem
-IR (Mezilehlá reprezentace)
-  ↓  přenos přes Bridge
-Companion (adaptér engine)
-  ↓  aplikace
-Aktivum engine
+  ↓  翻译器翻译
+IR（中间表示）
+  ↓  Bridge 传输
+Companion（引擎适配器）
+  ↓  应用
+Engine Asset（引擎资产）
 ```
 
-Tento pipeline je rozdělen do dvou fází:
+Tato pipeline se dělí na dvě fáze:
 
-- **Překladová fáze** (strana serveru MCP): Text DSL je převeden do IR JSON analyzeem. Překladač pouze provádí syntaktickou analýzu; nekompiluje, neřeší vnější reference a nepřistupuje na disk. Jakákoliv chyba překladu ukončí celou dávku a IR nebude odeslána do engine.
-- **Aplikační fáze** (strana engine): Companion přijme IR JSON a aplikuje operace vytvoření/aktualizace/smazání aktivum po aktivu. Selhání jednoho aktiva neovlivní ostatní aktiva ve stejné dávce.
+- **Fáze překladu** (na straně MCP serveru): text DSL je parserem přeložen na IR JSON. Translator provádí pouze syntaktickou analýzu – nekompiluje, neřeší externí reference a nepřistupuje na disk. Jakákoli chyba překladu ukončí celou dávku a IR se do enginu neodešle.
+- **Fáze aplikace** (na straně enginu): Companion přijme IR JSON a postupně po jednotlivých assetech aplikuje operace create/update/delete. Selhání jednoho assetu neovlivní ostatní assety ve stejné dávce.
 
-### 2.2 Vztah mezi DSL a MCP Action
+### 1.2 Vztah DSL a MCP Action
 
-Schopnosti AI řízení ve ForgeMind pocházejí ze dvou typů nástrojů:
+Schopnost ForgeMind ovládat engine prostřednictvím AI vychází ze dvou typů nástrojů:
 
-| Rozměr | MCP Action | DSL |
-|--------|-----------|-----|
-| Granularita | Přesné řízení jedné entity | Hromadné deklarativní vytvoření/úprava |
-| Přiklad | Přidat proměnnou, připojit drát | Blok textu, který vytvoří celé aktivum Blueprint |
-| Kanál | Odesláno přímo do engine přes Bridge | Nejprve přeloženo do IR, pak odesláno přes Bridge |
-| Role | Jemné ladění | Celková architektura |
+| Dimenze | MCP Action | DSL |
+|------|-----------|-----|
+| Granularita | Precizní ovládání jedné entity | Hromadné deklarativní vytváření/úpravy |
+| Příklad | Přidání jedné proměnné, propojení jednoho uzlu | Jediný text vytvoří celý asset blueprintu |
+| Kanál | Přímo přes Bridge do enginu | Nejprve překlad na IR, poté odeslání přes Bridge |
+| Zaměření | Ladění detailů | Výstavba celkové architektury |
 
-Obě jsou **doplňkové** — DSL se stará o hromadnou konstrukci „od nuly", zatímco Action se stará o přesné ladění „dobré k vynikající".
+Oba přístupy se **doplňují** – DSL zajišťuje hromadné budování „od nuly", Action zajišťuje přesné ladění „od funkčního k lepšímu".
 
 ---
 
-## 2. Kde DSL Zapadá do Systému
+## 2. Postavení DSL v systému
 
 ```
-┌──────────────┐   MCP   ┌──────────────────────────┐
-│  Klient AI    │ ◄────► │  ForgeMindServer (host)   │
-└──────────────┘         │  • Přijímá řetězec DSL     │
-                         │  • Vyvolá přeoběl k výrobě │
-                         │    IR                      │
-                         │  • OdešleIR přes Bridge    │
-                         └────────────┬─────────────┘
-                                      │ lokální TCP most
-                         ┌────────────▼─────────────┐
-                         │  Companion (adapt. enginu)│
-                         │  • Přijímá IR            │
-                         │  • Aplikuje na aktivum   │
-                         │  • Konpiluje / Ukládá      │
-                         └──────────────────────────┘
+┌─────────────┐   MCP   ┌──────────────────────────┐
+│  AI 客户端    │ ◄────► │  ForgeMindServer（宿主）   │
+└─────────────┘         │  • 接收 DSL 字符串           │
+                        │  • 调用翻译器产出 IR          │
+                        │  • 通过 Bridge 发送 IR       │
+                        └────────────┬─────────────┘
+                                     │ 本地 TCP 桥
+                        ┌────────────▼─────────────┐
+                        │  Companion（引擎适配器）    │
+                        │  • 接收 IR                │
+                        │  • 逐资产应用              │
+                        │  • 编译 / 保存             │
+                        └──────────────────────────┘
 ```
 
-Pozice DSL ve ForgeMind:
-- AI vydá deklarační text DSL
-- Nástroj MCP `dsl` přijme text a vyvolá překladač k výrobě IR JSON
-- IR JSON je odesláno do editoru živého engine přes TCP Bridge
-- Companion (adaptér engine) to aplikuje v editoru k dokončení generace aktiv
+Postavení DSL ve ForgeMind:
+- AI vypisuje deklarativní text DSL
+- MCP nástroj `dsl` text přijme a zavolá translator, který vytvoří IR JSON
+- IR JSON se odešle přes TCP Bridge do běžícího editoru enginu
+- Companion (adaptér enginu) jej v editoru aplikuje a dokončí vytvoření assetu
 
 ---
 
-## 3. Základní Syntaktický Styl DSL
+## 3. Základní styl syntaxe DSL
 
-DSP si půjčuje syntaktickou formu C#, ale **neprochází C# kompilátorem**. Napodobuje konvence psaní C#, ale spravuje vnitřní sémantickou analýzu kompilátoru kontrola typu, řešení přetížení atd. v samotném překladačí.
+DSL přebírá tvar syntaxe C#, ale **neprochází kompilátorem C#**. Napodobuje zvyklosti zápisu v C#, avšak sémantickou analýzu, kterou by jinak prováděl kompilátor (kontrola typů, rozlišení přetížení atd.), přebírá translator sám.
 
-### 3.1 Struktura Bloků Deklarace
+### 3.1 Struktura deklaračního bloku
 
-Každý blok deklarace DSL je deklarace třídy nejvyššího úrovne (nebo struct/enum) s `[Atribut]`:
+Každý deklarační blok DSL je deklarace třídy (nebo struct/enum) nejvyšší úrovně s `[Attribute]`:
 
 ```csharp
-[DomainAttr(Path = "/Game/Path/ResourceName", Mode = Create)]
+[DomainAttr(Path = "/Game/Path/AssetName", Mode = Create)]
 [AdditionalAttributes]
-public class ResourceName
+public class AssetName
 {
-    // deklarace členů: proměnné, komponenty, funkce atd.
+    // 变量、组件、函数等成员声明
 }
 ```
 
 ### 3.2 Režimy Create / Update / Delete
 
-Všechny domény jednotně podporují tři provozní režimy:
+Všechny domény jednotně podporují tři režimy operace:
 
-| Hodnota režimu | Význam | Užitečné zatížení |
-|----------------|--------|-------------------|
-| `Create` | Vytvořit nové aktivum | `definition` (kompletní definice aktiva) |
-| `Update` | Upravit existující aktivum | `patches` (pole cílového stavu podle členů) |
-| `Delete` | Smazat celé aktivum | prázdné `patches` |
+| Hodnota Mode | Význam | Payload |
+|---------|------|------|
+| `Create` | Vytvoří nový asset | `definition` (úplná definice assetu) |
+| `Update` | Upraví existující asset | `patches` (pole cílových stavů na úrovni členů) |
+| `Delete` | Smaže celý asset | prázdné `patches` |
 
 **Příklad Create:**
 ```csharp
@@ -115,15 +114,15 @@ public class BP_Chest
 [Blueprint(Path = "/Game/Blueprints/BP_Chest", Mode = Update)]
 public class BP_Chest
 {
-    [Variable] float MaxHealth = 200f;     // není v aktivu → přidej
+    [Variable] float MaxHealth = 200f;     // 资产中不存在 → 添加
     [Variable(Category = "Stats")]
-    float Health = 90f;                    // již je v aktivu → nahraď
-    [Delete]                              // označit ke smazání
-    float LegacyVariable;                  // → smazat existujícího člena
+    float Health = 90f;                    // 资产已存在 → 替换
+    [Delete]                              // 标注删除
+    float LegacyVariable;                  // → 删除已有成员
 }
 ```
 
-Skutečný typ operace (add / replace / delete) je odvozen Companionem na základě existence člena v cílovém aktivu a přítomnosti anotace `[Delete]` — nikoliv deklarováno explicitně v DSP.
+Skutečný typ operace u Delete (add / replace / delete) odvozuje Companion podle toho, zda člen v cílovém assetu existuje a zda je označen `[Delete]`, nikoli z deklarace DSL.
 
 **Příklad Delete:**
 ```csharp
@@ -131,15 +130,15 @@ Skutečný typ operace (add / replace / delete) je odvozen Companionem na zákla
 public class BP_OBSOLETE { }
 ```
 
-### 3.3 Odkazování na Další Aktiva — using alias
+### 3.3 Odkazování na jiné assety – aliasy using
 
-DSP podporuje syntaxi aliasů `using` pro zjednodušení křížových odkazů:
+DSL podporuje syntaxi aliasů using, která zjednodušuje odkazy mezi assety:
 
 ```csharp
-// using na úrovni souboru (platí pro všechny bloky)
+// 文件级 using（对所有块生效）
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// using na úrovni bloku (platí pouze pro tento blok)
+// 块内 using（仅该块有效）
 [Blueprint(Path = "/Game/Chest/BP_GoldenChest", Mode = Create)]
 public class BP_GoldenChest
 {
@@ -148,31 +147,31 @@ public class BP_GoldenChest
 }
 ```
 
-Toto je syntaktická konvence DSL — `using` mapuje identifikátory na řetězce cesty aktivu pro snadné odkazy v deklaracích.
+Jde o syntaktickou konvenci DSL – pomocí `using` lze namapovat identifikátor na řetězec cesty assetu, což usnadňuje odkazování v deklaracích.
 
-### 3.4 Odkazy Typů Mezi Bloky
+### 3.4 Odkazy typu mezi bloky
 
-Kromě explicitního `using` také DSP podporuje implicitní odkazy typů mezi bloky:
+Kromě explicitního using podporuje DSL také implicitní odkazy typu mezi bloky:
 
-Pokud je deklarace nejvyššího úrovně `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }`, identifikátor `BP_Hunter` může být použit přímo v následujících blocích a automaticky se přeloží do cesty aktiva `"/Game/AI/BP_Hunter"`.
+Pokud je některá deklarace nejvyšší úrovně `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }`, lze v následujících blocích přímo použít identifikátor `BP_Hunter`, který se automaticky vyhodnotí jako cesta assetu `"/Game/AI/BP_Hunter"`.
 
 ### 3.5 Komentáře
 
-DSP podporuje komentáře ve stylu C#:
-- `//` jednořádkové komentáře
-- `/* */` blokové komentáře
+DSL podporuje komentáře ve stylu C#:
+- `//` jednořádkový komentář
+- `/* */` blokový komentář
 
 Komentáře nevytvářejí žádný výstup IR.
 
 ---
 
-## 4. IR (Zprostředkující Reprezentace)
+## 4. IR (intermediární reprezentace)
 
-IR je mezilehlý překladatelský artefakt mezi překladačem a Companionem — strukturovaný popis aktiva ve formátu JSON. Je to "mostový jazyk" mezi DSP a enginem.
+IR je mezivýsledek překladu mezi translatorem a Companionem – strukturovaný popis assetu ve formátu JSON. Je to „jazyk mostu" mezi DSL a enginem.
 
-### 4.1 Dávkové IR vs. IR Jednoho Aktiva
+### 4.1 Batch IR a IR jednoho assetu
 
-**Dávkové IR** (více aktiv):
+**Batch IR** (hromadné zpracování více assetů):
 ```json
 {
   "version": "5.6",
@@ -184,7 +183,7 @@ IR je mezilehlý překladatelský artefakt mezi překladačem a Companionem — 
 }
 ```
 
-**IR Jednoho Aktiva:**
+**IR jednoho assetu**:
 ```json
 {
   "version": "5.6",
@@ -197,59 +196,56 @@ IR je mezilehlý překladatelský artefakt mezi překladačem a Companionem — 
 }
 ```
 
-### 4.2 Tabulka polí IR jednoho aktiva
+### 4.2 Popis polí IR jednoho assetu
 
 | Pole | Typ | Popis |
-|------|-----|-------|
-| `version` | string | Verze engine (např. `"5.6"`), musí přesně odpovídat hlavní verzi engine |
-| `assetType` | string | Typ domény (blokem Atributu určeném) |
-| `path` | string | Cesta k aktivu (vyžadováno) |
+|------|------|------|
+| `version` | string | Verze enginu (např. `"5.6"`), musí přesně odpovídat hlavní verzi enginu |
+| `assetType` | string | Typ domény (určený Attribute na bloku) |
+| `path` | string | Cesta assetu (povinné) |
 | `mode` | string | `create` / `update` / `delete` |
-| `compile` | bool | Zda kompilovat po aplikaci (výchozí true) |
-| `save` | bool | Zda uložit na disk po aplikaci |
-| `patches` | array | Vyžadováno pro režim update (cílový stav člena, bez pole op) |
-| `definition` | object | Vyžadováno pro režim create (kompletní definice aktiva) |
+| `compile` | bool | Zda po aplikaci kompilovat (výchozí true) |
+| `save` | bool | Zda po aplikaci uložit na disk |
+| `patches` | array | Povinné v režimu update (cílové stavy na úrovni členů, bez pole op) |
+| `definition` | object | Povinné v režimu create (úplná definice assetu) |
 
-> **Omezení režimu/užitečného zatížení**: `mode=create` musí nést `definition` a nesmí obsahovat `patches`; `mode=update` musí nést `patches` a nesmí obsahovat `definition`; `mode=delete` nese prázdné `patches`. Jakákoliv nekonzistence je neplatné užitečné zatížení.
+> **Silné omezení režimu a payloadu**: `mode=create` musí nést `definition` a nesmí obsahovat `patches`; `mode=update` musí nést `patches` a nesmí obsahovat `definition`; `mode=delete` nese prázdné `patches`. Neodpovídající kombinace je neplatný payload.
 
-### 4.3 Obousměrná Symetrie
+### 4.3 Obousměrná symetrie
 
-IR ForgeMind používá **stejnou strukturu užitečného zatížení** jak ve "směru zápisu" (`apply_asset_ir`), tak ve "směru čtení" (`get_asset_ir`):
+IR ve ForgeMind používá **stejnou strukturu payloadu** ve „směru zápisu" (`apply_asset_ir`) i ve „směru čtení" (`get_asset_ir`):
 
 | Směr | Příkaz | Hodnota `mode` |
-|------|--------|-------------|
+|------|------|----------|
 | Zápis | `apply_asset_ir` | `create` / `update` / `delete` |
 | Čtení | `get_asset_ir` | `read` |
 
-To umožňuje AI „číst → upravit mode → zpět zapsat" bez převodu schématu.
+Díky tomu může AI provést „načtení → změna mode → zápis zpět" na stejném IR bez konverze schématu.
 
 ---
 
-## 5. Rozpoznání a Směrování Domény
+## 5. Rozpoznání domény a směrování
 
-### 5.1 Atributy Určují Domény
+### 5.1 Doménu určuje Attribute
 
-Každý blok deklarace v řetězci DSL je automaticky směrován ke svému typu aktiva pomocí značky `[Atribut]`:
+Každý deklarační blok v řetězci DSL automaticky určí typ assetu podle `[Attribute]`, který nese:
 
 ```csharp
-[Blueprint(Path = "...")]          // → překladač Blueprint → assetType = "blueprint"
-[Material(Path = "...")]           // → překladač Materiálůu  → assetType = "material"
-[BehaviorTree(Path = "...")]       // → překladač Behavior Tree → assetType = "behavior_tree"
+[Blueprint(Path = "...")]          // → 蓝图翻译器 → assetType = "blueprint"
+[Material(Path = "...")]           // → 材质翻译器 → assetType = "material"
+[BehaviorTree(Path = "...")]       // → 行为树翻译器 → assetType = "behavior_tree"
 ```
 
-**Mapovací tabulka Atributů → assetType:**
+**Mapovací tabulka Attribute → assetType** (odpovídá jedna ku jedné položce `DomainMap` v `OpenSource\ForgeMindServer\DSL\ParserFactory.cs`, celkem 28 položek; pořadí tabulky je pořadím deklarace ve zdrojovém kódu – nejprve specifické atributy, poté obecné):
 
-| Atribut | Typ Aktiva |
-|---------|------------|
-| `[Blueprint]` | `blueprint` |
+| Attribute | assetType |
+|-----------|-----------|
 | `[WidgetBlueprint]` | `widget_blueprint` |
-| `[Material]` | `material` / `material_instance_constant` |
+| `[AnimBlueprint]` | `anim_blueprint` |
+| `[MaterialInstance]` | `material_instance_constant` |
 | `[MaterialFunction]` | `material_function` |
 | `[BehaviorTree]` | `behavior_tree` |
 | `[Blackboard]` | `blackboard` |
-| `[AnimBlueprint]` | `anim_blueprint` |
-| `[Enum]` | `user_defined_enum` |
-| `[Struct]` | `user_defined_struct` |
 | `[InputAction]` | `input_action` |
 | `[InputMappingContext]` | `input_mapping_context` |
 | `[NiagaraEmitter]` | `niagara_emitter` |
@@ -261,25 +257,37 @@ Každý blok deklarace v řetězci DSL je automaticky směrován ke svému typu 
 | `[FoliageType]` | `foliage_type` |
 | `[PhysicsAsset]` | `physics_asset` |
 | `[PaperFlipbook]` | `paper_flipbook` |
+| `[PaperTileMap]` | `paper_tile_map` |
+| `[PaperSprite]` | `paper_sprite` |
 | `[LevelSequence]` | `level_sequence` |
-| … | … |
+| `[Enum]` | `user_defined_enum` |
+| `[Struct]` | `user_defined_struct` |
+| `[Material]` | `material` |
+| `[LevelBlueprint]` | `level_blueprint` |
+| `[BlueprintFunctionLibrary]` | `blueprint_function_library` |
+| `[MacroLibrary]` | `blueprint_macro_library` |
+| `[BlueprintInterface]` | `blueprint_interface` |
+| `[Blueprint]` | `blueprint` |
 
-> Výše uvedená tabulka mapuje všechny aktuálně známé domény. Pro přidání nové domény je pouze potřeba registrovat nového mapování Atributů → překladač na straně převodu — hostitelský rámec nevyžaduje žádné změny.
+> Tabulka je podkladem pro **rozpoznání domény** na straně hostitele (určuje `assetType`); zda je pro danou doménu skutečně k dispozici translator, závisí na tom, zda je zaregistrován odpovídající `ITranslator` (viz §9). `material_instance_constant` se deklaruje pomocí `[MaterialInstance]` a neodvozuje se z `[Material]`.
 
-### 5.2 Pravidla Směrování
+### 5.2 Pravidla směrování
 
-- Analyzátor provádí přesné porovnání jména pro každý blok deklarace (na úrovni tokenu, nikoliv podřetězec)
-- Pokud je přítomno více Atributů, první v mapovací tabulce vítězí (`[WidgetBlueprint]` má přednost před `[Blueprint]`)
-- **Nerozpoznaný Atribut se tišě nevrátí zpět** — hlásí chybu a ukončí celou dávku
+- Parser pro každý deklarační blok používá pouze **text hlavičky deklarace** (od začátku bloku po první `{` nebo `;` bez uvozovek) k porovnání názvu domény, a proto se Attribute na úrovni členů na rozpoznání domény nepodílejí
+- Porovnání je přesné na úrovni tokenů (regulární výraz `\[([A-Za-z_][A-Za-z0-9_]*)` zachytí název atributu a ten se v mapovací tabulce vyhledá přesně pomocí Ordinal), nejde o porovnávání podřetězců
+- Pokud se v jednom bloku vyskytne více Attribute, **použije se první atribut v pořadí zápisu ve zdrojovém kódu, který odpovídá mapovací tabulce** (nikoli v pořadí tabulky):
+  - `[WidgetBlueprint(Path="...")]` → `widget_blueprint`
+  - Pokud je zápis `[Serializable]`, `[Blueprint(Path="...")]`, `[WidgetBlueprint]` s `[Blueprint]` vpředu, odpovídá to `blueprint` – specifické atributy musí být zapsány před obecnými
+- **Nerozpoznaný Attribute nespadne tiše zpět**: pokud žádný atribut v bloku neodpovídá mapovací tabulce, vyhodí se `UnrecognizedDomainException` (`FM1001`) a celá dávka se ukončí
 
-### 5.3 Míchání Něikaet Domén v Jednom DSP
+### 5.3 Více domén v jedné DSL
 
-Jednotlivý řetězec DSP může obsahovat **libovolný počet deklaračních bloků libovolné domény**:
+Jeden řetězec DSL může obsahovat **libovolný počet deklaračních bloků libovolných domén**:
 
 ```csharp
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// ── Blok 1: doména Blueprint ──
+// ── 块 1：蓝图域 ──
 [Blueprint(Path = "/Game/AI/BP_Hunter", Mode = Create)]
 [Extends(typeof(Actor))]
 public class BP_Hunter
@@ -288,11 +296,11 @@ public class BP_Hunter
     float Health = 100f;
 }
 
-// ── Blok 2: doména Behavior Tree ──
+// ── 块 2：行为树域 ──
 [BehaviorTree(Path = "/Game/AI/BT_Hunter", Mode = Create)]
 public class BT_Hunter { }
 
-// ── Blok 3: doména Materiálů ──
+// ── 块 3：材质域 ──
 [Material(Path = "/Game/Materials/M_Wood", Mode = Create)]
 public function M_Wood
 {
@@ -301,139 +309,154 @@ public function M_Wood
 }
 ```
 
-Všechny deklarační bloky ve stejném DSP jsou překládány nezávisle, každý vytváří svou vlastní IR, smontované do jedné dávkové IR odeslané do engine společně přes Bridge.
+Všechny deklarační bloky ve stejné DSL se překládají nezávisle a každý vytváří vlastní IR; ta se sestaví do jedné Batch IR, která se přes Bridge odešle do enginu společně.
 
 ---
 
 ## 6. Bridge a Companion
 
-### 6.1 Přenos Bridge
+### 6.1 Přenos přes Bridge
 
-IR je odeslána do editoru engine přes lokální TCP most:
-- Vrstva mostu je zodpovědná za spolehlivé doručení IR na stranu enginu
-- Bridge je lokální infrastrukturou meziprocesové komunikace ForgeMind: strana hostitele udržuje server mostu, strana adaptéru enginu udržuje klienta mostu
+IR se odesílá přes lokální TCP most do editoru enginu:
+- Mostová vrstva zajišťuje spolehlivé doručení IR na stranu enginu
+- Bridge je lokální infrastruktura pro meziprocesovou komunikaci ve ForgeMind; na straně hostitele je provozován server mostu, na straně adaptéru enginu klient mostu
 
-### 6.2 Povinnosti Companion
+### 6.2 Odpovědnosti Companionu
 
-Companion je plugin adaptér uvnitř enginu (např. ForgeMindForUE). Jeho povinnosti zahrnují:
+Companion je adaptérový plugin uvnitř enginu (například ForgeMindForUE). Mezi jeho odpovědnosti patří:
 
-1. **Přijmout IR JSON** → odeslat do obsluhy domény enginu na základě `assetType`
-2. **Create**: Vytvořit kompletní aktivum z `definition` → zaregistrovat v registru aktiv → volitelně kompilovat → volitelně uložit na disk
-3. **Update**: Použít změny na úrovni člena z `patches` (add / replace / delete odvozeno Companionem)
-4. **Delete**: Vyložit balíček aktiva → odstranit z registru aktiv → smazat soubory na disku
-5. **Hodnocení výsledků**: Vrátit úspěch / chybu na aktivum; směr zápisu vrací `patchResults[].actualOp`
+1. **Příjem IR JSON** → podle `assetType` jej předá obsluze příslušné domény enginu
+2. **Create**: podle `definition` sestaví úplný asset → zaregistruje do registru assetů → volitelně zkompiluje → volitelně uloží na disk
+3. **Update**: podle `patches` aplikuje úpravy na úrovni členů (add / replace / delete odvozuje Companion)
+4. **Delete**: odpojí balíček assetu → odebere z registru assetů → smaže soubor na disku
+5. **Hlášení výsledků**: pro každý asset vrací success / error, ve směru zápisu vrací `patchResults[].actualOp`
 
-> Selhání jednoho aktiva neovlivní ostatní aktiva ve stejné dávce (bez transakčního vrácení). Toto je záměrná volba designu ve ForgeMind — stavový prostor aktiv editoru je velký, ceny transakcí jsou vysoké a částečný úspěch je vhodnější než všechno nebo nic.
+> Selhání jednoho assetu neovlivní ostatní assety ve stejné dávce (bez transakčního rollbacku). To je záměrná designová volba ForgeMind – stavový prostor assetů v editoru je rozsáhlý a transakce jsou nákladné, proto je částečný úspěch lepší než vzdát se všeho.
 
 ---
 
-## 7. Diagnostika a Zpracování Chyb
+## 7. Diagnostika a zpracování chyb
 
-Zpracování chyb DSP je rozděleno do dvou fází:
+Zpracování chyb v DSL probíhá ve dvou fázích:
 
-| Fáze | Typy Chyb | Zpracování |
+| Fáze | Typ chyby | Způsob zpracování |
 |------|----------|----------|
-| Překladová fáze (strana MCP) | Syntaktické chyby, nerozpoznané Atributy, chybějící vyžadované parametry | Jakákoliv chyba → celá dávka ukončena, IR není odesláno do Bridge |
-| Aplikační fáze (strana Companion) | Aktivum nenalezeno, typ nesoulad, chyba kompilace | Selhání jednotlivého aktiva neovlivní ostatní aktiva |
+| Fáze překladu (strana MCP) | Syntaktické chyby, nerozpoznaný Attribute, chybějící povinné parametry apod. | Jakákoli Error → ukončení celé dávky, IR nejde na Bridge |
+| Fáze aplikace (strana Companionu) | Asset neexistuje, nesoulad typu, selhání kompilace apod. | Selhání jednoho assetu neovlivní ostatní assety ve stejné dávce |
 
-Varování (Warn) během překladové fáze neukončí dávku, ale budou připojeny k textu odpovědi vrácenému AI.
+Upozornění (Warn) z fáze překladu neovlivní celou dávku, ale jsou připojena k textu odpovědi vrácené AI.
 
-### 7.1 Obvyklé Kódy Chyb Překladové Fáze
+### 7.1 Diagnostické kódy fáze překladu
 
-Několik příkladů kódů chyb (podrobnosti viz dokumentace domény):
+Diagnostické kódy fáze překladu se dělí na `FM1xxx` (vrstva frameworku / hromadného sestavování) a `FM11xx` (vrstva ověřování členů a volání). Při úrovni **Error** se celá dávka ukončí a IR nejde na Bridge; **Warning** se pouze zaznamená bez přerušení (viz `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`).
 
-| Kód Chyby | Význam |
-|----------|--------|
-| `FM1004` | Neplatná hodnota Mode |
-| `FM1005` | Chybí vyžadovaný parametr Path |
-| `FM1002` | Selhání překladu domény (obecný záložní kód) |
+| Kód chyby | Úroveň | Význam | Místo vyvolání |
+|--------|------|------|----------|
+| `FM1000` | Error | Kód DSL je prázdný | `BatchIRAssembler` |
+| `FM1001` | Error | Nerozpoznaná doména: žádný atribut v bloku není v `DomainMap`, nebo blok neobsahuje atribut domény | `ParserFactory.DetectAssetType` → `UnrecognizedDomainException` |
+| `FM1002` | Error | Selhání překladu domény (obecný záložní kód při výjimce translatoru) | `BatchIRAssembler` / translatory jednotlivých domén |
+| `FM1003` | Warning | V bloku se vyskytl člen bez označení doménovým atributem (např. v bloku AnimBlueprint chybí `[Variable]` / `[NativeOverride]` / `[BlueprintEvent]` / `[LinkLayer]`), tento člen je přeskočen | translatory jednotlivých domén |
+| `FM1004` | Error | Neplatná hodnota Mode, nebo na místě booleovského literálu obsah jiný než `true` / `false` | `DomainTranslatorBase.ResolveMode` / `ParseBoolLiteral` |
+| `FM1005` | Error | Chybí povinný parametr: `Mode` (`Create` / `Update` / `Delete`) nebo `Path` | `DomainTranslatorBase.ResolveMode` / `ResolvePath` |
+| `FM1006` | Error | V DSL není žádný deklarační blok nejvyšší úrovně (class / struct / enum) | `BatchIRAssembler` |
+| `FM1007` | Error | IR vytvořené blokem není platný JSON, nebo nejvyšší úroveň není objekt JSON | `BatchIRAssembler` |
+| `FM1101` | Warning | Translator narazil na neznámý / nepodporovaný člen nebo syntaxi, člen přeskočí a pokračuje | `BlueprintTranslator` / `BlueprintInterfaceTranslator` / `UserDefinedEnumTranslator` / `UserDefinedStructTranslator` |
+| `FM1102` | Error | Volaná funkce v prohledávaném indexu neexistuje, nebo existuje deklarace, ale žádné přetížení neodpovídá místu volání | `DslValidator` |
+| `FM1103` | Error | Počet pozičních argumentů překračuje počet parametrů funkce | `DslValidator` |
+| `FM1104` | Error | Pojmenovaný argument v parametrech funkce neexistuje | `DslValidator` |
 
-### 7.2 Hlavní Kódy Chyb na Úrovni Aktiva (Aplikační Fáze)
+> Uvedená tabulka vychází ze souborů `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`, `OpenSource\ForgeMindServer\DSL\ParserFactory.cs` a `Commercial\ForgeMind.Dsl\` (`BatchIRAssembler.cs`, `DomainTranslatorBase.cs`, `Validation\DslValidator.cs`, `Translators\`); část `FM11xx` patří k implementaci ověřování členů v komerčním pluginu.
 
-| Kód Chyby | Význam |
-|----------|--------|
-| `ASSET_NOT_FOUND` | Cesta aktiva neexistuje (scénáře update / delete) |
-| `ASSET_ALREADY_EXISTS` | Cesta již existuje (scénář create, bez přepsání ve výchozím nastavení) |
-| `ASSET_TYPE_MISMATCH` | Typ nesoulad |
-| `ASSET_LOCKED` | Aktivum je v editoru uzamčeno |
+### 7.2 Hlavní kódy chyb na úrovni assetu (fáze aplikace)
 
----
-
-## 8. Rozšíření Domén DSP
-
-### 8.1 Součásti Domény
-
-Kompletní doména DSP se skládá z následujících součástí:
-
-1. **Značka Atributu** — např. `[Blueprint]`, `[Material]`, používá se k rozpoznání směrování
-2. **Obvedomění Překladače Domény** — odpovědné za překlad deklarací DSP této domény do IR JSON
-3. **Dokumentace Syntaxe DSP** — definuje pravidla deklarace a parametry Atributů pro doménu
-4. **Dohoda o Schématu IR** — definuje strukturu JSON `definition` / `patches` domény
-5. **Dohlížitel Domény Companion** — odpovídající obvedomění na straně enginu, která aplikuje aktivum z IR v editoru
-
-### 8.2 Základní Kroky pro Přidání Nové Domény
-
-1. Definovat kořenový název Atributu domény (např. `[NewDomain]`)
-2. Implementovat překladač domény (zdědit základní třídu překladače, přepsat metody návštěvníka syntaktického stromu pro extrakci sémantiky domény, vyrobit IR JSON)
-3. Zaregistrovat se v rámci, aby analyzátor mohl najít překladač skrze `assetType`
-4. Napsat dokumentaci syntaxe DSP a dohody o schématu IR
-5. Implementovat odpovídající dohlížitel domény na straně Companion enginu
-
-Přidání nové domény **nevyžaduje žádné změny v hostitelském kódu** — rámec objeví nové překladače domény prostřednictvím mechanismu registrace.
-
-### 8.3 Principy Implementace Překladačů
-
-Překladače následují těmto smluvním pravidlům chování, která by měla být dodržena při rozšiřování domén DSP:
-
-- **Čistá Funkce**: Překladač přijímá řetězec DSP jako vstup a vydává IR JSON jako výstup, bez vedlejších efektů a bez zbytkového stavu. Stejný DSP vždy produkuje stejný IR.
-- **Pouze Syntaktická Analýza**: Překladače neprovádějí kompilaci C#, nepřistupují na disk, neřeší vnější aktiva; pouze překládají syntaktickou formu DSP do IR. Sémantická validace je odpovědností strany enginu.
-- **Obnova po Chybách**: Může tolerovat nesyntaktickou syntaxi DSP (např. přiřazení řetězce k aliasům `using`) bez přerušení překladu.
-- **Degradace Neznámé Syntaxe**: Při setkání se syntaxí, kterou nelze přesně přeložit, nahlásí varování namísto chyby a nechá to na aplikační fázi enginu.
+| Kód chyby | Význam |
+|--------|------|
+| `ASSET_NOT_FOUND` | Cesta assetu neexistuje (scénář update / delete) |
+| `ASSET_ALREADY_EXISTS` | Cesta již existuje (scénář create, ve výchozím nastavení se nepřepisuje) |
+| `ASSET_TYPE_MISMATCH` | Nesoulad typu |
+| `ASSET_LOCKED` | Asset je v editoru uzamčen |
 
 ---
 
-## 9. Open Source a Komerční Hranice
+## 8. Rozšiřování domén DSL
 
-Schopnosti DSP ForgeMind jsou rozděleny do dvou částí:
+### 8.1 Složení domény
 
-### 9.1 Open Source (Veřejné Jádro)
+Kompletní doména DSL se skládá z těchto částí:
 
-Otevřené jádro poskytuje rámec hostitele DSP:
+1. **Označení Attribute** – např. `[Blueprint]`, `[Material]`, slouží k rozpoznání při směrování
+2. **Implementace translatoru domény** – zajišťuje překlad deklarací DSL dané domény na IR JSON
+3. **Dokumentace syntaxe DSL** – definuje pravidla deklarací a parametry Attribute pro danou doménu
+4. **Konvence schématu IR** – definuje strukturu JSON pro `definition` / `patches` dané domény
+5. **Obsluha domény v Companionu** – odpovídající implementace na straně enginu, která aplikuje assety v editoru podle IR
 
-- **Vrstva Rámce DSP**: Odpovídá za analýzu řetězců DSP (rozdělení podle deklarace nejvyššího úrovně, rozpoznání Atributů a směrování k překladačům), rozhraní překladače a mechanismy registrace, diagnostické reporty a další infrastrukturu.
-- **Smlouva Pluginu a Registrační Mechanismus**: Nové překladače domény jsou objeveny registrací; hostitelský rámec nepotřebuje vloženou logiku větvení specifickou pro doménu.
-- **Open Source vylučuje Překladače Domény**: Specifická logika překladu domény (Blueprinty, Materiály, Stromy chování atd.) není součástí otevřeného jádra.
+### 8.2 Základní kroky pro přidání nové domény
 
-### 9.2 Komerční (Platené Rozšíření)
+1. Definujte název kořenového Attribute domény (např. `[NewDomain]`)
+2. Implementujte translator domény (zděďte základní třídu translatoru, přepište metody průchodu syntaktickým stromem pro extrakci sémantiky domény a vytvořte IR JSON)
+3. Zaregistrujte jej do frameworku, aby parser mohl podle `assetType` najít daný translator
+4. Napište dokumentaci syntaxe DSL a konvence schématu IR
+5. Implementujte odpovídající obsluhu domény na straně Companionu v enginu
 
-Modul komerčního rozšíření staví na otevřeném rámci a poskytuje:
+Přidání nové domény **nevyžaduje úpravu kódu hostitele** – framework objevuje translatory nových domén prostřednictvím registračního mechanismu.
 
-- Veškeré implementace specifických překladačů domén (Blueprint, Materiál, Strom chování, AnimBlueprint, Niagara, MetaSound, Chaos, Groom, Krajina, Fólie, Fyzika, Paper2D, Sequencer, …)
-- Vstupní bod nástroje MCP `sloužící jako bod spuštění pro překlad a distribuci DSP
-- Převodní IR podle domény, které provádějí doménově specifické zpracování, než je IR odesláno do enginu
+### 8.3 Principy implementace translatoru
 
-> Otevřené jádro definuje rámec a mechanismus rozšíření; konkrétní schopnosti domény (syntaxe a překladače DSP pro Blueprinty, Materiály, Stromy chování atd.) jsou poskytovány modulem komerčního rozšíření. Uživatele otevřeného jádra mohou registrovat vlastní překladače domény na základě rámce, aby rozšířili své vlastní schopnosti DSP.
+Translator se řídí následujícím kontraktem chování, který je třeba dodržet při rozšiřování domén DSL:
 
----
-
-## 10. Chování Omezení a Principy Designu
-
-| Značka | Chování DSP | Význam |
-|--------|----------|--------|
-| Syntaktický Styl | Inspirací C# | C# je jazyk s nejvíce tréninkovými daty AI, snižuje kognitivní zátěž |
-| Souřadice Uzlu | Nevyjádřeno v DSP | Zaměřuje se pouze na "co existuje a jak jsou propojeny" — topologická sémantika; rozložení je vygenerováno automaticky enginem |
-| Vyžadována Cesta | Ano | Jmenné konvence a příslučnost k modulu jsou explicitně rozhodovány AI |
-| Odpovídající Verze | Přesná hlavní verze | `verze` IR musí odpovídat hlavní verzi enginu |
-| Transakční Politika | Bez vracení | Částečné selhání aktiva v dávce neovlivní ostatní actives |
-| Zkušební Spuštění | Neexistuje | IR je odeslána pouze do enginu, nikoliv vrácena volajícímu |
-| Nerozpoznaný Atribut | Ukončí dávku | Tiché navrácení by způsobilo, že AI nevědomky vytvoří nesprávný typ aktiva |
-| Update patch | Vyjadřuje cílový stav | Patch nenese pole `op`; operace jsou odvozeny Companionem na základě existence člena |
+- **Čistá funkce**: vstupem translatoru je řetězec DSL, výstupem IR JSON, bez vedlejších efektů a bez zbytkového stavu. Zajišťuje, že stejná DSL vždy vytvoří stejné IR.
+- **Pouze syntaktická analýza**: translator neprovádí kompilaci C#, nepřistupuje na disk ani neřeší externí assety, pouze překládá syntaktický tvar DSL na IR. Sémantickou validaci zajišťuje strana enginu.
+- **Zotavení z chyb**: snese nestandardní zápisy v DSL (např. přiřazení řetězce aliasu using) a nepřeruší kvůli tomu překlad.
+- **Degradace neznámé syntaxe**: u syntaxe, kterou nelze přesně přeložit, ohlásí upozornění místo chyby a ponechá ji k řešení ve fázi aplikace v enginu.
 
 ---
 
-## 11. Rychlý Referenční
+## 9. Hranice open source a komerční části
 
-### Šablona Bloku deklarace DSP
+Schopnosti DSL ve ForgeMind se dělí na dvě části:
+
+### 9.1 OpenSource (veřejné jádro)
+
+Open-source jádro poskytuje hostitelský framework DSL, kód se nachází v `OpenSource\ForgeMindServer\DSL\`:
+
+- **Rámec parseru**: `ParserFactory.cs` (jednorázové `ParseText` přes Roslyn → rozdělení na bloky podle deklarací nejvyšší úrovně → rozpoznání `assetType` z atributů v hlavičce, včetně 28 položek mapování `DomainMap`), `UnrecognizedDomainException.cs`
+- **Rozšiřovací kontrakt a registry**: `ITranslator.cs` / `TranslatorRegistry.cs` (registrace a vyhledávání translatorů domén), `IIrConverter.cs` / `IrConverterRegistry.cs` (registrace IR konvertorů jednotlivých domén)
+- **Diagnostický kanál**: `DiagnosticReporter.cs` (`DiagnosticEntry` / `DiagnosticSeverity`, diagnostika a IR jsou dva oddělené kanály, diagnostika nevstupuje do payloadu Bridge)
+- **Katalog členů**: `Catalog\ParentAssetMemberIndex.cs` (index členů rodičovského assetu)
+- **Open source neobsahuje translatory domén**: konkrétní překladová logika domén (blueprint, materiál, behavior tree apod.) není součástí open-source jádra
+
+### 9.2 Commercial (komerční rozšíření)
+
+Komerční rozšiřující modul `Commercial\ForgeMind.Dsl\` poskytuje nad open-source frameworkem:
+
+- **Všechny konkrétní translatory domén**: `Translators\` (Blueprint, WidgetBlueprint, AnimBlueprint, BlueprintFunctionLibrary, BlueprintInterface, MacroLibrary, LevelBlueprint, Material, MaterialInstance, MaterialFunction, BehaviorTree, Blackboard, InputAction, InputMappingContext, NiagaraEmitter, NiagaraSystem, MetaSoundSource, ChaosSolver, GroomBinding, Landscape, FoliageType, PhysicsAsset, PaperFlipbook, PaperTileMap, PaperSprite, LevelSequence, UserDefinedEnum, UserDefinedStruct, dále sdílené `TranslatorKit.cs` a `GraphCallLowering.cs`)
+- **Hromadné sestavování a základní třídy**: `BatchIRAssembler.cs` (rozdělení na bloky → překlad → sestavení Batch IR, vytváří diagnostiku `FM1000`–`FM1007`), `DomainTranslatorBase.cs` (základ pro parsování a validaci Path / Mode)
+- **Ověřování členů / volání**: `Validation\DslValidator.cs` (`FM1102`–`FM1104`)
+- **Vstupní bod MCP nástroje `dsl`**: `DslTool.cs` + sestavení pluginu `DslPlugin.cs` / `DslRegistrar.cs` / `ForgeMind.Dsl.manifest.json`
+- **IR konvertory**: `PluginIrConverter.cs` (zpracování IR specifické pro doménu) ve spojení s `ParentAssetPrefetcher.cs` (předběžné načtení rodičovského assetu)
+
+> Open-source jádro definuje framework a rozšiřovací mechanismus; konkrétní doménové schopnosti (syntaxe DSL a translatory pro blueprinty, materiály, behavior tree apod.) poskytuje komerční rozšiřující modul. Uživatelé open source mohou na základě frameworku registrovat vlastní translatory domén a rozšířit tak své schopnosti DSL.
+
+---
+
+## 10. Omezení chování a principy designu
+
+| Štítek | Chování DSL | Význam |
+|------|----------|------|
+| Styl syntaxe | Napodobuje C# | C# je v trénovacích datech AI nejvíce zastoupen, což snižuje mentální zátěž |
+| Souřadnice uzlů | DSL je nevyjadřuje | Zaměřuje se pouze na topologickou sémantiku „co existuje a jak je to propojeno"; rozvržení generuje engine automaticky |
+| Path povinné | Ano | Konvence pojmenování a příslušnost k modulu určuje AI explicitně |
+| Shoda verzí | Přesná hlavní verze | `version` v IR musí odpovídat hlavní verzi enginu |
+| Transakční strategie | Bez rollbacku | Selhání části assetů ve stejné dávce neovlivní ostatní assety |
+| Zkušební běh | Neexistuje | IR se pouze odesílá do enginu a nevrací se volajícímu |
+| Nerozpoznaný Attribute | Ukončení celé dávky | Tichý návrat by způsobil, že by AI nevědomky vytvořila assety nesprávného typu |
+| Update patch | Vyjadřuje cílový stav | Patch nenese pole op, operaci odvozuje Companion podle existence členu |
+
+---
+
+## 11. Rychlý přehled
+
+### Šablona deklaračního bloku DSL
 
 ```csharp
 using SomeAsset = "/Game/Path/SomeAsset.uasset";
@@ -449,7 +472,7 @@ public class YourAsset
 }
 ```
 
-### Šablona IR jednoho aktiva
+### Šablona IR jednoho assetu
 
 ```json
 {
@@ -463,17 +486,17 @@ public class YourAsset
 }
 ```
 
-### Přehled Pipeline
+### Přehled pipeline
 
 ```
-Klient AI
-  → DSP (text obsahující jeden nebo více deklaračních bloků domény)
-  → Nástroj MCP dsl (fáze překladu)
-    → analyzátor směruje k překladači domény na základě Atributu
-    → překladače produkují IR JSON
-  → Dávkové IR ({ version, batch, assets })
-  → Bridge (lokální TCP)
-  → Companion (fáze aplikace)
-    → Vytvořit / Aktualizovat / Smazat / Kompilovat / Ukládat na aktivum
-  → Aktivum enginu
+AI 客户端
+  → DSL（含一个或多个域的声明块文本）
+  → MCP dsl 工具（翻译期）
+    → 解析器按 Attribute 路由到域翻译器
+    → 各翻译器产出 IR JSON
+  → Batch IR（{ version, batch, assets })
+  → Bridge（本地 TCP）
+  → Companion（应用期）
+    → 逐资产 Create / Update / Delete / Compile / Save
+  → Engine Asset
 ```

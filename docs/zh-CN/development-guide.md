@@ -10,10 +10,13 @@
 | `OpenSource\ForgeMind.OfflineEngineKit` | 插件：engine / project / project_files / switch_version / launch / build / editor 工具 |
 | `OpenSource\ForgeMind.Assets` | 插件：asset 工具（离线读取 `.uasset`） |
 | `OpenSource\ForgeMind.Knowledge` | 插件：knowledge 工具（知识检索） |
+| `OpenSource\ForgeMind.Candela` | 插件：candela 工具（Candela 本地翻译模型，仅 CPU；inspect / tokenize / translate） |
+| `OpenSource\ForgeMind.Candela.Core` | 共享类库：BPE 分词器、语料存储、模型包格式、CPU 特性探测（被 Candela 插件与 `Tools/Wick` 训练器引用） |
 | `OpenSource\ForgeMind.EngineScanner` | 命令行扫描器：枚举引擎并打包 `.spk` |
 | `OpenSource\ForgeMind.Scan` / `.Scan.Abstractions` / `.Scan.Unreal` | 扫描索引：抽象、打包、UE 实现（DocumentEngine） |
 | `OpenSource\ForgeMind.Speedy` | SPK 打包格式（高性能包文件） |
 | `tests\ForgeMind.PublicTests` | 公共单元测试（无引擎依赖） |
+| `tests\ForgeMind.SpkTool` | SPK 读取 / 类与函数查询 / 名称解析仲裁 / 离线 DSL→IR dump 命令行（引用 `Commercial\ForgeMind.Dsl`，公开切片中缺该商业项目，无法独立构建） |
 | `tests\ForgeMindServerTest` | 服务端集成测试（需 UE 编辑器） |
 | `UEProject\ForgeMind_5_0` | 示例 UE 工程（5.0–5.8） |
 

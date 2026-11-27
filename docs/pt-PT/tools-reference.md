@@ -1,41 +1,41 @@
-﻿# Referência de ferramentas ForgeMind
+﻿# Referência das ferramentas ForgeMind
 
-Todas as ferramentas estão divididas em «incorporadas no host» e «injetadas por plugins». A versão open source atual contém 13 ferramentas MCP. O plugin comercial pode fornecer outras ferramentas (geração de ativos DSL, etc., ver §3; não incluídas na lista open source).
+Todas as ferramentas dividem-se em «incorporadas no anfitrião» e «injetadas por plugins». O recorte atual da distribuição OpenSource inclui **14 ferramentas MCP**: 4 incorporadas no anfitrião + 10 injetadas por plugins (OfflineEngineKit 7, Assets 1, Knowledge 1, Candela 1); os plugins comerciais podem acrescentar ferramentas adicionais a esta base (por exemplo, geração de assets por DSL, ver §3, não incluída na lista open source).
 
-## 1. Ferramentas incorporadas no host
+## 1. Ferramentas incorporadas no anfitrião
 
-O host (`OpenSource\ForgeMindServer`) contém as seguintes ferramentas sem plugins:
+O anfitrião (`OpenSource\ForgeMindServer`) traz as seguintes ferramentas, sem necessidade de plugins:
 
 | Ferramenta | Descrição |
 |---|---|
-| `settings` | Leitura/escrita da configuração do servidor (`McpSettingsManager`, persistência imediata) |
-| `get_task_result` | Consulta do resultado de tarefas longas (launch / build, etc.) |
-| `list_executing_tasks` | Lista das tarefas longas atuais |
-| `cleanup_tasks` | Limpeza dos registos de tarefas concluídas |
+| `settings` | Ler e escrever as definições do servidor (`McpSettingsManager`, alterações persistidas de imediato) |
+| `get_task_result` | Consultar o resultado de tarefas longas (launch / build, etc.) |
+| `list_executing_tasks` | Listar as tarefas longas em curso |
+| `cleanup_tasks` | Limpar os registos de tarefas terminadas |
 
 ## 2. Ferramentas injetadas por plugins
 
-Os plugins injetam ferramentas através de `PluginContext.RegisterTool` em `OnLoad`; aparecem após a ligação do cliente. Após a compilação, coloque a DLL do plugin + `.manifest.json` com o mesmo nome na pasta `plugins\` do host (ou na pasta definida por `FORGEMIND_PLUGINS_DIR`).
+Os plugins são injetados em `OnLoad` através de `PluginContext.RegisterTool`; ficam visíveis assim que o cliente se liga. O diretório de plugins é, por omissão, a pasta `plugins\` sob o diretório da assemblagem do anfitrião (pode ser substituído pela variável de ambiente `FORGEMIND_PLUGINS_DIR`, ver `ForgeMindServerHost.cs`). Cada pacote de plugin = DLL principal + `.manifest.json` com o mesmo nome (+ dependências); antes do carregamento são feitas verificações SHA-256 e de assinatura (`PluginIntegrityVerifier` / `PluginSigningKeys`) e verificação de autorização; em caso de nomes iguais, o último registado é ignorado (`PluginContext.cs`).
 
 ### ForgeMind.OfflineEngineKit (7)
 
 | Ferramenta | Descrição |
 |---|---|
-| `engine` | Consulta de motores instalados localmente (Launcher / compilações de fonte, incluindo versão e nome da aplicação) |
-| `project` | Consulta/gestão de projetos UE (identificação do ficheiro de projeto, consulta de informações do projeto) |
-| `project_files` | Lista de ficheiros do projeto (filtro de pasta/tipo) |
-| `switch_version` | Alteração da versão do projeto para o motor indicado (através de UnrealVersionSelector) |
-| `launch` | Arranque do editor ou de executáveis empacotados (configuração de depuração suportada) |
-| `build` | Compilação do projeto (target predefinido / target Editor) |
-| `editor` | Operações no editor (cena, viewport, ativos, etc., enviadas através do bridge) |
+| `engine` | Deteta a instalação do motor na máquina local e resolve a associação «projeto → motor». `action`: `list` (lista a localização de instalação, versão e identificador dos motores instalados), `is_installed` (verifica se o motor existe na máquina), `match` (resolve o `EngineAssociation` do `.uproject` para o motor instalado correspondente) |
+| `project` | Deteta e valida o projeto. `action`: `check` (verifica se é um projeto válido do motor pretendido e localiza o `.uproject`), `analyze` (analisa a estrutura do projeto: tipo, módulos, plugins, plugins companheiros, código/assets), `validate` (verificação de integridade com pontuação de 0–100 e itens em falta) |
+| `project_files` | **Regenera** a solução IDE e os ficheiros de projeto (através dos scripts do motor); demora de dezenas de segundos a alguns minutos |
+| `switch_version` | Abre a caixa de diálogo oficial de comutação de versão do Unreal para alterar a versão de motor do projeto e reporta as alterações do `EngineAssociation` antes e depois |
+| `launch` | Inicia o projeto. `configuration`: `development` / `debug` / `shipping`; `mode`: `editor` / `game`. `shipping` não suporta o modo editor; o modo game exige que o executável correspondente já exista em `Binaries\Win64` (se faltar, indica que é necessário compilar/empacotar primeiro); antes do arranque verifica se o projeto já está aberto no editor e recusa abrir de novo; a versão do motor é resolvida pelo `EngineAssociation` |
+| `build` | Compila o projeto através do `Build.bat` do motor (`target` igual a `editor` usa o sufixo «nome do projeto + Editor», ou `game`; por omissão `editor`) |
+| `editor` | Executa um editor em execução através da bridge do plugin companheiro; ações que não dependem de um editor online: `status` (se existe algum editor ligado), `list` (editores ligados e ações suportadas) |
 
-Os esquemas de parâmetros estão sujeitos a `GetParameterSchema()` do código-fonte de cada ferramenta (`OpenSource\ForgeMind.OfflineEngineKit\*.cs`). Algumas operações do motor estão sujeitas às permissões do `ServerPermissionChecker`.
+Os parâmetros das ferramentas acima ficam em campos como `path` / `action`; o Schema consta de `GetParameterSchema()` no código-fonte de cada ferramenta (`OpenSource\ForgeMind.OfflineEngineKit\*Tool.cs`). As ações com risco estão sujeitas às permissões do `ServerPermissionChecker`.
 
 ### ForgeMind.Assets (1)
 
 | Ferramenta | Descrição |
 |---|---|
-| `asset` | Leitura offline da estrutura de `.uasset` (nomes, objetos, propriedades, gráficos Blueprint, consulta por gráfico/propriedade) |
+| `asset` | Leitura offline da estrutura de `.uasset` (nome, objetos, propriedades, grafos de blueprint, com suporte a consultas por grafo/propriedade) |
 
 A implementação baseia-se em `UAsset\UAssetSerializer` / `BlueprintGraphReader`, etc. (`OpenSource\ForgeMind.Assets\`).
 
@@ -43,16 +43,24 @@ A implementação baseia-se em `UAsset\UAssetSerializer` / `BlueprintGraphReader
 
 | Ferramenta | Descrição |
 |---|---|
-| `knowledge` | Pesquisa de conhecimento: consulta de entradas de conhecimento do projeto/motor (fontes: fonte de pasta `FolderKnowledgeSource`, fonte de pacote de índice SPK `IndexPackSource`) |
+| `knowledge` | Recuperação de conhecimento: consulta entradas de conhecimento do projeto / do motor (origens: fonte de pastas `FolderKnowledgeSource`, fonte de pacotes de índice SPK `IndexPackSource`) |
 
-Implementação em `OpenSource\ForgeMind.Knowledge\Knowledge\`.
+A implementação encontra-se em `OpenSource\ForgeMind.Knowledge\Knowledge\`.
 
-## 3. Ferramentas da versão comercial (visão geral)
+### ForgeMind.Candela (1)
 
-A versão comercial pode adicionar geração de ativos DSL e ferramentas de consulta relacionadas, injetadas pelo plugin comercial. Os nomes, APIs e funcionalidades DSL concretos estão sujeitos à documentação comercial. O OpenSource não contém nenhuma ferramenta DSL.
+| Ferramenta | Descrição |
+|---|---|
+| `candela` | Ponto de entrada do modelo de tradução local Candela (apenas CPU): `inspect` reporta o pacote de modelo implantado, a dimensão do tokenizador e o kernel de CPU selecionado; `tokenize` codifica o texto com o tokenizador do pacote de modelo e valida a consistência do ciclo de ida e volta (requer `text`); `translate` traduz `text` de `sourceLang` para `targetLang` (requer um kernel de geração implantado) |
 
-## 4. Convenções de chamada de ferramentas
+Parâmetros: `action` (obrigatório, `inspect` / `tokenize` / `translate`), `text`, `sourceLang`, `targetLang`, `packageDir` (opcional, substitui o diretório do pacote de modelo). A ferramenta lê apenas o diretório do pacote de modelo implantado junto ao plugin, **não descarrega modelos da rede**. A implementação consta de `OpenSource\ForgeMind.Candela\CandelaTool.cs`; o manifesto do plugin `ForgeMind.Candela.manifest.json` declara `capabilities: ["translate"]`, versão `0.1.0`.
 
-- As ferramentas de tarefas longas devolvem um ID de tarefa. O resultado obtém-se com `get_task_result`.
-- Os erros das ferramentas devolvem `ToolResult` de erro (apresentado diretamente ao cliente).
-- As descrições e esquemas de parâmetros das ferramentas correspondem ao que `tools/list` do MCP mostra e estão de acordo com o código-fonte.
+## 3. Ferramentas da versão comercial (resumo)
+
+A versão comercial pode acrescentar ferramentas de geração de assets por DSL e consultas associadas, injetadas por plugins comerciais; os nomes concretos das ferramentas, a API e as capacidades DSL regem-se pela documentação da versão comercial. O OpenSource não inclui ferramentas DSL.
+
+## 4. Convenções de chamada das ferramentas
+
+- Quando a chamada síncrona de uma ferramenta excede `commandTimeoutMs` (30000 ms por omissão), o anfitrião promove-a automaticamente a tarefa longa e devolve um ID de tarefa; usar `get_task_result` para obter o resultado por ID, `list_executing_tasks` para ver as tarefas em curso e `cleanup_tasks` para limpar registos (`Mcp\McpRequestHandler.cs`、`LongTaskManager.cs`).
+- Em caso de falha, a ferramenta devolve a mensagem de falha de `ToolResult` (pode ser apresentada diretamente ao cliente).
+- A descrição das ferramentas e o Schema dos parâmetros são exatamente o que se vê em `tools/list` do MCP, mantendo-se coerentes com o código-fonte.

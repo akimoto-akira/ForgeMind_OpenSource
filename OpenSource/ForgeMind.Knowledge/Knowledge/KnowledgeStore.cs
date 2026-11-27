@@ -176,7 +176,7 @@ public sealed class KnowledgeStore : IDisposable
 
     /// <summary>
     /// Keyword search over the merged scope. Tokens are matched
-    /// case-insensitively against id, keywords, title, question and answer;
+    /// case-insensitively against id, keywords, aliases, title, question and answer;
     /// results are sorted by descending score.
     /// </summary>
     public IReadOnlyList<SearchHit> Search(string bucket, string query)
@@ -206,6 +206,9 @@ public sealed class KnowledgeStore : IDisposable
                     score += 3;
 
                 if (entry.Keywords.Any(k => k.Contains(token, StringComparison.OrdinalIgnoreCase)))
+                    score += 3;
+
+                if (entry.Aliases.Any(alias => alias.Contains(token, StringComparison.OrdinalIgnoreCase)))
                     score += 3;
 
                 if (entry.Title.Contains(token, StringComparison.OrdinalIgnoreCase))

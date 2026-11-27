@@ -1,69 +1,72 @@
 ﻿# Guia de desenvolvimento do ForgeMind
 
-Para programadores que pretendem expandir o ForgeMind: como compilar, depurar, adicionar novas ferramentas MCP, adicionar adaptadores de motor e executar testes. Este documento baseia-se no código real do **slice público** (`OpenSource\`, `UEProject\`, `tests\`).
+Para programadores que pretendem estender o ForgeMind: como compilar, depurar, acrescentar ferramentas MCP, acrescentar adaptadores de motor e executar testes. Este documento baseia-se no código real do **recorte público** (`OpenSource\`, `UEProject\`, `tests\`).
 
 ## 1. Visão geral do projeto
 
 | Projeto | Responsabilidade |
 |---|---|
-| `OpenSource\ForgeMindServer` | Host do servidor MCP: inclui 4 ferramentas, inicia o bridge TCP e carrega plugins |
+| `OpenSource\ForgeMindServer` | Anfitrião do servidor MCP: 4 ferramentas incorporadas, arranque da bridge TCP, carregamento de plugins |
 | `OpenSource\ForgeMind.OfflineEngineKit` | Plugin: ferramentas engine / project / project_files / switch_version / launch / build / editor |
 | `OpenSource\ForgeMind.Assets` | Plugin: ferramenta asset (leitura offline de `.uasset`) |
-| `OpenSource\ForgeMind.Knowledge` | Plugin: ferramenta knowledge (pesquisa na base de conhecimento) |
-| `OpenSource\ForgeMind.EngineScanner` | Scanner de linha de comandos: enumera motores e empacota `.spk` |
-| `OpenSource\ForgeMind.Scan` / `.Scan.Abstractions` / `.Scan.Unreal` | Índice de digitalização: abstração, empacotamento, implementação UE (DocumentEngine) |
-| `OpenSource\ForgeMind.Speedy` | Formato de empacotamento SPK (ficheiro de pacote de elevado desempenho) |
+| `OpenSource\ForgeMind.Knowledge` | Plugin: ferramenta knowledge (recuperação de conhecimento) |
+| `OpenSource\ForgeMind.Candela` | Plugin: ferramenta candela (modelo de tradução local Candela, apenas CPU; inspect / tokenize / translate) |
+| `OpenSource\ForgeMind.Candela.Core` | Biblioteca partilhada: tokenizador BPE, armazenamento de corpus, formato do pacote de modelo, deteção de características da CPU (referenciada pelo plugin Candela e pelo treinador `Tools/Wick`) |
+| `OpenSource\ForgeMind.EngineScanner` | Varrimento por linha de comandos: enumerar motores e empacotar `.spk` |
+| `OpenSource\ForgeMind.Scan` / `.Scan.Abstractions` / `.Scan.Unreal` | Índice de varrimento: abstrações, empacotamento, implementação UE (DocumentEngine) |
+| `OpenSource\ForgeMind.Speedy` | Formato de empacotamento SPK (ficheiro de pacote de alto desempenho) |
 | `tests\ForgeMind.PublicTests` | Testes unitários públicos (sem dependência do motor) |
-| `tests\ForgeMindServerTest` | Testes de integração do servidor (requer editor UE) |
+| `tests\ForgeMind.SpkTool` | Linha de comandos de leitura SPK / consulta de classes e funções / arbitragem de resolução de nomes / dump offline DSL→IR (referencia `Commercial\ForgeMind.Dsl`, projeto comercial ausente no recorte público, pelo que não pode ser compilado de forma autónoma) |
+| `tests\ForgeMindServerTest` | Testes de integração do servidor (requer o editor UE) |
 | `UEProject\ForgeMind_5_0` | Projeto UE de exemplo (5.0–5.8) |
 
 ## 2. Compilação
 
 ```powershell
 dotnet build OpenSource\ForgeMindServer\ForgeMindServer.csproj
-# Projetos de plugins e bibliotecas: ver contributing.md §3 (não compilar diretamente o ForgeMind.sln completo, contém referências a projetos comerciais)
+# 插件与库项目：见 contributing.md §3（不要直接构建整个 ForgeMind.sln，其含商业项目引用）
 ```
 
-- Ponto de entrada do host: `OpenSource\ForgeMindServer\Program.cs` (HTTP em escuta em `127.0.0.1:8765` por predefinição, alternância para `--stdio`, override da porta com `--port` / `FORGEMIND_PORT`).
-- Registos: `LogManager`; as ferramentas retornam `ToolResult` (sucesso / falha com mensagem).
+- Ponto de entrada do anfitrião: `OpenSource\ForgeMindServer\Program.cs` (HTTP residente por omissão em `127.0.0.1:8765`, alternado por `--stdio`, porta substituível por `--port` / `FORGEMIND_PORT`).
+- Log: `LogManager`; as ferramentas devolvem `ToolResult` (sucesso / falha com mensagem).
 
 ## 3. Mecanismo de plugins e novas ferramentas MCP
 
-O host inclui apenas 4 ferramentas: `settings`, `get_task_result`, `list_executing_tasks`, `cleanup_tasks`. As restantes ferramentas são fornecidas pelos **plugins na diretoria plugins**:
+O anfitrião incorpora apenas 4 ferramentas: `settings`, `get_task_result`, `list_executing_tasks`, `cleanup_tasks`. As restantes ferramentas são injetadas por **plugins no diretório plugins**:
 
-- Diretoria de plugins: `<diretoria_do_host>\plugins\` (override pela variável de ambiente `FORGEMIND_PLUGINS_DIR`).
-- Layout do pacote de plugin: dentro de `plugins\<nome_do_plugin>\` ficam a DLL principal, o `.manifest.json` homónimo e as dependências; também são suportadas DLLs soltas na diretoria raiz (drop-in manual).
-- O `PluginLoader` do host digitaliza os plugins → injeção do `PluginContext` (tabela de ferramentas, registo de motores, bridge) → o plugin chama `RegisterTool` em `OnLoad` para registar ferramentas.
-- Integridade dos plugins: `PluginIntegrityVerifier` / `PluginSigningKeys` verificam manifestos e assinaturas; plugins de confiança podem estender serviços via ServiceOverride (ver §7).
+- Diretório de plugins: `<diretório do anfitrião>\plugins\` (substituível pela variável de ambiente `FORGEMIND_PLUGINS_DIR`).
+- Organização do pacote de plugin: `plugins\<nome do plugin>\` com a DLL principal + `.manifest.json` com o mesmo nome + dependências; também se suportam DLL soltas no diretório raiz (drop-in manual).
+- O `PluginLoader` do anfitrião varre os plugins → injeta através de `PluginContext` (tabela de ferramentas, registo de motores, bridge) → o `OnLoad` do plugin chama `RegisterTool` para registar ferramentas.
+- Integridade dos plugins: `PluginIntegrityVerifier` / `PluginSigningKeys` são responsáveis pela verificação do manifesto e da assinatura dos plugins; os plugins de confiança podem estender serviços através de ServiceOverride (ver §7).
 
-Para adicionar uma nova ferramenta MCP:
+Acrescentar uma ferramenta MCP:
 
 1. Implementar o contrato `ITool` (`OpenSource\ForgeMindServer\Compat\ITool.cs`):
-   - `Name` / `DisplayName`: nome e nome apresentado da ferramenta;
-   - `Description`: descrição destinada aos clientes AI;
-   - `GetParameterSchema()`: declaração de parâmetros em estilo JSON Schema;
-   - `Execute(Guid callerId, Dictionary<string, object> parameters)`: retorna `ToolResult`.
-2. Criar um novo projeto de plugin (ou adicionar a um existente, por exemplo OfflineEngineKit), implementar `IPlugin` e chamar `RegisterTool` em `OnLoad`.
-3. Colocar na mesma diretoria o `.manifest.json` homónimo (descrição do plugin / declaração de dependências).
-4. Para capacidades do lado do motor, enviar comandos através do bridge e implementar o processador de comandos do lado do adaptador (ver §5).
-5. Escrever casos de teste (§6) e atualizar `tools-reference.md`.
+   - `Name` / `DisplayName`: nome e nome de apresentação da ferramenta;
+   - `Description`: descrição destinada ao cliente de IA;
+   - `GetParameterSchema()`: declaração de parâmetros ao estilo JSON Schema;
+   - `Execute(Guid callerId, Dictionary<string, object> parameters)`: devolve `ToolResult`.
+2. Criar um novo projeto de plugin (ou juntar-se a um plugin existente, como o OfflineEngineKit), escrever a implementação de `IPlugin` e chamar `RegisterTool` no `OnLoad`.
+3. Colocar no mesmo diretório um `.manifest.json` com o mesmo nome (descrição do plugin / declaração de dependências).
+4. Quando forem necessárias capacidades do lado do motor, enviar por comando de bridge e implementar o processador de comandos no adaptador (ver §5).
+5. Escrever os casos de teste (§6) e atualizar `tools-reference.md`.
 
-## 4. Como adicionar um novo adaptador de motor
+## 4. Como acrescentar um adaptador de motor
 
-O ForgeMind trata a lógica específica do motor através de «adaptadores»; um novo motor segue o mesmo protocolo bridge (prefixo de 4 bytes para comprimento + envelope JSON, ver `api-reference.md`):
+O ForgeMind assume a lógica específica de cada motor através de «adaptadores»; um novo motor segue o mesmo protocolo de bridge (prefixo de 4 bytes com o comprimento + envelope JSON, ver `api-reference.md`):
 
-1. Implementar o cliente bridge: ler `%USERPROFILE%\.forgemind\bridge.json` para discovery e autenticação, ligar → handshake → ciclo de mensagens.
-2. Registar processadores na whitelist por nome de comando; todos os comandos são executados no thread principal do motor (correspondente ao game thread da UE).
-3. Implementar capacidades do lado do motor (leitura/escrita de assets, operações de projeto, etc.) e mapeá-las para os resultados das ferramentas do servidor.
+1. Implementar o cliente da bridge: ler `%USERPROFILE%\.forgemind\bridge.json` para deteção e autenticação, ligar → handshake → ciclo de mensagens.
+2. Registar processadores em lista branca por nome de comando; todos os comandos são executados na thread principal do motor (a game thread no UE).
+3. Implementar as capacidades do lado do motor (leitura/escrita de assets, operações de projeto, etc.), mapeando-as para os retornos das ferramentas do servidor.
 4. Acrescentar casos de teste e documentação para esse motor.
 
-A primeira implementação é o adaptador UE `UEProject\ForgeMind_5_0\ForgeMind_5_0\Plugins\ForgeMindForUE\` (plugin de módulo Editor, cliente bridge + aplicador IR).
+A primeira implementação atual é o adaptador UE `UEProject\ForgeMind_5_0\ForgeMind_5_0\Plugins\ForgeMindForUE\` (plugin de módulo Editor, cliente de bridge + aplicador de IR).
 
-## 5. Comandos bridge do lado do motor (implementação UE atual)
+## 5. Comandos de bridge do lado do motor (implementação UE atual)
 
-- O plugin `ForgeMindForUE` do lado do adaptador contém o cliente bridge; os processadores de comandos são executados no game thread.
-- As operações ao nível de assets podem reutilizar os processadores IR do plugin, evitando duplicar a lógica do editor.
-- Depuração: categoria `LogForgeMindBridge` nos registos do editor UE; em caso de desconexão, reconexão com backoff exponencial.
+- No lado do adaptador, o plugin `ForgeMindForUE` contém o cliente de bridge; os processadores de comandos executam-se na game thread.
+- As operações ao nível do asset podem reutilizar os processadores de domínio IR do plugin, evitando reimplementar a lógica do editor.
+- Depuração: categoria `LogForgeMindBridge` no log do editor UE; reconexão com backoff exponencial após quebra.
 
 ## 6. Execução de testes
 
@@ -73,36 +76,36 @@ A primeira implementação é o adaptador UE `UEProject\ForgeMind_5_0\ForgeMind_
 dotnet run --project tests\ForgeMind.PublicTests\ForgeMind.PublicTests.csproj
 ```
 
-Cobrem o round-trip de empacotamento SPK, SPK multiversão e fornecedores de dados de digitalização (`EmbeddedSpkTests` / `ScanPackRoundTripTests` / `SpkMultiVersionTests` / `SpkScanDataProviderTests`).
+Cobrem o ciclo de empacotamento SPK, SPK multi-versão, fornecedores de dados de varrimento, etc. (`EmbeddedSpkTests` / `ScanPackRoundTripTests` / `SpkMultiVersionTests` / `SpkScanDataProviderTests`).
 
 ### Testes de integração do servidor (requer editor UE + projeto de exemplo)
 
 ```powershell
-# Predefinição: compila host e plugins, faz staging na diretoria plugins, inicia o host, carrega os plugins e executa reflexivamente todos os ITestCase
+# 默认：预构建宿主与插件并 staging 到 plugins 目录，然后启动宿主加载插件，反射执行全部 ITestCase
 ForgeMindServerTest.exe
 
-# Filtro: por grupo + ordem
-ForgeMindServerTest.exe [group] [order]          # ou --Test [group] [order]
-# Saltar a pré-compilação
+# 过滤：按组 + 顺序
+ForgeMindServerTest.exe [group] [order]          # 或 --Test [group] [order]
+# 跳过预构建
 ForgeMindServerTest.exe --NoBuild
 ```
 
 Mecanismo:
 
-- Pré-compilação: compila primeiro `ForgeMindServer.csproj`, depois descobre os projetos de plugin com `.manifest.json` homónimo sob `ForgeMind.*` e compila um a um, fazendo staging em `<diretoria_de_entrada>\plugins\<nome_do_plugin>\`.
-- Execução: descoberta reflexiva dos `ITestCase`, ordenados por `Group` / `Order`, **fail-fast**; «abrir editor / fechar editor» também são casos normais (`Order=0` abre, `Order=int.MaxValue` fecha), sessão partilhada por grupo.
-- Os casos chamam diretamente as ferramentas via `ITool.Execute` (sem passar pelo protocolo MCP); internamente, as ferramentas comunicam com a UE através do bridge.
-- Saída: no final é gerado um relatório JSON e um summary legível (a diretoria de saída é indicada no resultado da execução).
-- Assets de teste: 30+ `Blueprint_*_Tests.cs` sob `Task\UE5_0\` (vários domínios de blueprints: variáveis / funções / eventos / materiais / macros / interfaces, etc.) + `Task\Base\Engine_List_Tests.cs`; `BlueprintTestHelper` encapsula comandos bridge, distribuição de texto e comparação de snapshots IR (para evitar alterações acidentais).
+- Pré-compilação: compila primeiro `ForgeMindServer.csproj`, descobre depois os projetos de plugin nos diretórios `ForgeMind.*` com `.manifest.json` do mesmo nome, compila-os um a um e faz staging para `<diretório de entrada>\plugins\<nome do plugin>\`.
+- Execução: descobre por reflexão os `ITestCase`, ordena por `Group` / `Order` e aplica **fail-fast**; «iniciar editor / fechar editor» também são casos normais (`Order=0` para iniciar, `Order=int.MaxValue` para fechar) e o grupo partilha a sessão.
+- Os casos chamam as ferramentas diretamente através de `ITool.Execute` (sem o protocolo MCP); internamente, a ferramenta comunica com o UE através da bridge.
+- Saída: no fim da execução é emitido um relatório JSON e um resumo legível (o diretório de saída é indicado no resultado da execução).
+- Assets de teste: mais de 30 ficheiros `Blueprint_*_Tests.cs` em `Task\UE5_0\` (vários domínios de blueprint: variáveis / funções / eventos / materiais / macros / interfaces, etc.) + `Task\Base\Engine_List_Tests.cs`; o `BlueprintTestHelper` encapsula comandos de bridge, distribuição de texto e comparação de instantâneos de IR (para evitar alterações acidentais).
 
-> Nota: os casos que envolvem «caminhos de texto (DSL)» dependem das capacidades DSL comerciais; os testes de integração do slice público centram-se principalmente em comandos bridge, conforme os casos reais em `Task\` do slice.
+> Nota: os casos de teste que envolvem «caminho de texto (DSL)» dependem da capacidade comercial de DSL; os testes de integração do recorte público baseiam-se sobretudo no caminho de comandos da bridge, prevalecendo os casos reais em `Task\` dentro do recorte.
 
-## 7. Autorização e capacidades comerciais (visão geral)
+## 7. Licenciamento e capacidades comerciais (resumo)
 
-- Predefinição `OpenAuthorizationService` (`ForgeMindServer\Authorization\Open\`): capacidades fixas da comunidade, não analisa nenhum ficheiro de licença.
-- A autorização comercial é fornecida substituindo `IAuthorizationService` via ServiceOverride no manifesto do plugin (o host aplica `ApplyServiceOverride`). O slice público não contém esse plugin comercial, apenas mantém o mecanismo de substituição (o host não conhece o conceito «comercial», apenas substitui por tipo abstrato).
+- Por omissão, `OpenAuthorizationService` (`ForgeMindServer\Authorization\Open\`): capacidade fixa de comunidade, que não interpreta qualquer ficheiro de licença.
+- O licenciamento comercial substitui a implementação de `IAuthorizationService` através do ServiceOverride do Manifest do plugin (`ApplyServiceOverride` no anfitrião). O recorte público não inclui esse plugin comercial, mantendo apenas o mecanismo de substituição (o anfitrião não conhece o conceito de «comercial», substituindo apenas por tipo abstrato).
 
-## 8. Convenções de codificação
+## 8. Normas de codificação
 
-- O cabeçalho dos ficheiros inclui o identificador SPDX da licença e a declaração de copyright (Apache-2.0).
-- Não referenciar módulos comerciais; novos plugins respeitam os limites do slice definidos em `contributing.md`.
+- O comentário de cabeçalho inclui o identificador de licença SPDX e a declaração de direitos de autor (Apache-2.0).
+- Não referenciar módulos comerciais; os novos plugins respeitam a fronteira do recorte descrita em `contributing.md`.

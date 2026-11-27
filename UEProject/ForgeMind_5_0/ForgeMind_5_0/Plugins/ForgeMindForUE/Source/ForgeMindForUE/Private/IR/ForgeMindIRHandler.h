@@ -54,6 +54,14 @@ struct FIRApplyContext
 	TArray<TSharedPtr<FJsonValue>> PatchResults;
 	TArray<FIRWarning> Warnings;
 	FString ErrorCode;
+	/**
+	 * The most specific code emitted for the item being processed. A designed refusal (see
+	 * AddItemRefusal) no longer leaves a trace in Warnings, so this is where a patch applier reads the
+	 * code it has to write into its own result entry. Warn records its code here too, and every
+	 * AddPatchResult call consumes it (clears it), so a code left over from the previous item can
+	 * never be reported against the next one.
+	 */
+	FString LastItemCode;
 	FString Error;
 	double CompileTimeMs = 0.0;
 
@@ -65,6 +73,9 @@ struct FIRApplyContext
 	void Warn(const FString& Code, const FString& Message)
 	{
 		Warnings.Add(FIRWarning{ Code, Message });
+		// The warning's code is the most specific code for the item being processed, so a failed
+		// patch result recorded after it resolves to this code instead of the generic fallback.
+		LastItemCode = Code;
 	}
 
 	void Fail(const FString& Code, const FString& Message)
@@ -79,10 +90,24 @@ struct FIRApplyContext
 	/**
 	 * Records one patch outcome. Per IR rules.md section 4.6 the Companion reports
 	 * the op it actually inferred so the AI can confirm its diff.
+	 *
+	 * Every failure leaves the same fixed state, in every domain: a patchResults entry with
+	 * success=false and a non-empty errorCode. The code resolves in one order - the explicit
+	 * argument, else the most specific code emitted for this item (a Warn or an AddItemRefusal
+	 * records it into LastItemCode), else the generic UPDATE_FAILED that Fail/registry faults
+	 * already use. Domains therefore never have to repeat the resolution; the earlier per-domain
+	 * variants (failed entry with no code at all, or warning-only with no entry) are gone.
+	 * Recording a result consumes LastItemCode, so a stale code cannot reach the next item.
 	 */
 	void AddPatchResult(const FString& ActualOp, const FString& PatchType, const FString& Name,
 		bool bOk, const FString& Message = FString(), const FString& InErrorCode = FString())
 	{
+		FString Code = InErrorCode;
+		if (!bOk && Code.IsEmpty())
+		{
+			Code = !LastItemCode.IsEmpty() ? LastItemCode : TEXT("UPDATE_FAILED");
+		}
+
 		TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
 		Entry->SetStringField(TEXT("actualOp"), ActualOp);
 		Entry->SetStringField(TEXT("type"), PatchType);
@@ -96,15 +121,35 @@ struct FIRApplyContext
 			Entry->SetStringField(TEXT("message"), Message);
 		}
 		// IR rules.md section 8.3: machine-readable code on a failed patch so the
-		// AI can branch on it instead of parsing message prose. The test has to be on
-		// InErrorCode: reading the context's own code here meant a domain that failed a patch
-		// without failing the whole asset emitted a result entry with no code at all, so every
-		// caller had to re-parse the message text it was supposed to replace.
-		if (!InErrorCode.IsEmpty())
+		// AI can branch on it instead of parsing message prose.
+		if (!Code.IsEmpty())
 		{
-			Entry->SetStringField(TEXT("errorCode"), InErrorCode);
+			Entry->SetStringField(TEXT("errorCode"), Code);
 		}
 		PatchResults.Add(MakeShared<FJsonValueObject>(Entry));
+		LastItemCode.Empty();
+	}
+
+	/**
+	 * Records that one named item inside a distribution was refused, as a conclusion rather than as a
+	 * fault of the whole distribution.
+	 *
+	 * IR rules.md section 6.1 gives an update response a per-item patchResults channel and section 4.5
+	 * says a failed patch does not roll back the ones that worked - but a create response has only
+	 * warnings. That left a domain with nowhere to put a refusal that is the correct answer to a bad
+	 * item: an enum entry the engine does not define, a slot attribute belonging to another panel class,
+	 * a second child handed to a single-content container. Raising it as a warning reported the same
+	 * conclusion twice - once as data, once as a failed distribution - and the questions that ask for the
+	 * code to be named back while requiring no execution failure could not be satisfied at the same time.
+	 *
+	 * This is that channel: the code and the item's name, no warning. Anything that genuinely faults the
+	 * distribution - the bridge client missing, a graph that could not be created, compilation errors -
+	 * still has to go through Warn so it fails the step.
+	 */
+	void AddItemRefusal(const FString& Type, const FString& Name, const FString& Code, const FString& Message)
+	{
+		AddPatchResult(TEXT("failed"), Type, Name, false, Message, Code);
+		LastItemCode = Code;
 	}
 };
 

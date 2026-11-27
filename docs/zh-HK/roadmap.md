@@ -1,15 +1,15 @@
 # ForgeMind 開發路線圖
 
-本路線圖展示 ForgeMind 資產生成能力的開發進度，按領域與狀態分組，隨開發進展持續更新。資料來源：Step 3 素材快照（2026-11-16 執行）。
+本路線圖展示 ForgeMind 資產生成能力的開發進度，按領域與狀態分組，隨開發進展持續更新。資料來源：Step 3 素材快照（2026-11-23 執行）。
 
 ## 總覽
 
 | 狀態 | 數量 |
 | --- | ---: |
 | 已完成 | 127 |
-| 開發中 | 2 |
+| 開發中 | 12 |
 | 計劃中 | 56 |
-| 合計 | 185 |
+| 合計 | 195 |
 
 ## 按領域瀏覽
 
@@ -20,7 +20,7 @@
 | UMG | 0 | 0 | 19 |
 | 人物建模 | 0 | 0 | 19 |
 | 硬表面建模 | 0 | 0 | 18 |
-| 基礎設施 | 0 | 1 | 0 |
+| 基礎設施 | 0 | 11 | 0 |
 
 ## 藍圖
 
@@ -236,8 +236,18 @@
 
 ## 基礎設施
 
-### 開發中（1）
+### 開發中（11）
 
 - 引擎基礎 Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > 本路線圖僅列出項目展示名，具體進度數據以最新素材收集快照為準。

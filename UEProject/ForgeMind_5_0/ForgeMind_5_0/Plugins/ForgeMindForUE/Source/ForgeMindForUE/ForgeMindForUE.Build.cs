@@ -67,6 +67,11 @@ public class ForgeMindForUE : ModuleRules
 			"UMGEditor",
 			// create_blueprint: UWidgetBlueprintGeneratedClass / UUserWidget
 			"UMG",
+			// widget animation IR: UWidgetAnimation holds a UMovieScene, and UMovieScene
+			// (NewObject<UMovieScene>, SetPlaybackRange, the StaticClass accessor) is
+			// MOVIESCENE_API, not part of UMG - without it the widget IR handler compiles
+			// and then fails to link with three LNK2019 on UMovieScene members.
+			"MovieScene",
 			// apply_asset_ir: IAssetTools for factory-driven asset creation
 			"AssetTools",
 			// apply_asset_ir: PhysicalMaterials/PhysicalMaterial.h

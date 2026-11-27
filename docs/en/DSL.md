@@ -1,106 +1,106 @@
-# ForgeMind DSL (Domain-Specific Language)
+﻿# ForgeMind DSL (Domain-Specific Language)
 
 > This document explains what ForgeMind DSL is, how it works, and its role in the overall system. It is intended for developers who want to understand or use ForgeMind DSL.
 
 ---
 
-## 1. What Is DSL
+## 1. What DSL Is
 
-**DSL (Domain-Specific Language)** is a **declarative code channel** in ForgeMind for AI to batch create or modify game engine assets.
+**DSL (Domain-Specific Language)** is the **declarative code channel** in ForgeMind through which AI batch-creates or modifies game engine assets.
 
-It allows AI to use readable text written in a C#-like syntax style to describe engine assets to be created or modified (such as Blueprints, Materials, Behavior Trees, etc.), then translate them into structured IR (Intermediate Representation) via translators, and send them to the engine editor for application.
+It lets AI describe the engine assets to be created or modified (Blueprints, Materials, Behavior Trees, etc.) in readable text close to C# syntax style, then translates that text into a structured intermediate representation (IR, Intermediate Representation) through translators and sends it to the engine editor for application.
 
 ### 1.1 Core Model
 
-The key to understanding ForgeMind DSL is the following pipeline:
+The key to understanding ForgeMind DSL is understanding the following pipeline:
 
 ```
 AI
   ↓  outputs DSL string
 DSL
-  ↓  translated by translator
+  ↓  translator translates
 IR (Intermediate Representation)
-  ↓  transmitted via Bridge
+  ↓  Bridge transmits
 Companion (engine adapter)
-  ↓  applied
+  ↓  applies
 Engine Asset
 ```
 
-This pipeline is divided into two phases:
+This pipeline has two phases:
 
-- **Translation Phase** (MCP server side): DSL text is translated into IR JSON by the parser. The translator only performs syntax analysis; it does not compile, resolve external references, or access the disk. Any translation error terminates the entire batch, and the IR is not sent to the engine.
-- **Application Phase** (engine side): Companion receives the IR JSON and applies create/update/delete operations asset by asset. A failure on one asset does not affect other assets in the same batch.
+- **Translation phase** (MCP server side): the parser translates DSL text into IR JSON. The translator only performs syntax analysis; it does not compile, does not resolve external references, and does not access the disk. Any translation error terminates the whole batch and the IR is never sent to the engine.
+- **Application phase** (engine side): the Companion receives the IR JSON and applies create/update/delete operations asset by asset. A failure on one asset does not affect the other assets in the same batch.
 
-### 1.2 Relationship Between DSL and MCP Action
+### 1.2 Relationship Between DSL and MCP Actions
 
-ForgeMind's AI control capabilities come from two types of tools:
+ForgeMind's AI control capabilities come from two kinds of tools:
 
 | Dimension | MCP Action | DSL |
-|-----------|-----------|-----|
-| Granularity | Single-entity precise control | Batch declarative create/modify |
-| Example | Add a variable, connect a wire | A block of text that creates an entire Blueprint asset |
-| Channel | Sent directly to engine via Bridge | Translated into IR first, then sent via Bridge |
-| Role | Fine-grained adjustment | High-level architecture scaffolding |
+|------|-----------|-----|
+| Granularity | Precise control of a single entity | Batch declarative creation/modification |
+| Example | Add one variable, connect one wire | Create an entire Blueprint asset from one piece of text |
+| Channel | Sent straight to the engine through the Bridge | Translated to IR first, then sent through the Bridge |
+| Purpose | Detail adjustment | Overall architecture construction |
 
-The two are **complementary** — DSL handles "from scratch" batch construction, while Action handles "from good to great" precise adjustments.
+The two are **complementary** — DSL handles "from nothing to something" batch construction, while Actions handle "from something to good" precise adjustment.
 
 ---
 
-## 2. Where DSL Fits in the System
+## 2. Where DSL Sits in the System
 
 ```
-┌──────────────┐   MCP   ┌──────────────────────────┐
-│  AI Client    │ ◄────► │  ForgeMindServer (host)   │
-└──────────────┘         │  • Receives DSL string     │
-                         │  • Invokes translator to   │
-                         │    produce IR              │
-                         │  • Sends IR via Bridge     │
-                         └────────────┬─────────────┘
-                                      │ local TCP Bridge
-                         ┌────────────▼─────────────┐
-                         │  Companion (engine adap.) │
-                         │  • Receives IR            │
-                         │  • Applies per-asset      │
-                         │  • Compiles / Saves        │
-                         └──────────────────────────┘
+┌─────────────────┐   MCP   ┌──────────────────────────────┐
+│  AI client       │ ◄────► │  ForgeMindServer (host)      │
+└─────────────────┘         │  • Receives the DSL string    │
+                            │  • Calls translators to       │
+                            │    produce IR                 │
+                            │  • Sends IR through Bridge    │
+                            └────────────┬─────────────────┘
+                                         │ local TCP bridge
+                            ┌────────────▼─────────────────┐
+                            │  Companion (engine adapter)  │
+                            │  • Receives IR               │
+                            │  • Applies asset by asset    │
+                            │  • Compiles / saves          │
+                            └──────────────────────────────┘
 ```
 
 DSL's position in ForgeMind:
 - AI outputs DSL declaration text
-- The MCP `dsl` tool receives the text and invokes the translator to produce IR JSON
-- IR JSON is sent to the live engine editor via TCP Bridge
-- Companion (engine adapter) applies it in the editor to complete asset generation
+- The MCP `dsl` tool receives the text and calls the translator to produce IR JSON
+- The IR JSON is sent to the live engine editor over the TCP Bridge
+- The Companion (engine adapter) applies it in the editor to complete asset generation
 
 ---
 
 ## 3. Basic DSL Syntax Style
 
-DSL borrows the syntactic shape of C#, but it **does not go through the C# compiler**. It mimics C# writing conventions, but handles compiler-level semantic analysis (type checking, overload resolution, etc.) within the translator itself.
+DSL borrows C#'s syntactic shape but **does not go through the C# compiler**. It imitates C# writing habits, but the semantic analysis that a compiler would perform internally (type checking, overload resolution, etc.) is taken over by the translator itself.
 
 ### 3.1 Declaration Block Structure
 
-Each DSL declaration block is a top-level class (or struct/enum) declaration carrying an `[Attribute]`:
+Every DSL declaration block is a top-level class (or struct/enum) declaration carrying an `[Attribute]`:
 
 ```csharp
 [DomainAttr(Path = "/Game/Path/AssetName", Mode = Create)]
 [AdditionalAttributes]
 public class AssetName
 {
-    // member declarations: variables, components, functions, etc.
+    // Member declarations such as variables, components and functions
 }
 ```
 
 ### 3.2 Create / Update / Delete Modes
 
-All domains uniformly support three operation modes:
+All domains support the same three operation modes:
 
-| Mode Value | Meaning | Payload |
-|------------|---------|---------|
+| Mode value | Meaning | Payload |
+|---------|------|------|
 | `Create` | Create a new asset | `definition` (complete asset definition) |
-| `Update` | Modify an existing asset | `patches` (member-level target state array) |
-| `Delete` | Delete the entire asset | empty `patches` |
+| `Update` | Modify an existing asset | `patches` (array of member-level target states) |
+| `Delete` | Delete the whole asset | empty `patches` |
 
-**Create Example:**
+**Create example:**
 ```csharp
 [Blueprint(Path = "/Game/Blueprints/BP_Chest", Mode = Create)]
 [Extends(typeof(Actor))]
@@ -110,22 +110,22 @@ public class BP_Chest
 }
 ```
 
-**Update Example:**
+**Update example:**
 ```csharp
 [Blueprint(Path = "/Game/Blueprints/BP_Chest", Mode = Update)]
 public class BP_Chest
 {
-    [Variable] float MaxHealth = 200f;     // not in asset → add
+    [Variable] float MaxHealth = 200f;     // not present in the asset → add
     [Variable(Category = "Stats")]
-    float Health = 90f;                    // already in asset → replace
-    [Delete]                              // mark for deletion
-    float LegacyVariable;                  // → delete existing member
+    float Health = 90f;                    // already present in the asset → replace
+    [Delete]                              // marks a deletion
+    float LegacyVariable;                  // → delete the existing member
 }
 ```
 
-The actual operation type (add / replace / delete) is inferred by Companion based on whether the member exists in the target asset and whether `[Delete]` is annotated — not declared explicitly in DSL.
+The actual operation type (add / replace / delete) of a Delete is inferred by the Companion based on whether the member exists in the target asset and whether it is marked with `[Delete]`; it is not declared by the DSL.
 
-**Delete Example:**
+**Delete example:**
 ```csharp
 [Blueprint(Path = "/Game/Blueprints/BP_OBSOLETE", Delete = true)]
 public class BP_OBSOLETE { }
@@ -133,33 +133,32 @@ public class BP_OBSOLETE { }
 
 ### 3.3 Referencing Other Assets — using Aliases
 
-DSL supports `using` alias syntax to simplify cross-asset references:
+DSL supports using-alias syntax to simplify cross-asset references:
 
 ```csharp
-// File-level using (applies to all blocks)
+// File-level using (applies to every block)
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// Block-level using (applies only to that block)
+// In-block using (valid for that block only)
 [Blueprint(Path = "/Game/Chest/BP_GoldenChest", Mode = Create)]
 public class BP_GoldenChest
 {
     using GoldMat = "/Game/Materials/M_Gold.uasset";
     [Variable] MaterialInstance Mat = MaterialInstance(GoldMat);
 }
-}
 ```
 
-This is a DSL syntax convention — `using` maps identifiers to asset path strings for convenient reference in declarations.
+This is a DSL syntax convention — `using` maps an identifier to an asset path string so that declarations can reference it conveniently.
 
 ### 3.4 Cross-Block Type References
 
-In addition to explicit `using`, DSL also supports implicit cross-block type references:
+Besides explicit usings, DSL also supports implicit cross-block type references:
 
-If a top-level declaration is `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }`, the identifier `BP_Hunter` can be used directly in subsequent blocks, and it will automatically resolve to the asset path `"/Game/AI/BP_Hunter"`.
+If a top-level declaration is `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }`, later blocks can use the `BP_Hunter` identifier directly and it resolves automatically to the asset path `"/Game/AI/BP_Hunter"`.
 
 ### 3.5 Comments
 
-DSL supports C# style comments:
+DSL supports C#-style comments:
 - `//` single-line comments
 - `/* */` block comments
 
@@ -169,11 +168,11 @@ Comments produce no IR output.
 
 ## 4. IR (Intermediate Representation)
 
-IR is the intermediate translation artifact between the translator and Companion — a JSON-formatted structured asset description. It is the "bridge language" between DSL and the engine.
+IR is the intermediate translation product between the translators and the Companion — a structured JSON description of assets. It is the "bridging language" between DSL and the engine.
 
-### 4.1 Batch IR vs. Single-Asset IR
+### 4.1 Batch IR and Single-Asset IR
 
-**Batch IR** (multi-asset batch):
+**Batch IR** (multiple assets):
 ```json
 {
   "version": "5.6",
@@ -185,7 +184,7 @@ IR is the intermediate translation artifact between the translator and Companion
 }
 ```
 
-**Single-Asset IR**:
+**Single-asset IR**:
 ```json
 {
   "version": "5.6",
@@ -198,59 +197,56 @@ IR is the intermediate translation artifact between the translator and Companion
 }
 ```
 
-### 4.2 Single-Asset IR Field Reference
+### 4.2 Single-Asset IR Fields
 
 | Field | Type | Description |
-|-------|------|-------------|
-| `version` | string | Engine version (e.g., `"5.6"`), must match engine major version exactly |
-| `assetType` | string | Domain type (determined by the block's Attribute) |
+|------|------|------|
+| `version` | string | Engine version (e.g. `"5.6"`); must exactly match the engine major version |
+| `assetType` | string | Domain type (determined by the Attribute on the block) |
 | `path` | string | Asset path (required) |
 | `mode` | string | `create` / `update` / `delete` |
-| `compile` | bool | Whether to compile after application (default true) |
-| `save` | bool | Whether to save to disk after application |
-| `patches` | array | Required for update mode (member-level target state, no op field) |
-| `definition` | object | Required for create mode (complete asset definition) |
+| `compile` | bool | Whether to compile after applying (default true) |
+| `save` | bool | Whether to save to disk after applying |
+| `patches` | array | Required in update mode (member-level target states, no op field) |
+| `definition` | object | Required in create mode (complete asset definition) |
 
-> **Mode / Payload Constraint**: `mode=create` must carry `definition` and must not include `patches`; `mode=update` must carry `patches` and must not include `definition`; `mode=delete` carries an empty `patches`. Any inconsistency is an invalid payload.
+> **Hard constraints between mode and payload**: `mode=create` must carry `definition` and must not contain `patches`; `mode=update` must carry `patches` and must not contain `definition`; `mode=delete` carries an empty `patches`. Anything else is an invalid payload.
 
 ### 4.3 Bidirectional Symmetry
 
-ForgeMind's IR uses **the same payload structure** in both the "write direction" (`apply_asset_ir`) and the "read direction" (`get_asset_ir`):
+ForgeMind's IR uses **the same payload structure** in the "write direction" (`apply_asset_ir`) and the "read direction" (`get_asset_ir`):
 
-| Direction | Command | `mode` Value |
-|-----------|---------|-------------|
+| Direction | Command | `mode` value |
+|------|------|----------|
 | Write | `apply_asset_ir` | `create` / `update` / `delete` |
 | Read | `get_asset_ir` | `read` |
 
-This allows AI to "read → modify mode → write back" the same IR without schema conversion.
+This lets AI "read → change mode → write back" the same IR without any schema conversion.
 
 ---
 
 ## 5. Domain Recognition and Routing
 
-### 5.1 Attributes Determine Domains
+### 5.1 The Attribute Determines the Domain
 
-Each declaration block in a DSL string is automatically routed to its asset type via its `[Attribute]` marker:
+Each declaration block in a DSL string determines its asset type automatically through the `[Attribute]` it carries:
 
 ```csharp
 [Blueprint(Path = "...")]          // → Blueprint translator → assetType = "blueprint"
-[Material(Path = "...")]           // → Material translator  → assetType = "material"
+[Material(Path = "...")]           // → Material translator → assetType = "material"
 [BehaviorTree(Path = "...")]       // → Behavior Tree translator → assetType = "behavior_tree"
 ```
 
-**Attribute → assetType Mapping Table:**
+**Attribute → assetType mapping table** (one-to-one with the `DomainMap` in `OpenSource\ForgeMindServer\DSL\ParserFactory.cs`, 28 entries in total; the table order is the source-code declaration order, with domain-specific attributes first and generic attributes after):
 
-| Attribute | Asset Type |
-|-----------|------------|
-| `[Blueprint]` | `blueprint` |
+| Attribute | assetType |
+|-----------|-----------|
 | `[WidgetBlueprint]` | `widget_blueprint` |
-| `[Material]` | `material` / `material_instance_constant` |
+| `[AnimBlueprint]` | `anim_blueprint` |
+| `[MaterialInstance]` | `material_instance_constant` |
 | `[MaterialFunction]` | `material_function` |
 | `[BehaviorTree]` | `behavior_tree` |
 | `[Blackboard]` | `blackboard` |
-| `[AnimBlueprint]` | `anim_blueprint` |
-| `[Enum]` | `user_defined_enum` |
-| `[Struct]` | `user_defined_struct` |
 | `[InputAction]` | `input_action` |
 | `[InputMappingContext]` | `input_mapping_context` |
 | `[NiagaraEmitter]` | `niagara_emitter` |
@@ -262,20 +258,32 @@ Each declaration block in a DSL string is automatically routed to its asset type
 | `[FoliageType]` | `foliage_type` |
 | `[PhysicsAsset]` | `physics_asset` |
 | `[PaperFlipbook]` | `paper_flipbook` |
+| `[PaperTileMap]` | `paper_tile_map` |
+| `[PaperSprite]` | `paper_sprite` |
 | `[LevelSequence]` | `level_sequence` |
-| … | … |
+| `[Enum]` | `user_defined_enum` |
+| `[Struct]` | `user_defined_struct` |
+| `[Material]` | `material` |
+| `[LevelBlueprint]` | `level_blueprint` |
+| `[BlueprintFunctionLibrary]` | `blueprint_function_library` |
+| `[MacroLibrary]` | `blueprint_macro_library` |
+| `[BlueprintInterface]` | `blueprint_interface` |
+| `[Blueprint]` | `blueprint` |
 
-> The above maps all currently known domains. Adding a new domain only requires registering a new Attribute → translator mapping on the translation side — the host framework needs no changes.
+> The table above is the **domain recognition** basis on the host side (it decides `assetType`); whether a domain actually has a usable translator depends on whether the corresponding `ITranslator` is registered (see §9). `material_instance_constant` is declared by `[MaterialInstance]` and is not inferred from `[Material]`.
 
 ### 5.2 Routing Rules
 
-- The parser performs exact name matching on each declaration block (at the token level, not substring matching)
-- When multiple Attributes are present, the first match in the mapping table wins (`[WidgetBlueprint]` takes precedence over `[Blueprint]`)
-- **An unrecognized Attribute does not silently fall back** — it reports an error and terminates the entire batch
+- The parser matches the domain using only the **declaration header text** of each block (from the start of the block to the first unquoted `{` or `;`), so member-level Attributes do not participate in domain recognition
+- Matching is token-level exact matching (the regex `\[([A-Za-z_][A-Za-z0-9_]*)` extracts the attribute name and then performs an Ordinal exact lookup in the mapping table); there is no substring matching
+- When a block carries several Attributes, **the first attribute in source writing order that hits the mapping table wins** (not the mapping table order):
+  - `[WidgetBlueprint(Path="...")]` → `widget_blueprint`
+  - If written as `[Serializable]`, `[Blueprint(Path="...")]`, `[WidgetBlueprint]` with `[Blueprint]` first, what hits is `blueprint` — domain-specific attributes must be written before generic ones
+- **An unrecognized Attribute does not silently fall back**: when no attribute in the block hits the mapping table, `UnrecognizedDomainException` (`FM1001`) is thrown and the whole batch terminates
 
 ### 5.3 Mixing Multiple Domains in One DSL
 
-A single DSL string can contain **any number of, and any, domain** declaration blocks:
+A single DSL string may contain **any number of declaration blocks in any domains**:
 
 ```csharp
 using WoodTex = "/Game/Textures/T_Wood.uasset";
@@ -302,7 +310,7 @@ public function M_Wood
 }
 ```
 
-All declaration blocks in the same DSL are translated independently, each producing its own IR, assembled into a single Batch IR and sent to the engine together via the Bridge.
+Every declaration block in the same DSL is translated independently and produces its own IR; the results are assembled into one Batch IR and sent to the engine over the Bridge.
 
 ---
 
@@ -310,125 +318,140 @@ All declaration blocks in the same DSL are translated independently, each produc
 
 ### 6.1 Bridge Transport
 
-IR is sent to the engine editor via a local TCP bridge:
-- The bridge layer is responsible for reliably delivering the IR to the engine side
-- Bridge is ForgeMind's local inter-process communication infrastructure: the host side runs the bridge server, the engine adapter side runs the bridge client
+IR is sent to the engine editor over the local TCP bridge:
+- The bridge layer is responsible for delivering IR reliably to the engine side
+- The Bridge is ForgeMind's local inter-process communication infrastructure: the host side maintains the bridge server and the engine adapter side maintains the bridge client
 
-### 6.2 Responsibilities of Companion
+### 6.2 Responsibilities of the Companion
 
-Companion is the adapter plugin inside the engine (e.g., ForgeMindForUE). Its responsibilities include:
+The Companion is the adapter plugin inside the engine (such as ForgeMindForUE). Its responsibilities are:
 
-1. **Receive IR JSON** → dispatch to the engine domain handler based on `assetType`
-2. **Create**: Build the complete asset from `definition` → register in asset registry → optionally compile → optionally save to disk
-3. **Update**: Apply member-level modifications from `patches` (add / replace / delete inferred by Companion)
-4. **Delete**: Unload the asset package → remove from asset registry → delete disk files
-5. **Result Reporting**: Return success / error per asset; write direction returns `patchResults[].actualOp`
+1. **Receive IR JSON** → dispatch to engine domain handlers by `assetType`
+2. **Create**: build the complete asset from `definition` → register it in the asset registry → optionally compile → optionally save to disk
+3. **Update**: apply member-level modifications per `patches` (add / replace / delete inferred by the Companion)
+4. **Delete**: unload the asset package → remove it from the asset registry → delete the disk file
+5. **Result reporting**: return success / error per asset; the write direction returns `patchResults[].actualOp`
 
-> A failure on one asset does not affect other assets in the same batch (no transaction rollback). This is a deliberate design choice in ForgeMind — the state space of editor assets is large, the cost of transactions is high, and partial success is preferred over all-or-nothing.
+> A failure on one asset does not affect other assets in the same batch (there is no transactional rollback). This is an explicit ForgeMind design choice — the state space of editor assets is large and transaction costs are high, so partial success is better than giving everything up.
 
 ---
 
 ## 7. Diagnostics and Error Handling
 
-DSL error handling is divided into two phases:
+DSL error handling has two phases:
 
-| Phase | Error Types | Handling |
-|-------|------------|----------|
-| Translation Phase (MCP side) | Syntax errors, unrecognized Attributes, missing required parameters, etc. | Any Error → entire batch terminated, IR not sent to Bridge |
-| Application Phase (Companion side) | Asset not found, type mismatch, compile failure, etc. | Single asset failure does not affect other assets in the batch |
+| Phase | Error types | Handling |
+|------|----------|----------|
+| Translation phase (MCP side) | Syntax errors, unrecognized Attributes, missing required parameters, etc. | Any Error → the whole batch terminates and the IR never reaches the Bridge |
+| Application phase (Companion side) | Asset missing, type mismatch, compile failure, etc. | A single asset fails without affecting other assets in the batch |
 
-Warnings (Warn) during the translation phase do not terminate the batch but are attached to the response text returned to the AI.
+Warnings from the translation phase do not affect the whole batch but are returned to the AI in the response text.
 
-### 7.1 Common Translation-Phase Error Codes
+### 7.1 Translation-Phase Diagnostic Codes
 
-Some example error codes (refer to domain documentation for specifics):
+Translation-phase diagnostic codes are split into `FM1xxx` (framework / batch assembly layer) and `FM11xx` (member and call validation layer). At **Error** level the whole batch terminates and the IR never reaches the Bridge; **Warning** is only recorded without interruption (see `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`).
 
-| Error Code | Meaning |
-|------------|---------|
-| `FM1004` | Invalid Mode value |
-| `FM1005` | Missing required Path parameter |
-| `FM1002` | Domain translation failure (generic fallback code) |
+| Code | Level | Meaning | Trigger location |
+|--------|------|------|----------|
+| `FM1000` | Error | The DSL code is empty | `BatchIRAssembler` |
+| `FM1001` | Error | Unrecognized domain: no attribute in the block is in `DomainMap`, or the block has no domain attribute | `ParserFactory.DetectAssetType` → `UnrecognizedDomainException` |
+| `FM1002` | Error | Domain translation failed (generic fallback code for a translator exception) | `BatchIRAssembler` / per-domain translators |
+| `FM1003` | Warning | A member without a domain marker appears in the block (e.g. an AnimBlueprint block missing `[Variable]` / `[NativeOverride]` / `[BlueprintEvent]` / `[LinkLayer]`); that member is skipped | per-domain translators |
+| `FM1004` | Error | Invalid Mode value, or something other than `true` / `false` given where a boolean literal is expected | `DomainTranslatorBase.ResolveMode` / `ParseBoolLiteral` |
+| `FM1005` | Error | Missing required parameter: `Mode` (`Create` / `Update` / `Delete`) or `Path` | `DomainTranslatorBase.ResolveMode` / `ResolvePath` |
+| `FM1006` | Error | The DSL contains no top-level declaration block (class / struct / enum) | `BatchIRAssembler` |
+| `FM1007` | Error | The IR produced by a block is not valid JSON, or its top level is not a JSON object | `BatchIRAssembler` |
+| `FM1101` | Warning | The translator encountered an unknown / unsupported member or syntax; the member is skipped and processing continues | `BlueprintTranslator` / `BlueprintInterfaceTranslator` / `UserDefinedEnumTranslator` / `UserDefinedStructTranslator` |
+| `FM1102` | Error | The called function does not exist in the scan index, or exists as a declaration but no overload matches the call site | `DslValidator` |
+| `FM1103` | Error | The number of positional arguments exceeds the number of function parameters | `DslValidator` |
+| `FM1104` | Error | A named argument does not exist among the function parameters | `DslValidator` |
 
-### 7.2 Primary Asset-Level Error Codes (Application Phase)
+> The table above is compiled from `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`, `OpenSource\ForgeMindServer\DSL\ParserFactory.cs` and `Commercial\ForgeMind.Dsl\` (`BatchIRAssembler.cs`, `DomainTranslatorBase.cs`, `Validation\DslValidator.cs`, `Translators\`); the `FM11xx` range belongs to the member validation implementation in the commercial plugin.
 
-| Error Code | Meaning |
-|------------|---------|
-| `ASSET_NOT_FOUND` | Asset path does not exist (update / delete scenarios) |
-| `ASSET_ALREADY_EXISTS` | Path already exists (create scenario, no overwrite by default) |
+### 7.2 Main Asset-Level Error Codes (Application Phase)
+
+| Code | Meaning |
+|--------|------|
+| `ASSET_NOT_FOUND` | The asset path does not exist (update / delete cases) |
+| `ASSET_ALREADY_EXISTS` | The path already exists (create case; not overwritten by default) |
 | `ASSET_TYPE_MISMATCH` | Type mismatch |
-| `ASSET_LOCKED` | Asset is locked in the editor |
+| `ASSET_LOCKED` | The asset is locked in the editor |
 
 ---
 
 ## 8. Extending DSL Domains
 
-### 8.1 Components of a Domain
+### 8.1 Composition of a Domain
 
-A complete DSL domain consists of the following parts:
+A complete DSL domain consists of:
 
-1. **Attribute Marker** — e.g., `[Blueprint]`, `[Material]`, used for routing recognition
-2. **Domain Translator Implementation** — responsible for translating that domain's DSL declarations into IR JSON
-3. **DSL Syntax Documentation** — defines the declaration rules and Attribute parameters for the domain
-4. **IR Schema Convention** — defines the JSON structure of the domain's `definition` / `patches`
-5. **Companion Domain Handler** — the corresponding implementation on the engine side that applies assets from IR in the editor
+1. **Attribute marker** — such as `[Blueprint]`, `[Material]`, used for routing recognition
+2. **Domain translator implementation** — translates the DSL declarations of that domain into IR JSON
+3. **DSL syntax documentation** — defines the declaration rules and Attribute parameters of the domain
+4. **IR schema convention** — defines the JSON structure of `definition` / `patches` for the domain
+5. **Companion domain handler** — the corresponding engine-side implementation that applies assets in the editor according to the IR
 
 ### 8.2 Basic Steps to Add a New Domain
 
-1. Define the root Attribute name of the domain (e.g., `[NewDomain]`)
-2. Implement the domain translator (inherit the translator base class, override syntax tree visitor methods to extract domain semantics, output IR JSON)
-3. Register with the framework so that the parser can find the translator via `assetType`
-4. Write DSL syntax documentation and IR schema conventions
+1. Define the root Attribute name of the domain (e.g. `[NewDomain]`)
+2. Implement the domain translator (subclass the translator base class, override the syntax-tree visitor methods to extract domain semantics, and produce IR JSON)
+3. Register it with the framework so the parser can find that translator by `assetType`
+4. Write the DSL syntax documentation and the IR schema convention
 5. Implement the corresponding domain handler on the engine Companion side
 
-Adding a new domain **requires no changes to the host code** — the framework discovers new domain translators through the registration mechanism.
+Adding a new domain **does not require changing host code** — the framework discovers new domain translators through the registration mechanism.
 
-### 8.3 Translator Implementation Principles
+### 8.3 Implementation Principles for Translators
 
-Translators follow these behavior contracts that should be adhered to when extending DSL domains:
+Translators follow the behavioral contract below, which extensions to DSL domains should honor:
 
-- **Pure Function**: The translator takes a DSL string as input and outputs IR JSON, with no side effects and no residual state. The same DSL always produces the same IR.
-- **Syntax Analysis Only**: Translators do not execute C# compilation, do not access the disk, and do not resolve external assets; they only translate the syntactic shape of DSL into IR. Semantic validation is the responsibility of the engine side.
-- **Error Recovery**: Can tolerate non-standard DSL syntax (such as string assignment to `using` aliases) without aborting translation.
-- **Unknown Syntax Degradation**: When encountering syntax that cannot be precisely translated, reports a warning instead of an error, leaving it to the engine application phase.
+- **Pure functions**: the input is a DSL string and the output is IR JSON, with no side effects and no residual state. The same DSL always produces the same IR.
+- **Syntax analysis only**: translators do not run the C# compiler, do not access the disk and do not resolve external assets; they only translate the syntactic shape of DSL into IR. Semantic validation is the engine side's responsibility.
+- **Error recovery**: tolerate non-standard writing in DSL (such as assigning a string to a using alias) without interrupting translation because of it.
+- **Graceful degradation for unknown syntax**: report a warning rather than an error when syntax cannot be translated precisely, leaving it to the engine application phase.
 
 ---
 
-## 9. Open Source and Commercial Boundary
+## 9. Open-Source and Commercial Boundary
 
-ForgeMind's DSL capabilities are divided into two parts:
+ForgeMind's DSL capabilities are split in two:
 
-### 9.1 Open Source (Public Core)
+### 9.1 OpenSource (Public Core)
 
-The open source core provides the DSL host framework:
+The open-source core provides the DSL host framework; the code lives in `OpenSource\ForgeMindServer\DSL\`:
 
-- **DSL Framework Layer**: Responsible for parsing DSL strings (splitting by top-level declaration blocks, recognizing Attributes, and routing to translators), translator interfaces and registration mechanisms, diagnostic reporting, and other infrastructure.
-- **Plugin Contract and Registration Mechanism**: New domain translators are discovered via registration; the host framework does not need built-in domain-specific branching logic.
-- **Open Source Excludes Domain Translators**: The specific domain translation logic (Blueprints, Materials, Behavior Trees, etc.) is not part of the open source core.
+- **Parsing framework**: `ParserFactory.cs` (a single Roslyn `ParseText` → split into blocks by top-level declaration → recognize `assetType` from the header attributes, including the 28-entry `DomainMap`), `UnrecognizedDomainException.cs`
+- **Extension contracts and registries**: `ITranslator.cs` / `TranslatorRegistry.cs` (domain translator registration and lookup), `IIrConverter.cs` / `IrConverterRegistry.cs` (per-domain IR converter registration)
+- **Diagnostics channel**: `DiagnosticReporter.cs` (`DiagnosticEntry` / `DiagnosticSeverity`; diagnostics and IR travel in two separate channels, and diagnostics never enter the Bridge payload)
+- **Member catalog**: `Catalog\ParentAssetMemberIndex.cs` (parent asset member index)
+- **No domain translators in the open-source core**: the translation logic of concrete domains (Blueprint, Material, Behavior Tree, etc.) is not part of the open-source core
 
-### 9.2 Commercial (Paid Extension)
+### 9.2 Commercial (Commercial Extension)
 
-The commercial extension module builds on top of the open source framework to provide:
+The commercial extension module `Commercial\ForgeMind.Dsl\` provides on top of the open-source framework:
 
-- All specific domain translator implementations (Blueprint, Material, Behavior Tree, AnimBlueprint, Niagara, MetaSound, Chaos, Groom, Landscape, Foliage, Physics, Paper2D, Sequencer, …)
-- The MCP `dsl` tool entry point, serving as the execution point for DSL translation and dispatch
-- Per-domain IR converters that perform domain-specific processing before IR is sent to the engine
+- **All concrete domain translators**: `Translators\` (Blueprint, WidgetBlueprint, AnimBlueprint, BlueprintFunctionLibrary, BlueprintInterface, MacroLibrary, LevelBlueprint, Material, MaterialInstance, MaterialFunction, BehaviorTree, Blackboard, InputAction, InputMappingContext, NiagaraEmitter, NiagaraSystem, MetaSoundSource, ChaosSolver, GroomBinding, Landscape, FoliageType, PhysicsAsset, PaperFlipbook, PaperTileMap, PaperSprite, LevelSequence, UserDefinedEnum, UserDefinedStruct, plus the shared `TranslatorKit.cs` and `GraphCallLowering.cs`)
+- **Batch assembly and base classes**: `BatchIRAssembler.cs` (split blocks → translate → assemble Batch IR, producing the `FM1000`–`FM1007` diagnostics), `DomainTranslatorBase.cs` (baseline for Path / Mode resolution and validation)
+- **Member / call validation**: `Validation\DslValidator.cs` (`FM1102`–`FM1104`)
+- **MCP `dsl` tool entry point**: `DslTool.cs` plus plugin assembly `DslPlugin.cs` / `DslRegistrar.cs` / `ForgeMind.Dsl.manifest.json`
+- **IR converters**: `PluginIrConverter.cs` (domain-specific IR handling), together with `ParentAssetPrefetcher.cs` (parent asset prefetching)
 
-> The open source core defines the framework and extension mechanism; specific domain capabilities (DSL syntax and translators for Blueprints, Materials, Behavior Trees, etc.) are provided by the commercial extension module. Open source users can register custom domain translators based on the framework to extend their own DSL capabilities.
+> The open-source core defines the framework and extension mechanisms; the concrete domain capabilities (the DSL syntax and translators for Blueprints, Materials, Behavior Trees, etc.) are provided by the commercial extension module. Open-source users can register custom domain translators on top of the framework to extend their own DSL capabilities.
 
 ---
 
 ## 10. Behavioral Constraints and Design Principles
 
-| Tag | DSL Behavior | Meaning |
-|-----|-------------|---------|
-| Syntax Style | C#-inspired | C# is the language with the most AI training data, reducing mental overhead |
-| Node Coordinates | Not expressed in DSL | Only concerns "what exists and how they connect" — topology semantics; layout is auto-generated by the engine |
-| Path Required | Yes | Naming conventions and module ownership are explicitly decided by the AI |
-| Version Matching | Exact major | IR `version` must match the engine major version |
-| Transaction Policy | No rollback | A partial asset failure in a batch does not affect other assets |
-| Dry Run | Does not exist | IR is only dispatched to the engine and not echoed back to the caller |
-| Unrecognized Attribute | Terminates batch | Silent fallback would cause AI to unknowingly create the wrong asset type |
-| Update Patch | Expresses target state | Patch carries no `op` field; operations are inferred by Companion based on member existence |
+| Label | DSL behavior | Meaning |
+|------|----------|------|
+| Syntax style | Imitates C# | C# dominates AI training data, which lowers the mental load |
+| Node coordinates | Not expressed by DSL | Only the topological semantics of "what exists, how it connects" matter; layout is generated automatically by the engine |
+| Path required | Yes | Naming conventions and module ownership are decided explicitly by the AI |
+| Version matching | Exact major version | The IR `version` must match the engine major version |
+| Transaction strategy | No rollback | Partial asset failures in a batch do not affect the others |
+| Dry run | Does not exist | IR is only sent down to the engine and is never echoed back to the caller |
+| Unrecognized Attribute | Terminates the whole batch | A silent fallback would let AI unknowingly create assets of the wrong type |
+| Update patch | Expresses the target state | A patch carries no op field; the operation is inferred by the Companion from member existence |
 
 ---
 
@@ -464,14 +487,14 @@ public class YourAsset
 }
 ```
 
-### Pipeline Overview
+### Pipeline at a Glance
 
 ```
-AI Client
-  → DSL (text containing one or more domain declaration blocks)
+AI client
+  → DSL (declaration block text containing one or more domains)
   → MCP dsl tool (translation phase)
-    → parser routes to domain translator based on Attribute
-    → translators produce IR JSON
+    → parser routes to domain translators by Attribute
+    → each translator produces IR JSON
   → Batch IR ({ version, batch, assets })
   → Bridge (local TCP)
   → Companion (application phase)

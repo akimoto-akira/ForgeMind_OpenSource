@@ -1,41 +1,43 @@
-﻿# Dokumentace ForgeMind (česky)
+﻿# Dokumentace ForgeMind (čeština)
 
-ForgeMind — platforma pro ovládání herních enginů s rozhraním MCP: prostřednictvím protokolu MCP zpřístupňuje AI klientům správu projektů Unreal Engine, čtení assetů a operace spuštění/sestavení/editoru. Aktuální implementace cílí na UE (5.0–5.8); návrh platformy je rozšiřitelný na další enginy.
+ForgeMind — platforma pro řízení herních engine s rozhraním MCP: prostřednictvím protokolu MCP zpřístupňuje AI klientům možnosti Unreal Engine, jako je správa projektů, čtení assetů, spouštění/sestavování a operace v editoru. Současná implementace je UE (5.0–5.8), návrh platformy lze rozšířit i na další enginy.
 
-> Tato dokumentace se zaměřuje na **open source část**: `OpenSource\` (host a pluginy), `UEProject\` (ukázkový projekt) a `tests\` (testy). Komerční funkce (generování DSL assetů, implementace komerčních licencí) jsou popsány pouze obecně a v Open Source verzi nejsou obsaženy. OpenSource zachovává nezbytné licenční abstrakce a otevřenou implementaci.
+> Tento dokument se vztahuje k **veřejně dostupnému open-source řezu**: `OpenSource\` (hostitel a pluginy), `UEProject\` (ukázkový projekt), `tests\` (testy). Komerční možnosti (generování assetů pomocí DSL, implementace komerční autorizace) jsou pouze shrnuty, nejsou součástí distribučního balíčku OpenSource; OpenSource si zachovává nezbytné autorizační abstrakce a otevřenou implementaci.
 
-## Rejstřík dokumentace
+## Index dokumentace
 
 | Dokument | Obsah |
 |---|---|
-| [Rychlý start](getting-started.md) | Požadavky prostředí, sestavení, spuštění, první použití |
-| [Architektura](architecture.md) | Host / pluginy / bridge protokol / skenování a SPK |
-| [Referenční příručka API](api-reference.md) | MCP protokol, bridge protokol, kontrakty nástrojů |
-| [Referenční příručka nástrojů](tools-reference.md) | Všechny MCP nástroje a parametry |
-| [Průvodce vývojem](development-guide.md) | Sestavení, ladění, přidávání nástrojů/adaptérů, testy |
-| [Průvodce přispíváním](contributing.md) | Hranice open source, PR proces, požadavky na testy |
-| [Řešení problémů](troubleshooting.md) | Běžné problémy a řešení |
-| [Plán](roadmap.md) | Plánovaný směr |
-| [Propagace](promo.md) | Představení projektu a pravidla komunikace |
-| [Bezpečnost](security.md) | Bezpečnostní návrh a doporučené postupy |
+| [Rychlý start](getting-started.md) | Požadavky na prostředí, sestavení, spuštění, první použití |
+| [Architektura](architecture.md) | Hostitel / pluginy / protokol bridge / skenování a SPK |
+| [Reference API](api-reference.md) | Protokol MCP, protokol bridge, kontrakty nástrojů |
+| [Reference nástrojů](tools-reference.md) | Všechny nástroje MCP a jejich parametry |
+| [Průvodce vývojem](development-guide.md) | Sestavení, ladění, přidávání nástrojů / adaptérů, testování |
+| [Průvodce přispíváním](contributing.md) | Hranice open-source, proces PR, požadavky na testy |
+| [Řešení problémů](troubleshooting.md) | Časté problémy a jejich řešení |
+| [Plán vývoje](roadmap.md) | Plánované směry |
+| [Prezentace projektu](promo.md) | Představení projektu a pravidla pro vnější komunikaci |
+| [Bezpečnost](security.md) | Bezpečnostní návrh a osvědčené postupy |
 
-## Přehled rozsahu open source
+## Přehled rozsahu open-source
 
 ```
 OpenSource\
-  ForgeMindServer               MCP host (4 vestavěné nástroje + načítání pluginů + TCP bridge)
-  ForgeMind.OfflineEngineKit    Nástroje engine/projekt/spuštění/sestavení/editor (plugin)
-  ForgeMind.Assets              Offline čtení .uasset (plugin)
-  ForgeMind.Knowledge           Znalostní vyhledávání (plugin)
-  ForgeMind.Scan.Abstractions   Abstrakce dat a providerů skenování
-  ForgeMind.Scan                Čtení a balení SPK
-  ForgeMind.Scan.Unreal         Implementace skenování Unreal Engine
-  ForgeMind.EngineScanner       Samostatný CLI skener, který přímo generuje .spk
-  ForgeMind.Speedy              Nízkoúrovňová základna SPK
-UEProject\ForgeMind_5_0         Ukázkový projekt UE (5.0–5.8)
-tests\                          Veřejné jednotkové testy + integrační testy serveru
+  ForgeMindServer               MCP 宿主（内置 4 工具 + 插件加载 + TCP 桥）
+  ForgeMind.OfflineEngineKit    引擎/工程/启动/构建/编辑器工具（插件）
+  ForgeMind.Assets              .uasset 离线读取（插件）
+  ForgeMind.Knowledge           知识检索（插件）
+  ForgeMind.Candela             Candela 本地翻译模型入口（插件，仅 CPU）
+  ForgeMind.Candela.Core        Candela 共享核心（BPE 分词器、语料存储、模型包格式、CPU 特性探测）
+  ForgeMind.Scan.Abstractions   扫描数据与 Provider 抽象
+  ForgeMind.Scan               SPK 读取与打包
+  ForgeMind.Scan.Unreal        Unreal Engine 扫描实现
+  ForgeMind.EngineScanner      独立扫描 CLI，直接输出 .spk
+  ForgeMind.Speedy             SPK 底层基础设施
+UEProject\ForgeMind_5_0         示例 UE 工程（5.0–5.8）
+tests\                          公共单元测试 + 服务端集成测试
 ```
 
 ## Licence
 
-Obsah open source části je licencován Apache-2.0. Komerční moduly nejsou součástí open source části a jsou poskytovány pod samostatnou komerční licencí.
+Obsah distribuovaný v OpenSource je licencován pod Apache-2.0. Moduly Commercial nejsou součástí distribučního balíčku OpenSource a jsou licencovány na základě samostatné komerční licence.

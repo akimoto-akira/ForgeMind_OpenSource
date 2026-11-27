@@ -72,7 +72,7 @@ public sealed class KnowledgeTool : ITool
                 ["query"] = new Dictionary<string, object>
                 {
                     ["type"] = "string",
-                    ["description"] = "Search only: keywords to match against titles, keywords, questions and answers"
+                    ["description"] = "Search only: keywords to match against titles, keywords, aliases, questions and answers"
                 },
                 ["id"] = new Dictionary<string, object>
                 {

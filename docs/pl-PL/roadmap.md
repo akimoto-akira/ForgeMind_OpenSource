@@ -1,15 +1,15 @@
 # Plan rozwoju ForgeMind
 
-Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeMind, pogrupowany według dziedzin i statusów, i jest aktualizowany wraz z rozwojem projektu. Źródło danych: migawka materiałów z kroku 3 (wykonano 2026-11-16).
+Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeMind, pogrupowany według dziedzin i statusów, i jest aktualizowany wraz z rozwojem projektu. Źródło danych: migawka materiałów z kroku 3 (wykonano 2026-11-23).
 
 ## Przegląd
 
 | Status | Liczba |
 | --- | ---: |
 | Ukończone | 127 |
-| W toku | 2 |
+| W toku | 12 |
 | Planowane | 56 |
-| Razem | 185 |
+| Razem | 195 |
 
 ## Według dziedzin
 
@@ -20,7 +20,7 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 | UMG | 0 | 0 | 19 |
 | Modelowanie postaci | 0 | 0 | 19 |
 | Modelowanie hard surface | 0 | 0 | 18 |
-| Infrastruktura | 0 | 1 | 0 |
+| Infrastruktura | 0 | 11 | 0 |
 
 ## Blueprint
 
@@ -236,8 +236,18 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 
 ## Infrastruktura
 
-### W toku (1)
+### W toku (11)
 
 - Podstawy silnika Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > Ten plan wymienia wyłącznie nazwy wyświetlane projektów; dokładne dane o postępie pochodzą z najnowszej migawki zbierania materiałów.

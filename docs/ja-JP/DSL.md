@@ -1,106 +1,105 @@
-# ForgeMind DSL（ドメイン固有言語）
+﻿# ForgeMind DSL（ドメイン固有言語）
 
-> このドキュメントでは、ForgeMind DSL の概要、動作原理、およびシステム全体における役割について説明します。ForgeMind DSL を理解または使用する開発者向けです。
+> 本書では、ForgeMind DSL とは何か、どのように動作するのか、そしてシステム全体においてどのような役割を担うのかを説明します。ForgeMind DSL の理解や利用を目指す開発者向けです。
 
 ---
 
 ## 1. DSL とは
 
-**DSL（Domain-Specific Language、ドメイン固有言語）**は、ForgeMind で AI がゲームエンジンのアセットを一括作成/変更するための**宣言型コードチャネル**です。
+**DSL（Domain-Specific Language、ドメイン固有言語）**は、ForgeMind において AI がゲームエンジンのアセットを一括で作成/変更するための**宣言型コードチャネル**です。
 
-AI は C# に近い構文スタイルで記述可能なテキストを使用して、作成または変更するエンジンアセット（ブループリント、マテリアル、ビヘイビアツリーなど）を記述し、それをトランスレータを通じて構造化された IR（Intermediate Representation）に変換し、エンジンエディターに送信して適用します。
+AI が C# に近い構文スタイルの可読テキストで、作成または変更するエンジンアセット（ブループリント、マテリアル、ビヘイビアツリーなど）を記述し、それをトランスレータによって構造化された中間表現（IR、Intermediate Representation）へ変換したうえで、エンジンエディタへ送信して適用することを可能にします。
 
 ### 1.1 コアモデル
 
-ForgeMind DSL を理解するには、次のパイプラインを把握することが重要です：
+ForgeMind DSL の核心は、次のパイプラインを理解することにあります：
 
 ```
 AI
-  ↓  DSL文字列を出力
+  ↓  输出 DSL 字符串
 DSL
-  ↓  トランスレータによる翻訳
-IR（中間表現）
-  ↓  Bridge による転送
-Companion（エンジンアダプター）
-  ↓  適用
-Engine Asset
+  ↓  翻译器翻译
+IR（中间表示）
+  ↓  Bridge 传输
+Companion（引擎适配器）
+  ↓  应用
+Engine Asset（引擎资产）
 ```
 
-このパイプラインは2つのフェーズに分かれています：
+このパイプラインは 2 つの段階に分かれます：
 
-- **翻訳フェーズ**（MCP サーバー側）：DSL テキストがパーサーによって IR JSON に翻訳されます。トランスレンタは構文解析のみを行い、コンパイル、外部参照の解決、ディスクアクセスは行いません。翻訳エラーが発生した場合、バッチ全体は終了し、IR はエンジンに送信されません。
-- **アプリケーションフェーズ**（エンジン側）：Companion が IR JSON を受信し、アセットごとに作成/更新/削除操作を適用します。単一のアセットの失敗は、同じバッチ内の他のアセットには影響しません。
+- **翻訳期**（MCP サーバー側）：DSL テキストはパーサーによって IR JSON に翻訳されます。トランスレータは構文解析のみを行い、コンパイルも外部参照の解決もディスクアクセスも行いません。翻訳エラーはバッチ全体を中断させ、IR がエンジンへ送信されることはありません。
+- **適用期**（エンジン側）：Companion は IR JSON を受信し、アセットごとに作成/更新/削除の操作を適用します。あるアセットの失敗は、同一バッチ内の他のアセットには影響しません。
 
 ### 1.2 DSL と MCP Action の関係
 
-ForgeMind の AI 制御機能は、2つのツールタイプから提供されます：
+ForgeMind の AI 制御能力は 2 種類のツールに由来します：
 
-| ディメンション | MCP Action | DSL |
-|--------------|-----------|-----|
-| きめ細かさ | 単一エンティティの精密制御 | 一括宣言型作成/変更 |
-| 例 | 変数の追加、ワイヤーの接続 | ブループリントアセット全体を生成するテキストブロック |
-| チャネル | Bridge 経由でエンジンに直接送信 | まず IR に翻訳し、その後 Bridge 経由で送信 |
-| 役割 | 細部の調整 | 全体的なアーキテクチャの構築 |
+| 観点 | MCP Action | DSL |
+|------|-----------|-----|
+| 粒度 | 単一エンティティの精密制御 | 一括宣言型の作成/変更 |
+| 例 | 変数を 1 つ追加する、線を 1 本接続する | 1 つのテキストでブループリントアセット全体を作成する |
+| チャネル | Bridge 経由で直接エンジンへ送信 | まず IR に翻訳し、その後 Bridge 経由で送信 |
+| 位置づけ | 詳細の調整 | 全体アーキテクチャの構築 |
 
-両者は**補完的**な関係にあります。DSL は「ゼロからの一括構築」を担当し、Action は「より良くするための精密調整」を担当します。
+両者は**補完**の関係にあります——DSL は「ゼロから作る」一括構築を担い、Action は「既存を高める」精密調整を担います。
 
 ---
 
-## 2. DSL のシステム内での位置づけ
+## 2. DSL のシステム上の位置
 
 ```
-┌──────────────┐   MCP   ┌──────────────────────────┐
-│  AI クライアント  │ ◄────► │  ForgeMindServer（ホスト）   │
-└──────────────┘         │  • DSL 文字列を受信           │
-                         │  • トランスレータを呼び出して  │
-                         │    IR を生成               │
-                         │  • Bridge 経由で IR を送信  │
-                         └────────────┬─────────────┘
-                                      │ ローカル TCP ブリッジ
-                         ┌────────────▼─────────────┐
-                         │  Companion（エンジンアダプ）│
-                         │  • IR を受信              │
-                         │  • アセットごとに適用      │
-                         │  • コンパイル / 保存        │
-                         └──────────────────────────┘
+┌─────────────┐   MCP   ┌──────────────────────────┐
+│  AI 客户端    │ ◄────► │  ForgeMindServer（宿主）   │
+└─────────────┘         │  • 接收 DSL 字符串           │
+                        │  • 调用翻译器产出 IR          │
+                        │  • 通过 Bridge 发送 IR       │
+                        └────────────┬─────────────┘
+                                     │ 本地 TCP 桥
+                        ┌────────────▼─────────────┐
+                        │  Companion（引擎适配器）    │
+                        │  • 接收 IR                │
+                        │  • 逐资产应用              │
+                        │  • 编译 / 保存             │
+                        └──────────────────────────┘
 ```
 
-ForgeMind における DSL の位置：
-- AI が DSL 宣言テキストを出力
-- MCP `dsl` ツールがテキストを受信し、トランスレータを呼び出して IR JSON を生成
-- IR JSON が TCP Bridge 経由でライブエンジンエディターに送信
-- Companion（エンジンアダプター）がエディター内で適用し、アセット生成を完了
+ForgeMind における DSL の位置づけ：
+- AI が DSL 宣言テキストを出力する
+- MCP の `dsl` ツールがテキストを受信し、トランスレータを呼び出して IR JSON を生成する
+- IR JSON は TCP Bridge 経由で稼働中のエンジンエディタへ送信される
+- Companion（エンジンアダプタ）がエディタ内で適用し、アセット生成を完了する
 
 ---
 
 ## 3. DSL の基本構文スタイル
 
-DSL は C# の構文形式を借用していますが、**C# コンパイラは通りません**。C# の記述慣習を模倣しますが、コンパイラ内部の意味解析（型チェック、オーバーロード解決など）はトランスレータ自身が処理します。
+DSL は C# の構文形状を借用していますが、**C# コンパイラを経由しません**。C# の記述習慣を模倣しつつ、コンパイラ内部の意味解析（型チェック、オーバーロード解決など）はトランスレータ自身が引き受けます。
 
-### 3.1 宣言ブロック構造
+### 3.1 宣言ブロックの構造
 
-各 DSL 宣言ブロックは、`[Attribute]` を持つ上位レベルクラス（または struct/enum）宣言です：
+各 DSL 宣言ブロックは、`[Attribute]` を伴うトップレベルのクラス（または struct/enum）宣言です：
 
 ```csharp
 [DomainAttr(Path = "/Game/Path/AssetName", Mode = Create)]
 [AdditionalAttributes]
 public class AssetName
 {
-    // メンバー宣言：変数、コンポーネント、関数など
+    // 变量、组件、函数等成员声明
 }
 ```
 
 ### 3.2 Create / Update / Delete モード
 
-すべてのドメインは3つの操作モードを統一的にサポートします：
+すべてのドメインが 3 種類の操作モードを統一的にサポートします：
 
-| モード値 | 意味 | ペイロード |
-|---------|------|----------|
-| `Create` | 新しいアセットを作成 | `definition`（完全なアセット定義） |
-| `Update` | 既存のアセットを変更 | `patches`（メンバーごとの目標状態配列） |
+| Mode 値 | 意味 | ペイロード |
+|---------|------|------|
+| `Create` | 新規アセットを作成 | `definition`（完全なアセット定義） |
+| `Update` | 既存アセットを変更 | `patches`（メンバーレベルの目標状態配列） |
 | `Delete` | アセット全体を削除 | 空の `patches` |
 
-**Create 例：**
+**Create の例：**
 ```csharp
 [Blueprint(Path = "/Game/Blueprints/BP_Chest", Mode = Create)]
 [Extends(typeof(Actor))]
@@ -110,22 +109,22 @@ public class BP_Chest
 }
 ```
 
-**Update 例：**
+**Update の例：**
 ```csharp
 [Blueprint(Path = "/Game/Blueprints/BP_Chest", Mode = Update)]
 public class BP_Chest
 {
-    [Variable] float MaxHealth = 200f;     // アセットに存在しない → 追加
+    [Variable] float MaxHealth = 200f;     // 资产中不存在 → 添加
     [Variable(Category = "Stats")]
-    float Health = 90f;                    // アセットに存在する → 置換
-    [Delete]                              // 削除をマーク
-    float LegacyVariable;                  // → 既存メンバーを削除
+    float Health = 90f;                    // 资产已存在 → 替换
+    [Delete]                              // 标注删除
+    float LegacyVariable;                  // → 删除已有成员
 }
 ```
 
-実際の操作タイプ（add / replace / delete）は、ターゲットアセットにメンバーが存在するかどうか、および `[Delete]` が付注されているかどうかを Companion が推論します。DSL 宣言ではありません。
+Delete の実際の操作種別（add / replace / delete）は、メンバーが対象アセット内に存在するかどうか、および `[Delete]` が付与されているかどうかに基づいて Companion が推論するものであり、DSL の宣言によって決まるものではありません。
 
-**Delete 例：**
+**Delete の例：**
 ```csharp
 [Blueprint(Path = "/Game/Blueprints/BP_OBSOLETE", Delete = true)]
 public class BP_OBSOLETE { }
@@ -133,13 +132,13 @@ public class BP_OBSOLETE { }
 
 ### 3.3 他のアセットの参照 — using エイリアス
 
-DSL は using エイリアス構文をサポートし、アセット間参照を簡素化します：
+DSL は using エイリアス構文をサポートしており、アセット間の参照を簡略化できます：
 
 ```csharp
-// ファイルレベルの using（すべてのブロックに適用）
+// 文件级 using（对所有块生效）
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// ブロックレベルの using（そのブロックのみに適用）
+// 块内 using（仅该块有效）
 [Blueprint(Path = "/Game/Chest/BP_GoldenChest", Mode = Create)]
 public class BP_GoldenChest
 {
@@ -148,18 +147,18 @@ public class BP_GoldenChest
 }
 ```
 
-これは DSL の構文規則です — `using` を使用して識別子をアセットパス文字列にマップし、宣言内の参照を容易にします。
+これは DSL の構文上の取り決めです——`using` を用いて識別子をアセットパスの文字列にマッピングし、宣言内での参照を容易にします。
 
-### 3.4 ブロック間型参照
+### 3.4 ブロック間の型参照
 
-明示的な `using` に加えて、DSL は暗黙的なブロック間型参照もサポートします：
+明示的な using に加えて、DSL は暗黙的なブロック間の型参照もサポートします：
 
-上位レベル宣言が `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }` である場合、後続のブロックで `BP_Hunter` 識別子を直接使用でき、アセットパス `"/Game/AI/BP_Hunter"` に自動的に解決されます。
+あるトップレベル宣言が `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }` である場合、後続のブロックでは `BP_Hunter` という識別子をそのまま使用でき、それは自動的にアセットパス `"/Game/AI/BP_Hunter"` に解決されます。
 
 ### 3.5 コメント
 
 DSL は C# スタイルのコメントをサポートします：
-- `//` 単一行コメント
+- `//` 行コメント
 - `/* */` ブロックコメント
 
 コメントは IR 出力を生成しません。
@@ -168,11 +167,11 @@ DSL は C# スタイルのコメントをサポートします：
 
 ## 4. IR（中間表現）
 
-IR はトランスレータと Companion 間の中間翻訳成果物 — JSON フォーマットの構造化アセット記述です。DSL とエンジン間の「橋渡し言語」です。
+IR はトランスレータと Companion の間の中間翻訳生成物です——JSON 形式の構造化されたアセット記述であり、DSL とエンジンの間の「架け橋となる言語」です。
 
-### 4.1 バッチ IR と単一アセット IR
+### 4.1 Batch IR と単一アセット IR
 
-**バッチ IR**（マルチアセットバッチ）：
+**Batch IR**（複数アセットの一括）：
 ```json
 {
   "version": "5.6",
@@ -197,59 +196,56 @@ IR はトランスレータと Companion 間の中間翻訳成果物 — JSON �
 }
 ```
 
-### 4.2 単一アセット IR フィールドリファレンス
+### 4.2 単一アセット IR のフィールド説明
 
 | フィールド | 型 | 説明 |
-|----------|-----|------|
-| `version` | string | エンジンバージョン（例：`"5.6"`）、エンジンのメジャーバージョンと正確に一致する必要があります |
-| `assetType` | string | ドメイン型（ブロックの Attribute によって決定） |
+|------|------|------|
+| `version` | string | エンジンのバージョン（例 `"5.6"`）。エンジンのメジャーバージョンと厳密に一致する必要があります |
+| `assetType` | string | ドメイン種別（ブロック上の Attribute によって決まります） |
 | `path` | string | アセットパス（必須） |
 | `mode` | string | `create` / `update` / `delete` |
-| `compile` | bool | 適用後にコンパイルするかどうか（デフォルト true） |
-| `save` | bool | 適用後にディスクに保存するかどうか |
-| `patches` | array | update モードで必須（メンバーごとの目標状態、op フィールドなし） |
-| `definition` | object | create モードで必須（完全なアセット定義） |
+| `compile` | bool | 適用後にコンパイルするか（既定値は true） |
+| `save` | bool | 適用後にディスクへ保存するか |
+| `patches` | array | update モードでは必須（メンバーレベルの目標状態。op フィールドを持ちません） |
+| `definition` | object | create モードでは必須（アセットの完全な定義） |
 
-> **モード/ペイロード制約**：`mode=create` は `definition` を含み、`patches` を含めてはいけません。`mode=update` は `patches` を含み、`definition` を含めてはいけません。`mode=delete` は空の `patches` を含みます。不整合は無効なペイロードです。
+> **モードとペイロードに関する厳格な制約**：`mode=create` は必ず `definition` を伴い、`patches` を出現させてはなりません。`mode=update` は必ず `patches` を伴い、`definition` を出現させてはなりません。`mode=delete` は空の `patches` を伴います。これに一致しないものは無効なペイロードです。
 
-### 4.3 双方向対称性
+### 4.3 双方向の対称性
 
-ForgeMind の IR は、「書き込み方向」（`apply_asset_ir`）と「読み取り方向」（`get_asset_ir`）の両方で**同じペイロード構造**を使用します：
+ForgeMind の IR は「書き方向」（`apply_asset_ir`）と「読み方向」（`get_asset_ir`）で**同一の payload 構造**を使用します：
 
-| 方向 | コマンド | `mode` 値 |
-|------|---------|----------|
-| 書き込み | `apply_asset_ir` | `create` / `update` / `delete` |
-| 読み取り | `get_asset_ir` | `read` |
+| 方向 | コマンド | `mode` の値 |
+|------|------|----------|
+| 書き | `apply_asset_ir` | `create` / `update` / `delete` |
+| 読み | `get_asset_ir` | `read` |
 
-これにより、AI は同じ IR を「読み取り → mode 変更 → 書き戻し」することができ、スキーマ変換は不要です。
+これにより AI は「読み取り → mode を変更 → 書き戻し」を同一の IR で実行でき、schema の変換は不要です。
 
 ---
 
-## 5. ドメイン認識とルーティング
+## 5. ドメイン識別とルーティング
 
-### 5.1 Attribute がドメインを決定
+### 5.1 Attribute がドメインを決定する
 
-DSL 文字列内の各宣言ブロックは、`[Attribute]` マーカーを通じて自動的にアセットタイプにルーティングされます：
+DSL 文字列内の各宣言ブロックは、それが伴う `[Attribute]` のマークによってアセット種別が自動的に決定されます：
 
 ```csharp
-[Blueprint(Path = "...")]          // → ブループリントトランスレータ → assetType = "blueprint"
-[Material(Path = "...")]           // → マテリアルトランスレータ  → assetType = "material"
-[BehaviorTree(Path = "...")]       // → ビヘイビアツリートランスレータ → assetType = "behavior_tree"
+[Blueprint(Path = "...")]          // → 蓝图翻译器 → assetType = "blueprint"
+[Material(Path = "...")]           // → 材质翻译器 → assetType = "material"
+[BehaviorTree(Path = "...")]       // → 行为树翻译器 → assetType = "behavior_tree"
 ```
 
-**Attribute → assetType マッピングテーブル：**
+**Attribute → assetType マッピング表**（`OpenSource\ForgeMindServer\DSL\ParserFactory.cs` の `DomainMap` と 1 対 1 で対応し、全 28 項目。表の順序はソースコードの宣言順であり、専用属性が先、汎用属性が後に配置されています）：
 
-| Attribute | アセットタイプ |
-|-----------|-------------|
-| `[Blueprint]` | `blueprint` |
+| Attribute | assetType |
+|-----------|-----------|
 | `[WidgetBlueprint]` | `widget_blueprint` |
-| `[Material]` | `material` / `material_instance_constant` |
+| `[AnimBlueprint]` | `anim_blueprint` |
+| `[MaterialInstance]` | `material_instance_constant` |
 | `[MaterialFunction]` | `material_function` |
 | `[BehaviorTree]` | `behavior_tree` |
 | `[Blackboard]` | `blackboard` |
-| `[AnimBlueprint]` | `anim_blueprint` |
-| `[Enum]` | `user_defined_enum` |
-| `[Struct]` | `user_defined_struct` |
 | `[InputAction]` | `input_action` |
 | `[InputMappingContext]` | `input_mapping_context` |
 | `[NiagaraEmitter]` | `niagara_emitter` |
@@ -261,25 +257,37 @@ DSL 文字列内の各宣言ブロックは、`[Attribute]` マーカーを通�
 | `[FoliageType]` | `foliage_type` |
 | `[PhysicsAsset]` | `physics_asset` |
 | `[PaperFlipbook]` | `paper_flipbook` |
+| `[PaperTileMap]` | `paper_tile_map` |
+| `[PaperSprite]` | `paper_sprite` |
 | `[LevelSequence]` | `level_sequence` |
-| … | … |
+| `[Enum]` | `user_defined_enum` |
+| `[Struct]` | `user_defined_struct` |
+| `[Material]` | `material` |
+| `[LevelBlueprint]` | `level_blueprint` |
+| `[BlueprintFunctionLibrary]` | `blueprint_function_library` |
+| `[MacroLibrary]` | `blueprint_macro_library` |
+| `[BlueprintInterface]` | `blueprint_interface` |
+| `[Blueprint]` | `blueprint` |
 
-> 上記は現在知られているすべてのドメインのマッピングです。新しいドメインの追加には、翻訳側で新しい Attribute → トランスレータマッピングを登録する必要があるだけで、ホストフレームワークの変更は不要です。
+> 上表はホスト側の**ドメイン識別**の根拠（`assetType` を決定）です。あるドメインに実際に利用可能なトランスレータがあるかどうかは、対応する `ITranslator` が登録されているかによります（§9 参照）。`material_instance_constant` は `[MaterialInstance]` によって宣言されるもので、`[Material]` から推論されるものではありません。
 
-### 5.2 ルーティングルール
+### 5.2 ルーティング規則
 
-- パーサーは各宣言ブロックに対して正確な名前一致を行います（トークンレベル、部分一致ではない）
-- 複数の Attribute がある場合、マッピングテーブルの順序で最初にヒットしたものが優先されます（`[WidgetBlueprint]` が `[Blueprint]` より優先）
-- **認識されない Attribute はサイレントにフォールバックしません** — エラーを報告し、バッチ全体を終了します
+- パーサーは各宣言ブロックについて**宣言ヘッダのテキスト**（ブロック先頭から、引用符で囲まれていない最初の `{` または `;` まで）のみを取得してドメイン名のマッチングを行うため、メンバーレベルの Attribute はドメイン識別に関与しません
+- マッチングはトークン単位の完全一致です（正規表現 `\[([A-Za-z_][A-Za-z0-9_]*)` で属性名を抽出したうえで、マッピング表に対して Ordinal の完全一致検索を行います）。部分文字列のマッチングは行いません
+- 1 つのブロック内に複数の Attribute が出現する場合、**ソースコード上の記述順で最初にマッピング表へヒットした属性**を採用します（マッピング表の順序ではありません）：
+  - `[WidgetBlueprint(Path="...")]` → `widget_blueprint`
+  - `[Serializable]`、`[Blueprint(Path="...")]`、`[WidgetBlueprint]` のように `[Blueprint]` を先に書いた場合、ヒットするのは `blueprint` です——専用属性は汎用属性より前に記述する必要があります
+- **未認識の Attribute は暗黙にフォールバックしません**：ブロック内にマッピング表へヒットする属性が 1 つもない場合は `UnrecognizedDomainException`（`FM1001`）をスローし、バッチ全体を中断します
 
-### 5.3 1つの DSL での複数ドメインの混合
+### 5.3 1 つの DSL で複数ドメインを混在させる
 
-1つの DSL 文字列に**任意の数の任意のドメイン**の宣言ブロックを含めることができます：
+1 つの DSL 文字列には、**任意の数、任意のドメイン**の宣言ブロックを含めることができます：
 
 ```csharp
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// ── ブロック1：ブループリントドメイン ──
+// ── 块 1：蓝图域 ──
 [Blueprint(Path = "/Game/AI/BP_Hunter", Mode = Create)]
 [Extends(typeof(Actor))]
 public class BP_Hunter
@@ -288,11 +296,11 @@ public class BP_Hunter
     float Health = 100f;
 }
 
-// ── ブロック2：ビヘイビアツリードメイン ──
+// ── 块 2：行为树域 ──
 [BehaviorTree(Path = "/Game/AI/BT_Hunter", Mode = Create)]
 public class BT_Hunter { }
 
-// ── ブロック3：マテリアルドメイン ──
+// ── 块 3：材质域 ──
 [Material(Path = "/Game/Materials/M_Wood", Mode = Create)]
 public function M_Wood
 {
@@ -301,139 +309,154 @@ public function M_Wood
 }
 ```
 
-同じ DSL 内のすべての宣言ブロックは個別に翻訳され、それぞれが独自の IR を生成し、1つのバッチ IR に組み立てられて Bridge 経由でエンジンに送信されます。
+同一の DSL 内のすべての宣言ブロックはそれぞれ独立に翻訳され、それぞれ IR を生成したうえで 1 つの Batch IR として組み立てられ、Bridge 経由でまとめてエンジンへ送信されます。
 
 ---
 
 ## 6. Bridge と Companion
 
-### 6.1 Bridge 転送
+### 6.1 Bridge による伝送
 
-IR はローカル TCP ブリッジ経由でエンジンエディターに送信されます：
-- ブリッジレイヤーは IR をエンジン側に確実に配信する役割を担います
-- Bridge は ForgeMind のローカルプロセス間通信インフラストラクチャです。ホスト側がブリッジサーバーを、エンジンアダプター側がブリッジクライアントを管理します
+IR はローカル TCP ブリッジ経由でエンジンエディタへ送信されます：
+- ブリッジ層は IR を確実にエンジン側へ届ける役割を担います
+- Bridge は ForgeMind のローカルプロセス間通信基盤であり、ホスト側がブリッジサーバーを、エンジンアダプタ側がブリッジクライアントを保持します
 
-### 6.2 Companion の役割
+### 6.2 Companion の責務
 
-Companion はエンジン内のアダプタープラグインです（例：ForgeMindForUE）。その役割は以下の通りです：
+Companion はエンジン内のアダプタプラグイン（例：ForgeMindForUE）です。その責務は次のとおりです：
 
-1. **IR JSON を受信** → `assetType` に基づいてエンジンドメインディスパッチャーに送信
-2. **Create**：`definition` から完全なアセットを構築 → アセットレジストリに登録 → オプションでコンパイル → オプションでディスクに保存
-3. **Update**：`patches` からメンバーごとの変更を適用（add / replace / delete を Companion が推論）
-4. **Delete**：アセットパッケージをアンロード → アセットレジストリから削除 → ディスクファイルを削除
-5. **結果報告**：アセットごとに success / error を返す。書き込み方向では `patchResults[].actualOp` を返します
+1. **IR JSON の受信** → `assetType` に応じてエンジンのドメインハンドラへディスパッチ
+2. **Create**：`definition` に従って完全なアセットを構築 → アセットレジストリへ登録 → 任意でコンパイル → 任意でディスクへ保存
+3. **Update**：`patches` に従ってメンバーレベルの変更を適用（add / replace / delete は Companion が推論）
+4. **Delete**：アセットパッケージをアンロード → アセットレジストリから削除 → ディスク上のファイルを削除
+5. **結果の返却**：アセットごとに success / error を返し、write 方向では `patchResults[].actualOp` を返します
 
-> 1つのアセットの失敗は、同じバッチ内の他のアセットには影響しません（トランザクションロールバックなし）。これは ForgeMind の意図的な設計選択です - エディターアセットの状態空間は大きく、トランザクションコストは高く、一部成功は全部より優先されます。
+> あるアセットの失敗は、同一バッチ内の他のアセットには影響しません（トランザクションによるロールバックはありません）。これは ForgeMind の明確な設計上の選択です——エディタのアセットの状態空間は広くトランザクションのコストが高いため、部分的な成功は全量の放棄よりも優れています。
 
 ---
 
 ## 7. 診断とエラー処理
 
-DSL のエラー処理は2つのフェーズに分かれています：
+DSL のエラー処理は 2 つの段階に分かれます：
 
-| フェーズ | エラータイプ | 処理 |
-|--------|------------|------|
-| 翻訳フェーズ（MCP 側） | 構文エラー、認識されない Attribute、必須パラメータの欠落など | いずれかのエラー → バッチ全体が終了、IR は Bridge に送信されない |
-| アプリケーションフェーズ（Companion 側） | アセットが見つからない、タイプ不一致、コンパイル失敗など | 単一アセットの失敗は、バッチ内の他のアセットに影響しない |
+| 段階 | エラー種別 | 処理方法 |
+|------|----------|----------|
+| 翻訳期（MCP 側） | 構文エラー、未認識の Attribute、必須パラメータの欠落など | いずれかの Error → バッチ全体を中断し、IR は Bridge に送信されません |
+| 適用期（Companion 側） | アセットが存在しない、型の不一致、コンパイル失敗など | 単一アセットの失敗であり、同一バッチ内の他のアセットには影響しません |
 
-翻訳フェーズ中の警告（Warn）はバッチを終了しませんが、AI に返されるレスポンステキストに添付されます。
+翻訳期の警告（Warn）はバッチ全体に影響しませんが、レスポンスのテキストに付加されて AI へ返されます。
 
-### 7.1 一般的な翻訳フェーズエラーコード
+### 7.1 翻訳期の診断コード
 
-一部のエラーコード例（詳細はドキュメントを参照）：
+翻訳期の診断コードは `FM1xxx`（フレームワーク / バッチ組み立て層）と `FM11xx`（メンバーと呼び出しの検証層）に分かれます。レベルが **Error** の場合はバッチ全体を中断し、IR は Bridge に送信されません。**Warning** は記録のみで中断しません（`OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs` 参照）。
+
+| エラーコード | レベル | 意味 | 発生箇所 |
+|--------|------|------|----------|
+| `FM1000` | Error | DSL コードが空です | `BatchIRAssembler` |
+| `FM1001` | Error | 未認識のドメイン：ブロック内の属性がいずれも `DomainMap` に存在しない、またはブロック内にドメイン属性がありません | `ParserFactory.DetectAssetType` → `UnrecognizedDomainException` |
+| `FM1002` | Error | ドメイン翻訳の失敗（トランスレータが例外をスローした場合の汎用フォールバックコード） | `BatchIRAssembler` / 各ドメイントランスレータ |
+| `FM1003` | Warning | ブロック内にドメインマークが付与されていないメンバーが出現した場合（例：AnimBlueprint ブロック内で `[Variable]` / `[NativeOverride]` / `[BlueprintEvent]` / `[LinkLayer]` が欠落）、当該メンバーはスキップされます | 各ドメイントランスレータ |
+| `FM1004` | Error | 不正な Mode 値、または真偽値リテラルの位置に `true` / `false` 以外の内容が与えられた場合 | `DomainTranslatorBase.ResolveMode` / `ParseBoolLiteral` |
+| `FM1005` | Error | 必須パラメータの欠落：`Mode`（`Create` / `Update` / `Delete`）または `Path` | `DomainTranslatorBase.ResolveMode` / `ResolvePath` |
+| `FM1006` | Error | DSL 内にトップレベルの宣言ブロック（class / struct / enum）が 1 つもありません | `BatchIRAssembler` |
+| `FM1007` | Error | ブロックが生成した IR が正当な JSON ではない、またはトップレベルが JSON オブジェクトではありません | `BatchIRAssembler` |
+| `FM1101` | Warning | トランスレータが未知 / 未対応のメンバーや構文に遭遇した場合、当該メンバーをスキップして処理を継続します | `BlueprintTranslator` / `BlueprintInterfaceTranslator` / `UserDefinedEnumTranslator` / `UserDefinedStructTranslator` |
+| `FM1102` | Error | 呼び出した関数がスキャンインデックスに存在しない、または宣言はあるが呼び出し箇所に一致するオーバーロードがありません | `DslValidator` |
+| `FM1103` | Error | 位置引数の個数が関数の仮引数の個数を超えています | `DslValidator` |
+| `FM1104` | Error | 名前付き引数が関数の仮引数に存在しません | `DslValidator` |
+
+> 上表は `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`、`OpenSource\ForgeMindServer\DSL\ParserFactory.cs` と `Commercial\ForgeMind.Dsl\`（`BatchIRAssembler.cs`、`DomainTranslatorBase.cs`、`Validation\DslValidator.cs`、`Translators\`）に基づいて集約したものです；`FM11xx` の区分は商用プラグイン内のメンバー検証実装に属します。
+
+### 7.2 主なアセットレベルのエラーコード（適用期）
 
 | エラーコード | 意味 |
-|------------|------|
-| `FM1004` | 無効な Mode 値 |
-| `FM1005` | 必須の Path パラメータがありません |
-| `FM1002` | ドメイン翻訳失敗（汎用フォールバックコード） |
-
-### 7.2 主なアレベーレベルエラーコード（アプリケーションフェーズ）
-
-| エラーコード | 意味 |
-|------------|------|
-| `ASSET_NOT_FOUND` | アセットパスが存在しません（update / delete シナリオ） |
-| `ASSET_ALREADY_EXISTS` | パスは既に存在します（create シナリオ、デフォルトでは上書きしない） |
-| `ASSET_TYPE_MISMATCH` | タイプ不一致 |
-| `ASSET_LOCKED` | アセットがエディターでロックされています |
+|--------|------|
+| `ASSET_NOT_FOUND` | アセットパスが存在しません（update / delete の場合） |
+| `ASSET_ALREADY_EXISTS` | パスが既に存在します（create の場合、既定では上書きしません） |
+| `ASSET_TYPE_MISMATCH` | 型が一致しません |
+| `ASSET_LOCKED` | アセットがエディタ内でロックされています |
 
 ---
 
 ## 8. DSL ドメインの拡張
 
-### 8.1 ドメインの構成要素
+### 8.1 ドメインの構成
 
-完全な DSL ドメインは、次の部分で構成されています：
+完全な DSL ドメインは次の要素で構成されます：
 
-1. **Attribute マーカー** — 例：`[Blueprint]`、`[Material]`、ルーティング認識に使用
-2. **ドメイントランスレータ実装** — そのドメインの DSL 宣言を IR JSON に翻訳する役割を担う
-3. **DSL 構文ドキュメント** — ドメインの宣言ルールと Attribute パラメータを定義
-4. **IR スキーマ規約** — ドメインの `definition` / `patches` の JSON 構造を定義
-5. **Companion ドメインハンドラ** — エンジン側の対応する実装で、IR からアセットをエディターに適用
+1. **Attribute マーク** — `[Blueprint]`、`[Material]` など、ルーティング識別に用います
+2. **ドメイントランスレータの実装** — 当該ドメインの DSL 宣言を IR JSON へ翻訳する責務を担います
+3. **DSL 構文ドキュメント** — 当該ドメインの宣言規則と Attribute パラメータを定義します
+4. **IR schema の取り決め** — 当該ドメインの `definition` / `patches` の JSON 構造を定義します
+5. **Companion ドメインハンドラ** — エンジン側の対応実装であり、IR に従ってエディタ内でアセットを適用します
 
-### 8.2 新しいドメインを追加する基本ステップ
+### 8.2 新しいドメインを追加する基本手順
 
-1. ドメインのルート Attribute 名を定義する（例：`[NewDomain]`）
-2. ドメイントランスレータを実装する（トランスレータ基底クラスを継承し、構文ツリービジターメソッドをオーバーライドしてドメインセマンティクスを抽出し、IR JSON を出力）
-3. フレームワークに登録し、パーサーが `assetType` でトランスレータを見つけられるようにする
-4. DSL 構文ドキュメントと IR スキーマ規約を作成
-5. エンジンの Companion 側で対応するドメインハンドラを実装する
+1. ドメインのルート Attribute 名を定義します（例 `[NewDomain]`）
+2. ドメイントランスレータを実装します（トランスレータの基底クラスを継承し、構文木の訪問メソッドを override してドメインの意味を抽出し、IR JSON を生成します）
+3. フレームワークへ登録し、パーサーが `assetType` から当該トランスレータを見つけられるようにします
+4. DSL 構文ドキュメントと IR schema の取り決めを作成します
+5. エンジンの Companion 側に対応するドメインハンドラを実装します
 
-新しいドメインの追加には**ホストコードの変更は不要** — フレームワークは登録メカニズムを通じて新しいドメイントランスレータを発見します。
+新しいドメインの追加に**ホスト側のコード変更は不要**です——フレームワークは登録メカニズムによって新しいドメイントランスレータを発見します。
 
 ### 8.3 トランスレータの実装原則
 
-トランスレータは次の動作規約に従い、DSL ドメインを拡張する際に遵守する必要があります：
+トランスレータは次の動作契約に従います。DSL ドメインを拡張する際はこれに従ってください：
 
-- **純関数**：トランスレータは DSL 文字列を入力とし、IR JSON を出力とします。副作用や残留状態はありません。同じ DSL は常に同じ IR を生成します。
-- **構文解析のみ**：トランスレータは C# コンパイルを実行せず、ディスクにアクセスせず、外部アセットを解決しません。DSL の構文形状を IR に翻訳するだけです。意味チェックはエンジン側の役割です。
-- **エラー回復**：翻訳を中断させることなく、非標準的な DSL 構文（using エイリアスへの文字列代入など）を許容できます。
-- **不明な構文の下位変換**：正確に翻訳できない構文に遭遇した場合、エラーではなく警告を報告し、エンジンのアプリケーションフェーズに任せます。
+- **純粋関数**：トランスレータの入力は DSL 文字列、出力は IR JSON であり、副作用も状態の残留もありません。同じ DSL が常に同じ IR を生成することを保証します。
+- **構文解析のみ**：トランスレータは C# のコンパイルを実行せず、ディスクにもアクセスせず、外部アセットも解析せず、DSL の構文形状を IR へ翻訳するだけです。意味の検証はエンジン側が担います。
+- **エラーからの回復**：DSL 内の非標準的な記述（文字列を using エイリアスへ代入するなど）を許容し、それによって翻訳を中断しません。
+- **未知の構文の縮退**：正確に翻訳できない構文に遭遇した場合は、エラーではなく警告を報告し、エンジンの適用段階での処理に委ねます。
 
 ---
 
 ## 9. オープンソースと商用の境界
 
-ForgeMind の DSL 機能は、2つの部分に分かれています：
+ForgeMind の DSL 能力は 2 つの部分に分かれます：
 
-### 9.1 オープンソース（パブリックコア）
+### 9.1 OpenSource（公開コア）
 
-オープンソースコアは DSL ホストフレームワークを提供します：
+オープンソースコアは DSL のホストフレームワークを提供し、コードは `OpenSource\ForgeMindServer\DSL\` にあります：
 
-- **DSL フレームワークレイヤー**：DSL 文字列の解析（上位レベル宣言ブロックでの分割、Attribute の認識およびトランスレータへのルーティング）、トランスレータインターフェースと登録メカニズム、診断報告などのインフラストラクチャを担当。
-- **プラグイン規約と登録メカニズム**：新しいドメイントランスレータは登録を通じて発見されます。ホストフレームワークにドメイン固有の分岐ロジックを組み込む必要はありません。
-- **オープンソースはドメイントランスレータを含まない**：特定のドメイン翻訳ロジック（ブループリント、マテリアル、ビヘイビアツリーなど）はオープンソースコアの一部ではありません。
+- **解析フレームワーク**：`ParserFactory.cs`（Roslyn の単一 `ParseText` → トップレベル宣言によるブロック分割 → ヘッダ属性による `assetType` の識別、`DomainMap` の 28 項目マッピングを含む）、`UnrecognizedDomainException.cs`
+- **拡張契約とレジストリ**：`ITranslator.cs` / `TranslatorRegistry.cs`（ドメイントランスレータの登録と検索）、`IIrConverter.cs` / `IrConverterRegistry.cs`（各ドメインの IR コンバータの登録）
+- **診断チャネル**：`DiagnosticReporter.cs`（`DiagnosticEntry` / `DiagnosticSeverity`。診断と IR は 2 つのチャネルに分かれ、診断は Bridge のペイロードに入りません）
+- **メンバーカタログ**：`Catalog\ParentAssetMemberIndex.cs`（親アセットのメンバーインデックス）
+- **オープンソースにはドメイントランスレータが含まれません**：具体的なドメインの翻訳ロジック（ブループリント、マテリアル、ビヘイビアツリーなど）はオープンソースコアには含まれません
 
-### 9.2 商用（有料拡張）
+### 9.2 Commercial（商用拡張）
 
-商用拡張モジュールはオープンソースフレームワークの上に構築され、以下を提供します：
+商用拡張モジュール `Commercial\ForgeMind.Dsl\` は、オープンソースフレームワークの上に次を提供します：
 
-- すべての特定ドメイントランスレータ実装（ブループリント、マテリアル、ビヘイビアツリー、アニメーションブループリント、Niagara、MetaSound、Chaos、Groom、Landscape、Foliage、Physics、Paper2D、シーケンサー、…）
-- DSL の翻訳と送信の実行ポイントとなる MCP `dsl` ツールエントリポイント
-- IR がエンジンに送信される前にドメイン固有の処理を行うごとの IR コンバーター
+- **すべての具体的ドメイントランスレータ**：`Translators\`（Blueprint、WidgetBlueprint、AnimBlueprint、BlueprintFunctionLibrary、BlueprintInterface、MacroLibrary、LevelBlueprint、Material、MaterialInstance、MaterialFunction、BehaviorTree、Blackboard、InputAction、InputMappingContext、NiagaraEmitter、NiagaraSystem、MetaSoundSource、ChaosSolver、GroomBinding、Landscape、FoliageType、PhysicsAsset、PaperFlipbook、PaperTileMap、PaperSprite、LevelSequence、UserDefinedEnum、UserDefinedStruct。ほかに共有の `TranslatorKit.cs` と `GraphCallLowering.cs`）
+- **バッチ組み立てと基底クラス**：`BatchIRAssembler.cs`（ブロック分割 → 翻訳 → Batch IR の組み立て、`FM1000`–`FM1007` の診断を生成）、`DomainTranslatorBase.cs`（Path / Mode の解析と検証の基線）
+- **メンバー / 呼び出しの検証**：`Validation\DslValidator.cs`（`FM1102`–`FM1104`）
+- **MCP `dsl` ツールのエントリ**：`DslTool.cs` + プラグイン組み立て `DslPlugin.cs` / `DslRegistrar.cs` / `ForgeMind.Dsl.manifest.json`
+- **IR コンバータ**：`PluginIrConverter.cs`（ドメイン専用の IR 処理）、`ParentAssetPrefetcher.cs`（親アセットのプリフェッチ）と連携
 
-> オープンソースコアはフレームワークと拡張メカニズムを定義します。特定のドメイン機能（ブループリント、マテリアル、ビヘイビアツリーなどの DSL 構文とトランスレータ）は商用拡張モジュールによって提供されます。オープンソースユーザーはフレームワークに基づいてカスタムドメイントランスレータを登録し、独自の DSL 機能を拡張できます。
+> オープンソースコアはフレームワークと拡張メカニズムを定義します；具体的なドメイン能力（ブループリント、マテリアル、ビヘイビアツリーなどの DSL 構文とトランスレータ）は商用拡張モジュールが提供します。オープンソースのユーザーはフレームワークに基づいて独自のドメイントランスレータを登録し、自らの DSL 能力を拡張できます。
 
 ---
 
-## 10. 動作制約と設計原則
+## 10. 振る舞いの制約と設計原則
 
-| タグ | DSL 動作 | 意味 |
-|-----|---------|------|
-| 構文スタイル | C# に倣う | C# は AI トレーニングデータが最も多く認知的負担を軽減 |
-| Node 座標 | DSL で表現しない | 「何がどのように接続されているか」トポロジーセマンティクスのみ。レイアウトはエンジンが自動生成 |
-| Path 必須 | 是的 | 命名規則とモジュール所有権は AI が明確に決定 |
-| バージョン一致 | 正確なメジャーバージョン | IR の `version` はエンジンのメジャーバージョンと一致する必要があります |
-| トランザクション方針 | ロールバックなし | バッチ内の一部アセットの失敗は他のアセットに影響しません |
-| ドライラン | 存在しない | IR はエンジンに送信されるだけで、呼び出し元に返されません |
-| 認識されない Attribute | バッチを終了 | サイレントにフォールバックすると、AI は不知觉に間違ったアセットタイプを作成してしまいます |
-| Update パッチ | ターゲット状態を表現 | パッチに `op` フィールドはありません。操作は Companion がメンバーの存在に基づいて推論します |
+| タグ | DSL の振る舞い | 意味 |
+|------|----------|------|
+| 構文スタイル | C# を模倣 | AI の学習データでは C# が最も多いため、認知的負担を軽減できます |
+| ノード座標 | DSL では表現しない | 「何があり、どう接続されるか」というトポロジーの意味のみを扱います；レイアウトはエンジンが自動生成します |
+| Path 必須 | はい | 命名規約とモジュールの帰属は AI が明示的に決定します |
+| バージョン一致 | メジャーバージョンの厳密一致 | IR の `version` はエンジンのメジャーバージョンと一致する必要があります |
+| トランザクション戦略 | ロールバックなし | 同一バッチ内で一部のアセットが失敗しても、他のアセットには影響しません |
+| 試実行 | 存在しない | IR はエンジンへ送信されるのみで、呼び出し元へ返されることはありません |
+| 未認識の Attribute | バッチ全体を中断 | 暗黙のフォールバックは、AI が気づかないうちに誤った種別のアセットを作成する原因になります |
+| Update patch | 目標状態を表現 | patch は op フィールドを持たず、操作はメンバーの存在性に基づいて Companion が推論します |
 
 ---
 
 ## 11. クイックリファレンス
 
-### DSL 宣言ブロックテンプレート
+### DSL 宣言ブロックのテンプレート
 
 ```csharp
 using SomeAsset = "/Game/Path/SomeAsset.uasset";
@@ -449,7 +472,7 @@ public class YourAsset
 }
 ```
 
-### 単一アセット IR テンプレート
+### IR 単一アセットのテンプレート
 
 ```json
 {
@@ -463,17 +486,17 @@ public class YourAsset
 }
 ```
 
-### パイプライン概要
+### パイプラインの概観
 
 ```
-AI クライアント
-  → DSL（1つ以上のドメイン宣言ブロックを含むテキスト）
-  → MCP dsl ツール（翻訳フェーズ）
-    → パーサーが Attribute に基づいてドメイントランスレータにルーティング
-    → トランスレータが IR JSON を生成
-  → バッチ IR（{ version, batch, assets }）
-  → Bridge（ローカル TCP）
-  → Companion（アプリケーションフェーズ）
-    → アセットごとに Create / Update / Delete / Compile / Save
+AI 客户端
+  → DSL（含一个或多个域的声明块文本）
+  → MCP dsl 工具（翻译期）
+    → 解析器按 Attribute 路由到域翻译器
+    → 各翻译器产出 IR JSON
+  → Batch IR（{ version, batch, assets })
+  → Bridge（本地 TCP）
+  → Companion（应用期）
+    → 逐资产 Create / Update / Delete / Compile / Save
   → Engine Asset
 ```

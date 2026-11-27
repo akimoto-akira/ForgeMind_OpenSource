@@ -31,6 +31,9 @@
 #include "Animation/AnimBlueprint.h"
 #include "WidgetBlueprint.h"
 #include "Blueprint/WidgetTree.h"
+#include "Components/Widget.h"
+#include "Animation/WidgetAnimation.h"
+#include "Animation/WidgetAnimationBinding.h"
 #include "JsonObjectConverter.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
@@ -414,6 +417,94 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetComponentProperty(const
 			Result->SetBoolField(TEXT("set"), false);
 			Result->SetStringField(TEXT("code"), TEXT("WIDGET_NOT_FOUND"));
 			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Widget '%s' not found in the widget tree of '%s'"), *ComponentName, *AssetPath));
+			return Result;
+		}
+
+		// Renaming a widget is authored through this very command by the task document
+		// (UE 5.0 UMG "layering and generated class", question 2 step 7: set_component_property with
+		// property=Name on a promoted widget), but Name is not an FProperty - UObject::Name is a plain
+		// FName field - so the generic lookup below could only answer PROPERTY_NOT_FOUND, and no channel
+		// in the product could rename a widget at all. Measured on Umg_Gen1_A: {set:false, reason:
+		// "Property 'Name' not found on component 'Promoted'"}.
+		//
+		// The designer renames in FWidgetBlueprintEditorUtils::RenameWidget
+		// (WidgetBlueprintEditorUtils.cpp:218-340). What that function needs an open editor for is its
+		// undo transaction, its preview-widget handling and its reconstruction of variable-node pins;
+		// everything that decides what the asset ends up containing does not, and is applied here in the
+		// engine's own order:
+		//   - the display label and the object rename itself (engine 263-264),
+		//   - variable references across every graph (engine 314 ReplaceVariableReferences),
+		//   - editor binding object names (engine 317-323) and animation binding widget names
+		//     (engine 326-333), so a rename does not strand those references on the old name,
+		//   - the dirty mark, so a later save persists it. The document's next step recompiles, and the
+		//     widget blueprint compiler then rebuilds the promoted-variable property from the new name
+		//     (WidgetBlueprintCompiler.cpp:473) - which is why the generated class follows the rename.
+		//
+		// A name already taken in the tree is refused rather than suffixed: two widgets in one tree cannot
+		// share a name (UMG IR rules section 8.1), and add_widget_child refuses that the same way.
+		if (PropertyName.Equals(TEXT("Name"), ESearchCase::CaseSensitive))
+		{
+			const TSharedPtr<FJsonValue> NameValue = Payload->TryGetField(TEXT("value"));
+			if (!NameValue.IsValid() || NameValue->Type != EJson::String || NameValue->AsString().TrimStartAndEnd().IsEmpty())
+			{
+				Result->SetBoolField(TEXT("set"), false);
+				Result->SetStringField(TEXT("code"), TEXT("INVALID_VALUE"));
+				Result->SetStringField(TEXT("reason"), TEXT("renaming a widget requires a non-empty string value (the new name)"));
+				return Result;
+			}
+
+			UWidget* Widget = Cast<UWidget>(Template);
+			const FString NewName = NameValue->AsString().TrimStartAndEnd();
+			const FName NewFName(*NewName);
+			const FName OldFName = Widget->GetFName();
+
+			if (NewFName == OldFName)
+			{
+				Result->SetBoolField(TEXT("set"), true);
+				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("widget '%s' already carries that name; nothing changed"), *ComponentName));
+				return Result;
+			}
+
+			if (WidgetBP->WidgetTree->FindWidget(NewFName) != nullptr)
+			{
+				Result->SetBoolField(TEXT("set"), false);
+				Result->SetStringField(TEXT("code"), TEXT("WIDGET_ALREADY_EXISTS"));
+				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("a widget named '%s' already exists in this Widget Blueprint; widget names are unique across the tree (UMG IR rules section 8.1)"), *NewName));
+				return Result;
+			}
+
+			Widget->SetDisplayLabel(NewName);
+			Widget->Rename(*NewName);
+
+			FBlueprintEditorUtils::ReplaceVariableReferences(Blueprint, OldFName, NewFName);
+
+			for (FDelegateEditorBinding& Binding : WidgetBP->Bindings)
+			{
+				if (Binding.ObjectName == OldFName.ToString())
+				{
+					Binding.ObjectName = NewName;
+				}
+			}
+
+			for (UWidgetAnimation* Animation : WidgetBP->Animations)
+			{
+				if (Animation == nullptr)
+				{
+					continue;
+				}
+				for (FWidgetAnimationBinding& AnimationBinding : Animation->AnimationBindings)
+				{
+					if (AnimationBinding.WidgetName == OldFName)
+					{
+						AnimationBinding.WidgetName = NewFName;
+					}
+				}
+			}
+
+			WidgetBP->MarkPackageDirty();
+
+			Result->SetBoolField(TEXT("set"), true);
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("widget renamed '%s' -> '%s'"), *OldFName.ToString(), *NewName));
 			return Result;
 		}
 	}

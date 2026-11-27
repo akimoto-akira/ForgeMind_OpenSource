@@ -183,6 +183,25 @@ internal sealed class PackFileWriter : IDisposable
     }
 
     /// <summary>
+    /// Reads one entry back from the data area without committing the Directory. The one-shot
+    /// builder uses this to read its own just-appended views and syntax trees while the pack is
+    /// still open and uncommitted, so no loose copy has to exist on disk.
+    /// </summary>
+    public byte[] ReadEntry(DirectoryEntry entry)
+    {
+        if (entry is null) return Array.Empty<byte>();
+        if (entry.Length <= 0 || entry.Offset < SpkHeader.TotalHeaderSize) return Array.Empty<byte>();
+
+        lock (_lock)
+        {
+            byte[] data = new byte[entry.Length];
+            _stream.Position = entry.Offset;
+            _stream.ReadExactly(data, 0, data.Length);
+            return data;
+        }
+    }
+
+    /// <summary>
     /// Safe commit protocol: first writes the new Directory to a new location and fsyncs, then writes the new Header
     /// to the opposite slot and fsyncs, then switches the active slot, and finally releases the old Directory area
     /// to the FreeList. A crash at any point will not leave the active slot pointing to an incomplete state.

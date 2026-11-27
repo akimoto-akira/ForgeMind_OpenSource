@@ -1,59 +1,71 @@
 ﻿# ForgeMind-API-Referenz
 
-Dieses Dokument beschreibt den öffentlichen Teil der externen Schnittstellen von ForgeMind: MCP-Verbindung, Bridge-Protokoll, Tool-Verträge und den Mechanismus langer Aufgaben. Kommerzielle Funktionen (DSL) werden in §6 nur allgemein beschrieben.
+Dieses Dokument beschreibt den öffentlichen Teil der externen Schnittstellen von ForgeMind: MCP-Protokollzugang, Bridge-Protokoll, Tool-Verträge und den Mechanismus für lang laufende Aufgaben. Kommerzielle Fähigkeiten (DSL) werden nur in §6 überblicksartig behandelt.
 
-## 1. MCP-Verbindung
+## 1. MCP-Zugang
 
-- **HTTP-Modus** (Standard): `http://127.0.0.1:8765/mcp`, Streamable HTTP (kompatibel mit älterem SSE). Der Host-Prozess ist resident; eine Verbindung bedient mehrere Client-Sitzungen.
-- **stdio-Modus**: `ForgeMindServer.exe --stdio`, pro Client wird ein eigener Prozess gestartet.
-- Port: `--port N` > Umgebungsvariable `FORGEMIND_PORT` > Standard 8765.
+- **HTTP-Modus** (Standard): `http://127.0.0.1:8765/mcp`, Streamable HTTP (`POST /mcp` für Anfragen, `DELETE /mcp` zum Beenden der Sitzung); zusätzlich bleibt der ältere HTTP+SSE-kompatible Pfad erhalten (`GET /sse`, `GET /mcp` als SSE-Fallback). Der Hostprozess ist dauerhaft aktiv, eine Verbindung kann mehrere Client-Sitzungen überdauern.
+- **stdio-Modus**: `ForgeMindServer.exe --stdio`, zeilengetrenntes JSON-RPC 2.0, spawn-per-client (`Mcp\McpStdioServer.cs`).
+- Portpriorität: `--port N` > Umgebungsvariable `FORGEMIND_PORT` > Standard `8765` (`Program.cs`). Die Lauschadresse ist fest `127.0.0.1`.
+- Protokollversion: `2025-06-18` (übergibt der Client `protocolVersion`, wird dessen Wert zurückgegeben, andernfalls diese Konstante).
 
-Unterstützte Standard-MCP-Methoden: `initialize`, `tools/list`, `tools/call`, `notifications/cancelled` usw. Das Tool-Schema liefert `ITool.GetParameterSchema()`.
+Implementierte JSON-RPC-Methoden (`Mcp\McpRequestHandler.cs`):
 
-## 2. Tool-Vertrag
+| Methode | Verhalten |
+|---|---|
+| `initialize` | Liefert `protocolVersion`, `capabilities.tools.listChanged=false` und `serverInfo` (Name `ForgeMindServer`, Version aus der Assembly-Version) |
+| `ping` | Liefert ein leeres Ergebnis |
+| `tools/list` | Liefert je Tool `name` / `description` / `inputSchema`; `inputSchema` stammt aus `ITool.GetParameterSchema()` |
+| `tools/call` | Lokalisiert das Tool über `params.name` und führt es aus |
 
-Die Server-Tools implementieren ein einheitliches Interface (`OpenSource\ForgeMindServer\Compat\ITool.cs`):
+- **Benachrichtigungen (notifications)** ohne `id` werden nur ausgeführt, ohne Ergebnis zurückzugeben; unbekannte Methoden mit `id` liefern `-32601 Method not found`; Ausnahmen bei der Tool-Ausführung liefern `-32603 Internal error`.
 
-- `Name` / `DisplayName`: Tool-Identifikator und Anzeigename;
-- `Description`: Beschreibungstext für den KI-Client;
-- `GetParameterSchema()`: Parameterdeklaration (JSON-Schema-Stil);
-- `Execute(Guid callerId, Dictionary<string, object> parameters)`: gibt nach Ausführung `ToolResult` zurück (Erfolgs- oder Fehlermeldung).
+## 2. Tool-Verträge
 
-Aufruffluss: Client `tools/call` → Host identifiziert `ITool` → Parametervalidierung → `Execute` → Ergebnis zurückgeben. Tools, die Engine-Funktionen benötigen, senden intern Befehle über die TCP-Bridge.
+Server-Tools implementieren eine einheitliche Schnittstelle (`OpenSource\ForgeMindServer\Compat\ITool.cs`):
+
+- `Name`: eindeutiger Tool-Name (dient als Funktionsname in KI-Anfragen);
+- `Description`: Beschreibungstext für KI-Clients;
+- `GetDisplayName()`: liefert den lokalisierten Anzeigenamen je Sprache;
+- `GetParameterSchema()`: Parameterdeklaration als `Dictionary<string, object>`, auf oberster Ebene muss es `"type": "object"` sein;
+- `Execute(Guid callerId, Dictionary<string, object> parameters)`: führt synchron aus und liefert `ToolResult` (Erfolgsergebnis oder Fehlermeldung, siehe `Compat\ToolResult.cs`).
+
+Aufrufablauf: Client `tools/call` → Host lokalisiert `ITool` → Parametervalidierung → `Execute` → Ergebnisrückgabe. Der Host baut `tools/call` nicht asynchron um, sondern stuft langsame Aufrufe anhand eines Zeitlimits zu lang laufenden Aufgaben hoch (siehe §4). Tools, die Fähigkeiten auf Engine-Seite benötigen, senden intern Kommandos über die TCP-Bridge.
 
 ## 3. Bridge-Protokoll (Host ↔ Engine-Adapter)
 
-- Transport: lokales TCP. Frame-Format = 4-Byte-Längenpräfix + JSON-Hülle (`BridgeMessage`, siehe `Bridge\BridgeMessage.cs` / `FrameCodec.cs`).
-- Discovery und Authentifizierung: Der Adapter liest `%USERPROFILE%\.forgemind\bridge.json` (enthält Host, Port und Anmeldedaten), führt Verbindung → Handshake → Nachrichtenschleife aus.
-- Befehlsemantik: Eine Anfrage enthält Befehlsnamen und Parameter. Der Server leitet den Befehl an die Adapterimplementierung weiter; die Antwort enthält Statuscode, Nachricht und Daten. Engine-seitige Befehle werden im Hauptthread der Engine (UE-Gamethread) ausgeführt.
-- Lebenszyklus: Der Host beginnt beim Start, auf der Bridge zu lauschen. Der Adapter verbindet sich bei Trennung mit exponentiellem Backoff erneut.
+- Transport: lokales TCP (lauscht auf `127.0.0.1`, Port vom System dynamisch vergeben); Frame-Format = 4-Byte-Längenpräfix + JSON-Umschlag (`BridgeMessage`, siehe `Bridge\BridgeMessage.cs` / `FrameCodec.cs`).
+- Discovery und Authentifizierung: Der Host schreibt `port` / `token` / `reserve1` / `reserve2` / `reserve3` (AES-Schlüssel) / `pid` / `hostVersion` in `%USERPROFILE%\.forgemind\bridge.json`; das begleitende Plugin auf Engine-Seite (`UEProject\ForgeMind_5_0\...\Plugins\ForgeMindForUE`, `ForgeMindBridgeClient.cpp`) liest diese Datei und verbindet sich → Handshake → Nachrichtenschleife. Beim Stoppen des Dienstes wird diese Discovery-Datei gelöscht.
+- Kommandosemantik: Anfragen enthalten Kommandonamen und Parameter; der Server routet nach Kommando zur Adapter-Implementierung; Antworten enthalten Statuscode, Meldung und Daten. Kommandos auf Engine-Seite laufen im Hauptthread der Engine (bei UE im Game-Thread).
+- Lebenszyklus: Der Host lauscht ab dem Start auf der Bridge; nach Verbindungsabbruch verbindet sich das begleitende Plugin mit exponentiellem Backoff neu (ab 1 s, jeweils verdoppelt, Obergrenze 60 s); Sitzungen sind mit Projektpfaden verknüpft (`GetSessionByProject`), sodass sich der Editorprozess pro Projekt lokalisieren lässt.
 
-## 4. Mechanismus langer Aufgaben
+## 4. Mechanismus für lang laufende Aufgaben
 
-- Lange Aufgaben (`launch`, `build` usw.) werden asynchron ausgeführt und blockieren den Tool-Aufruf nicht.
-- Zugehörige integrierte Tools:
-  - `get_task_result`: Abfrage des Aufgabenergebnisses;
-  - `list_executing_tasks`: Liste laufender Aufgaben;
-  - `cleanup_tasks`: Bereinigung von Aufgabendatensätzen.
-- Intern verwaltet `LongTaskManager` den Lebenszyklus der Aufgaben (`LongTaskManager.cs` / `LongTaskTools.cs`).
+- Synchrone Aufrufe warten innerhalb von `CommandTimeoutMs` des `McpSettingsManager` (Standard 30000 ms; die Massenanwendung von DSL nutzt einen längeren Schwellwert) auf ein Ergebnis; **bei Zeitüberschreitung erfolgt automatisch die Hochstufung zu einer lang laufenden Aufgabe**: Die KI erhält sofort eine `taskId`, während der Host im Hintergrund weiter wartet und den Ergebnisstatus aufzeichnet.
+- Zugehörige eingebaute Tools:
+  - `get_task_result`: Ergebnis einer Aufgabe über `taskId` abfragen;
+  - `list_executing_tasks`: laufende Aufgaben auflisten;
+  - `cleanup_tasks`: Aufzeichnungen bereits beendeter Aufgaben bereinigen.
+- Die Aufzeichnung lang laufender Aufgaben verwaltet der `LongTaskManager` (`LongTaskManager.cs` / `LongTaskTools.cs`) inklusive Nebenläufigkeitsobergrenze, Zuordnung der Engine-PID pro Projekt und Fehlermarkierungen.
+- Die KI übergibt nur den Projektpfad, keine PID; der Host ermittelt die Editor-PID über die Bridge-Sitzung.
 
-## 5. Integrierte Tools (Teil des Hosts, ohne Plugins)
+## 5. Eingebaute Tools (host-eigen, ohne Plugin)
 
 | Tool | Beschreibung |
 |---|---|
-| `settings` | Lesen/Schreiben der Serverkonfiguration (`McpSettingsManager`, sofortige Persistenz) |
-| `get_task_result` | Abfrage des Ergebnisses langer Aufgaben |
-| `list_executing_tasks` | Abfrage laufender Aufgaben |
-| `cleanup_tasks` | Bereinigung von Aufgabendatensätzen |
+| `settings` | Servereinstellungen lesen und schreiben (`McpSettingsManager`, Änderungen werden sofort persistiert) |
+| `get_task_result` | Ergebnis einer lang laufenden Aufgabe abfragen |
+| `list_executing_tasks` | Laufende Aufgaben anzeigen |
+| `cleanup_tasks` | Aufgabenaufzeichnungen bereinigen |
 
-Die vollständige Liste der von Plugins injizierten Tools finden Sie in `tools-reference.md`.
+Die vollständige Liste der von Plugins eingefügten Tools steht in `tools-reference.md`.
 
-## 6. Kommerzielle Funktionen (DSL, Überblick)
+## 6. Kommerzielle Fähigkeiten (DSL, Überblick)
 
-- OpenSource stellt **DSL-Erweiterungsverträge** bereit (Schnittstellen und Registries `ParserFactory` / `ITranslator` / `TranslatorRegistry` / `IIrConverter` / `IrConverterRegistry` / `DiagnosticReporter` in `ForgeMindServer\DSL\` sind öffentlich verfügbar). Konkrete DSL-Syntaximplementierungen, Parser, Translator, IR-Regeln und Asset-Generierungslogik gehören zu Commercial und sind nicht in OpenSource enthalten.
-- DSL-Tools injiziert das kommerzielle Plugin. Konkrete Namen und APIs richten sich nach der kommerziellen Dokumentation. Die OpenSource-Tool-Liste enthält keine DSL-Tools.
+- OpenSource stellt die **grundlegenden Verträge für DSL-Erweiterungen** bereit (`ParserFactory` / `ITranslator` / `TranslatorRegistry` / `IIrConverter` / `IrConverterRegistry` / `DiagnosticReporter` und weitere Abstraktionen, die weiterhin öffentlich nutzbar sind); die konkrete DSL-Syntaximplementierung, Parser, Translator, IR-Regeln und Asset-Generierungslogik gehören zu Commercial und werden nicht mit OpenSource ausgeliefert.
+- DSL-Tools werden von einem kommerziellen Plugin eingefügt; konkrete Toolnamen und APIs richten sich nach der Dokumentation der kommerziellen Version. Die Tool-Liste von OpenSource enthält keine DSL-Tools.
 
-| Funktion | Zugehörigkeit |
+| Fähigkeit | Zugehörigkeit |
 |---|---|
 | DSL-Erweiterungsschnittstellen | OpenSource ✅ |
 | DSL-Parser | Commercial 🔒 |
@@ -63,4 +75,4 @@ Die vollständige Liste der von Plugins injizierten Tools finden Sie in `tools-r
 
 ## 7. Kompatibilitätshinweise
 
-- Das Frame-Format des Bridge-Protokolls und die Tool-Schemas richten sich nach diesem Dokument. Breaking Changes werden vorab mit Migrationshinweis angekündigt.
+- Frame-Format des Bridge-Protokolls und Tool-Schemas richten sich nach diesem Dokument; bei brechenden Änderungen wird vorab eine Migrationsanleitung veröffentlicht.

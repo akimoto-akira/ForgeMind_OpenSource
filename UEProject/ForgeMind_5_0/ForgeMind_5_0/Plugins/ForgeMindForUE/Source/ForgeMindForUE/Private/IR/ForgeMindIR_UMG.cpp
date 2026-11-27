@@ -21,10 +21,12 @@
 
 #include "ForgeMindBlueprintUtils.h"
 #include "ForgeMindBridgeClient.h"
+#include "ForgeMindGraphLayout.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/ContentWidget.h"
+#include "Components/NamedSlotInterface.h"
 #include "Components/PanelSlot.h"
 #include "Components/PanelWidget.h"
 #include "Components/Widget.h"
@@ -33,7 +35,14 @@
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "MovieScene.h"
 #include "UObject/UnrealType.h"
+// FTextProperty is declared in its own header, which UnrealType.h does not include; the widget
+// value reader below casts to it to read a Text property as the string the IR schema states.
+#include "UObject/TextProperty.h"
+// FText::ChangeKey / FTextKey / FTextInspector live here; the widget text is read and written as a
+// whole {namespace, key, source}, not as a bare string.
+#include "Internationalization/Text.h"
 #include "WidgetBlueprint.h"
+#include "ForgeMindGraphOps.h"
 
 namespace
 {
@@ -138,24 +147,58 @@ namespace
 		return false;
 	}
 
-	void ApplyPropertiesTo(UObject* Target, const TSharedPtr<FJsonObject>& Values, const TSet<FString>& Skip, TArray<FIRWarning>& Warnings)
+	/**
+	 * The refusals that are a conclusion about one named item rather than a fault of the distribution.
+	 * Each is a row of UMG IR rules.md section 6.2 whose "AI Response" says what to change about that item,
+	 * and each leaves the asset in the state both channels agree on: the attribute keeps the value it
+	 * already had, which is precisely what the step-by-step channel does when it refuses the same write.
+	 *
+	 * Deliberately absent: WIDGET_COMPILATION_FAILED, MOVIESCENE_COMPILE_FAILED, GRAPH_CREATE_FAILED,
+	 * CREATE_FAILED, UPDATE_FAILED, HOST_NOT_FOUND, UNSUPPORTED_PATCH_TYPE, WIDGET_TREE_CYCLE and
+	 * WIDGET_TREE_DEPTH_EXCEEDED. Those say the distribution did not produce what was asked for, so they
+	 * must keep failing the step - a capability this build does not have is not a conclusion about a
+	 * value, and calling it one would hide the gap the way an expected-warning would.
+	 */
+	bool IsItemConclusionCode(const FString& Code)
 	{
-		if (Target == nullptr || !Values.IsValid())
+		static const TSet<FString> Codes =
 		{
+			TEXT("INVALID_VALUE"),
+			TEXT("PROPERTY_NOT_FOUND"),
+			TEXT("WIDGET_NOT_FOUND"),
+			TEXT("WIDGET_ALREADY_EXISTS"),
+			TEXT("WIDGET_TYPE_MISMATCH"),
+			TEXT("PANEL_SLOT_MISMATCH"),
+			TEXT("PANEL_SLOT_CAPACITY_EXCEEDED"),
+			TEXT("PANEL_SLOT_EMPTY"),
+			TEXT("INVALID_SLOT_ALIGN"),
+			TEXT("ANIMATION_REFERENCE_NOT_FOUND"),
+		};
+		return Codes.Contains(Code);
+	}
+
+	/**
+	 * One decision point for where a UMG refusal belongs.
+	 *
+	 * In update mode the patch applier writes the result entry for the patch it is applying anyway, so
+	 * the refusal only has to leave its code behind for that entry - emitting one here as well would put
+	 * the same item in patchResults twice. In create mode nothing else writes it, which is the hole this
+	 * closes: the refusal gets an entry of its own and no warning.
+	 */
+	void ReportWidgetOutcome(FIRApplyContext& Ctx, const FString& Type, const FString& Name,
+		const FString& Code, const FString& Message)
+	{
+		if (!IsItemConclusionCode(Code))
+		{
+			Ctx.Warn(Code, Message);
 			return;
 		}
-		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Values->Values)
+		if (Ctx.Mode == TEXT("update"))
 		{
-			if (Skip.Contains(Pair.Key))
-			{
-				continue;
-			}
-			FString Error;
-			if (!ForgeMindIR::SetProperty(Target, Pair.Key, Pair.Value, Error))
-			{
-				Warnings.Add({ TEXT("PROPERTY_NOT_FOUND"), Error });
-			}
+			Ctx.LastItemCode = Code;
+			return;
 		}
+		Ctx.AddItemRefusal(Type, Name, Code, Message);
 	}
 
 	/** UMG IR rules section 8.8: the tree depth the domain accepts before refusing. */
@@ -167,7 +210,16 @@ namespace
 	 */
 	const TSet<FString>& WidgetStructuralKeys()
 	{
-		static const TSet<FString> Keys = { TEXT("type"), TEXT("name"), TEXT("slots"), TEXT("child"), TEXT("widgetType"), TEXT("assetPath") };
+		// "slot" is structural for the property loops: it is the slot vocabulary the slot
+		// channel consumes (the add command's slot payload, the slot patch, the read-back
+		// shape). Letting it through as a widget property would case-insensitively match
+		// UWidget's own Slot member, and the JSON object converter would then assign a
+		// freshly created empty UPanelSlot over the real attached slot - the widget keeps
+		// its parent but every layout attribute reads back gone. "headerContent" /
+		// "bodyContent" are structural the same way: they carry whole widget subtrees that
+		// are attached through SetContentForSlot (the named-content path below), never
+		// through the property writer.
+		static const TSet<FString> Keys = { TEXT("type"), TEXT("name"), TEXT("slots"), TEXT("child"), TEXT("slot"), TEXT("headerContent"), TEXT("bodyContent"), TEXT("widgetType"), TEXT("assetPath") };
 		return Keys;
 	}
 
@@ -178,14 +230,14 @@ namespace
 	 * a property that did not exist - or a value the property could not take - produced no
 	 * diagnostic at all, and the IR still looked applied.
 	 */
-	void SetWidgetProperty(const FString& AssetPath, const FString& WidgetName, const FString& PropertyName,
-		const TSharedPtr<FJsonValue>& Value, TArray<FIRWarning>& Warnings)
+	bool SetWidgetProperty(const FString& AssetPath, const FString& WidgetName, const FString& PropertyName,
+		const TSharedPtr<FJsonValue>& Value, FIRApplyContext& Ctx)
 	{
 		FForgeMindBridgeClient* Client = Bridge();
 		if (Client == nullptr)
 		{
-			Warnings.Add({ TEXT("WIDGET_COMPILATION_FAILED"), TEXT("bridge client is not available") });
-			return;
+			Ctx.Warn(TEXT("WIDGET_COMPILATION_FAILED"), TEXT("bridge client is not available"));
+			return false;
 		}
 
 		TSharedPtr<FJsonObject> Payload = MakePayload(AssetPath);
@@ -196,14 +248,17 @@ namespace
 		const TSharedPtr<FJsonObject> Result = Client->HandleSetComponentProperty(Payload);
 		if (BridgeBool(Result, TEXT("set")))
 		{
-			return;
+			return true;
 		}
-		Warnings.Add({ BridgeCode(Result, TEXT("PROPERTY_NOT_FOUND")),
-			FString::Printf(TEXT("widget '%s' property '%s': %s"), *WidgetName, *PropertyName, *BridgeReason(Result)) });
+		ReportWidgetOutcome(Ctx, TEXT("widgetProperty"),
+			FString::Printf(TEXT("%s.%s"), *WidgetName, *PropertyName),
+			BridgeCode(Result, TEXT("PROPERTY_NOT_FOUND")),
+			FString::Printf(TEXT("widget '%s' property '%s': %s"), *WidgetName, *PropertyName, *BridgeReason(Result)));
+		return false;
 	}
 
-	/** Forwards the slot object of a node to add_widget_child, surfacing its refusals. */
-	void AttachSlotRequests(const TSharedPtr<FJsonObject>& Node, TSharedPtr<FJsonObject>& Payload, TArray<FIRWarning>& Warnings)
+	/** Forwards the slot object of a node to add_widget_child. */
+	void AttachSlotRequests(const TSharedPtr<FJsonObject>& Node, TSharedPtr<FJsonObject>& Payload)
 	{
 		const TSharedPtr<FJsonObject>* Slot = nullptr;
 		if (!Node.IsValid() || !Node->TryGetObjectField(TEXT("slot"), Slot) || Slot == nullptr)
@@ -213,7 +268,7 @@ namespace
 		Payload->SetObjectField(TEXT("slot"), *Slot);
 	}
 
-	void ReportSlotFailures(const TSharedPtr<FJsonObject>& Result, const FString& WidgetName, TArray<FIRWarning>& Warnings)
+	void ReportSlotFailures(const TSharedPtr<FJsonObject>& Result, const FString& WidgetName, FIRApplyContext& Ctx)
 	{
 		if (!Result.IsValid())
 		{
@@ -233,18 +288,47 @@ namespace
 			int32 Split = 0;
 			if (Text.FindChar(TEXT(':'), Split) && Split > 0)
 			{
-				Warnings.Add({ Text.Left(Split).TrimStart(), Text.Right(Text.Len() - Split - 1).TrimStart() });
+				ReportWidgetOutcome(Ctx, TEXT("slot"), WidgetName,
+					Text.Left(Split).TrimStart(), Text.Right(Text.Len() - Split - 1).TrimStart());
 			}
 			else
 			{
-				Warnings.Add({ TEXT("PANEL_SLOT_MISMATCH"), FString::Printf(TEXT("widget '%s' slot: %s"), *WidgetName, *Text) });
+				ReportWidgetOutcome(Ctx, TEXT("slot"), WidgetName, TEXT("PANEL_SLOT_MISMATCH"),
+					FString::Printf(TEXT("widget '%s' slot: %s"), *WidgetName, *Text));
 			}
 		}
 	}
 
+	// The IR states a panel child as one slot object whose attributes sit beside the "widget" key
+	// ({"sizeRule":..., "sizeValue":..., "widget":{...}}), not inside a "slot" sub-object. The add
+	// command takes a whole slot at once, which is also the only way a box size can be written at all
+	// (sizeRule and sizeValue must arrive as a pair), so the attributes are collected here and handed
+	// to the child's add payload. Reading only Node["slot"] dropped every one of them: the asset came
+	// back holding the slot class defaults - UHorizontalBoxSlot's constructor is
+	// FSlateChildSize(ESlateSizeRule::Automatic), i.e. Automatic with weight 1 - while the IR had asked
+	// for something else, and nothing reported the loss.
+	TSharedPtr<FJsonObject> SlotAttributesOf(const TSharedPtr<FJsonObject>& SlotObject)
+	{
+		TSharedPtr<FJsonObject> Attributes = MakeShared<FJsonObject>();
+		if (!SlotObject.IsValid())
+		{
+			return Attributes;
+		}
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : SlotObject->Values)
+		{
+			if (Pair.Key != TEXT("widget"))
+			{
+				Attributes->SetField(Pair.Key, Pair.Value);
+			}
+		}
+		return Attributes;
+	}
+
 	/** Recursively materializes one widgetTree node. */
 	bool BuildWidgetNode(const FString& AssetPath, const TSharedPtr<FJsonObject>& Node, const FString& ParentName,
-		TArray<FIRWarning>& Warnings, int32& OutWidgetCount, int32 Depth)
+		FIRApplyContext& Ctx, int32& OutWidgetCount, int32 Depth,
+		const TSharedPtr<FJsonObject>& SlotAttributes = nullptr,
+		const FString& ContentSlot = FString())
 	{
 		if (!Node.IsValid())
 		{
@@ -255,8 +339,8 @@ namespace
 			// UMG IR rules section 8.8. Reaching this from an authored IR means the tree
 			// is deeper than the designer can navigate; refusing is what keeps the read
 			// path from walking into an unbounded structure.
-			Warnings.Add({ TEXT("WIDGET_TREE_DEPTH_EXCEEDED"),
-				FString::Printf(TEXT("widget tree depth %d exceeds the supported limit %d"), Depth, MaxWidgetTreeDepth) });
+			Ctx.Warn(TEXT("WIDGET_TREE_DEPTH_EXCEEDED"),
+				FString::Printf(TEXT("widget tree depth %d exceeds the supported limit %d"), Depth, MaxWidgetTreeDepth));
 			return false;
 		}
 
@@ -269,14 +353,17 @@ namespace
 		Node->TryGetStringField(TEXT("name"), Name);
 		if (Type.IsEmpty() || Name.IsEmpty())
 		{
-			Warnings.Add({ TEXT("INVALID_VALUE"), TEXT("widget tree node missing type or name") });
+			// Stays a warning even though INVALID_VALUE is normally an item conclusion: a node that names
+			// neither a type nor itself has no item to attribute the refusal to, and the rest of the tree
+			// cannot be placed under an anonymous parent.
+			Ctx.Warn(TEXT("INVALID_VALUE"), TEXT("widget tree node missing type or name"));
 			return false;
 		}
 
 		FForgeMindBridgeClient* Client = Bridge();
 		if (Client == nullptr)
 		{
-			Warnings.Add({ TEXT("WIDGET_COMPILATION_FAILED"), TEXT("bridge client is not available") });
+			Ctx.Warn(TEXT("WIDGET_COMPILATION_FAILED"), TEXT("bridge client is not available"));
 			return false;
 		}
 
@@ -290,8 +377,8 @@ namespace
 		// self case is the cycle the domain has to name.
 		if (bReference && ForgeMindIR::NormalizePath(AssetReference) == ForgeMindIR::NormalizePath(AssetPath))
 		{
-			Warnings.Add({ TEXT("WIDGET_TREE_CYCLE"),
-				FString::Printf(TEXT("widget '%s' references the widget blueprint it lives in (%s)"), *Name, *AssetReference) });
+			Ctx.Warn(TEXT("WIDGET_TREE_CYCLE"),
+				FString::Printf(TEXT("widget '%s' references the widget blueprint it lives in (%s)"), *Name, *AssetReference));
 			return false;
 		}
 
@@ -302,31 +389,51 @@ namespace
 		{
 			Payload->SetStringField(TEXT("parent"), ParentName);
 		}
+		if (!ContentSlot.IsEmpty())
+		{
+			// Named-content host attach (ExpandableArea and friends): the widget goes into the
+			// named slot the caller picked instead of into a panel child list.
+			Payload->SetStringField(TEXT("contentSlot"), ContentSlot);
+		}
 		Payload->SetBoolField(TEXT("promote"), true);
-		AttachSlotRequests(Node, Payload, Warnings);
+		AttachSlotRequests(Node, Payload);
+		if (SlotAttributes.IsValid() && SlotAttributes->Values.Num() > 0)
+		{
+			// A node may also carry its own "slot" object (patch-shaped IR). Both are merged into the
+			// one object the add command applies, with the attributes stated beside the widget winning
+			// for the keys they name, so neither spelling loses the other's keys.
+			TSharedPtr<FJsonObject> Merged = MakeShared<FJsonObject>();
+			const TSharedPtr<FJsonObject>* Stated = nullptr;
+			if (Payload->TryGetObjectField(TEXT("slot"), Stated) && Stated != nullptr)
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*Stated)->Values)
+				{
+					Merged->SetField(Pair.Key, Pair.Value);
+				}
+			}
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : SlotAttributes->Values)
+			{
+				Merged->SetField(Pair.Key, Pair.Value);
+			}
+			Payload->SetObjectField(TEXT("slot"), Merged);
+		}
 
 		const TSharedPtr<FJsonObject> Result = Client->HandleAddWidgetChild(Payload);
 		if (!BridgeBool(Result, TEXT("added")))
 		{
-			Warnings.Add({ BridgeCode(Result, TEXT("PANEL_SLOT_MISMATCH")),
-				FString::Printf(TEXT("widget '%s' (type=%s) was not added: %s"), *Name, *ClassName, *BridgeReason(Result)) });
+			// Capacity and slot-class refusals are conclusions about this one widget: the panel it asked
+			// to sit in cannot hold it, and every other node in the distribution is unaffected. That is the
+			// partial-success semantics of UMG IR rules.md section 4.5, which a warning contradicted by
+			// failing the whole distribution.
+			ReportWidgetOutcome(Ctx, TEXT("widget"), Name, BridgeCode(Result, TEXT("PANEL_SLOT_MISMATCH")),
+				FString::Printf(TEXT("widget '%s' (type=%s) was not added: %s"), *Name, *ClassName, *BridgeReason(Result)));
 			return false;
 		}
 		++OutWidgetCount;
-		ReportSlotFailures(Result, Name, Warnings);
+		ReportSlotFailures(Result, Name, Ctx);
 
-		// Per-widget properties. Object and array values are no longer skipped: a struct
-		// property (renderTransform, a brush, a font info) is written through the same
-		// converter the Details panel uses, and every refusal comes back as a warning with
-		// the command's own code.
-		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Node->Values)
-		{
-			if (WidgetStructuralKeys().Contains(Pair.Key))
-			{
-				continue;
-			}
-			SetWidgetProperty(AssetPath, Name, Pair.Key, Pair.Value, Warnings);
-		}
+		// The widget's own properties are deliberately NOT written here: they are applied after this
+		// node's children exist, at the bottom of this function. See the note there.
 
 		bool bAllChildrenOk = true;
 
@@ -346,11 +453,19 @@ namespace
 				const TSharedPtr<FJsonObject> Child = ChildPtr ? *ChildPtr : nullptr;
 				if (!Child.IsValid())
 				{
-					// An empty slot is a deliberate placeholder (UMG IR rules section 8.9),
-					// not a failure: nothing to attach, nothing to complain about.
+					// Owner ruling (2026-11-21): an empty slot is refused on every panel type alike.
+					// UMG has no empty-slot structure - UPanelWidget::Slots holds child widgets and
+					// AddChild creates one slot per child (PanelWidget.h) - so a slot without a widget
+					// describes nothing the engine can hold. The former section 8.9 "deliberate
+					// placeholder, skip silently" semantics is revoked; this loop is shared by every
+					// panel type, so the refusal is uniform by construction.
+					bAllChildrenOk = false;
+					ReportWidgetOutcome(Ctx, TEXT("slot"), Name, TEXT("PANEL_SLOT_EMPTY"),
+						FString::Printf(TEXT("panel '%s' carries a slot without a widget: UMG has no empty-slot structure, so an empty slot is refused on every panel type"), *Name));
 					continue;
 				}
-				bAllChildrenOk &= BuildWidgetNode(AssetPath, Child, Name, Warnings, OutWidgetCount, Depth + 1);
+				bAllChildrenOk &= BuildWidgetNode(AssetPath, Child, Name, Ctx, OutWidgetCount, Depth + 1,
+					SlotAttributesOf(Slot));
 			}
 		}
 
@@ -359,7 +474,81 @@ namespace
 		Node->TryGetObjectField(TEXT("child"), ChildPtr);
 		if (ChildPtr != nullptr && (*ChildPtr).IsValid())
 		{
-			bAllChildrenOk &= BuildWidgetNode(AssetPath, *ChildPtr, Name, Warnings, OutWidgetCount, Depth + 1);
+			bAllChildrenOk &= BuildWidgetNode(AssetPath, *ChildPtr, Name, Ctx, OutWidgetCount, Depth + 1);
+		}
+
+		// Named-content hosts ("headerContent" / "bodyContent": {...}): each key carries a
+		// whole widget subtree that is attached through SetContentForSlot, not through a
+		// panel slot. The IR key maps to the engine's slot name ("headerContent" -> Header,
+		// "bodyContent" -> Body) and the subtree goes through the same build funnel with
+		// that slot named, so the host, its named content and the named content's own
+		// subtree are all materialised in one declaration order - header before body, the
+		// order the designer authors them in.
+		for (const TPair<FString, FString>& NamedKey : TArray<TPair<FString, FString>>
+		{
+			{ TEXT("headerContent"), TEXT("Header") },
+			{ TEXT("bodyContent"), TEXT("Body") },
+		})
+		{
+			const TSharedPtr<FJsonObject>* Subtree = nullptr;
+			if (!Node->TryGetObjectField(NamedKey.Key, Subtree) || Subtree == nullptr || !Subtree->IsValid())
+			{
+				continue;
+			}
+			bAllChildrenOk &= BuildWidgetNode(AssetPath, *Subtree, Name, Ctx, OutWidgetCount, Depth + 1,
+				nullptr, NamedKey.Value);
+		}
+
+		// Per-widget properties, applied once the subtree this node owns is materialised.
+		//
+		// Writing them straight after the widget was added lost values that the engine normalises in
+		// PostEditChangeProperty against the very children the IR had not created yet. Measured, not
+		// assumed: UWidgetSwitcher::PostEditChangeProperty (WidgetSwitcher.cpp:160-165) runs
+		// activeWidgetIndex = Clamp(ActiveWidgetIndex, 0, Max(0, Slots.Num() - 1)), so authoring
+		// activeWidgetIndex 1 on an empty switcher stored 1 and immediately reset it to 0 - and no later
+		// AddChild restores it. The mis-touch comparison caught it as a cross-channel difference
+		// ($.widgetTree[0].activeWidgetIndex baseline=1 actual=0, Umg_Switch1_A vs Umg_Switch1_B,
+		// TestRuns/20261121_2322): the step-by-step side adds the pages before setting the index, the IR
+		// side authored the index into the node that was still childless. The engine refuses no value
+		// here, which is why neither a warning nor an item conclusion reported it.
+		//
+		// Applying after the children keeps one pass and makes the IR channel perform the same operations
+		// in the order a person uses in the designer, which is what the A/B grouping is for: same actions,
+		// same result.
+		//
+		// Object and array values are not skipped either: a struct property (renderTransform, a brush, a
+		// font info) goes through the same converter the Details panel uses, and every refusal comes back
+		// under the command's own code - as an item conclusion for a bad value, as a warning for a fault.
+		//
+		// An inline widget reference (toolTipWidget carrying a whole subtree JSON) is the one object
+		// property that cannot go through the converter: a widget pointer is not buildable from a JSON
+		// object. The subtree is materialised as a real tree widget under this widget first - the
+		// designer's inline-widget spelling - and the property then points at it by name, which the
+		// object-reference writer resolves inside the same tree.
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Node->Values)
+		{
+			if (WidgetStructuralKeys().Contains(Pair.Key))
+			{
+				continue;
+			}
+			if (Pair.Key == TEXT("toolTipWidget") && Pair.Value->Type == EJson::Object)
+			{
+				const TSharedPtr<FJsonObject> InlineSubtree = Pair.Value->AsObject();
+				if (!InlineSubtree.IsValid() || !BuildWidgetNode(AssetPath, InlineSubtree, Name, Ctx, OutWidgetCount, Depth + 1))
+				{
+					bAllChildrenOk = false;
+					continue;
+				}
+				FString InlineName;
+				InlineSubtree->TryGetStringField(TEXT("name"), InlineName);
+				if (!InlineName.IsEmpty())
+				{
+					SetWidgetProperty(AssetPath, Name, TEXT("toolTipWidget"),
+						MakeShared<FJsonValueString>(InlineName), Ctx);
+				}
+				continue;
+			}
+			SetWidgetProperty(AssetPath, Name, Pair.Key, Pair.Value, Ctx);
 		}
 
 		return bAllChildrenOk;
@@ -386,7 +575,67 @@ namespace
 		return Skipped.Contains(Name);
 	}
 
-	TSharedPtr<FJsonObject> WidgetPropertiesToJson(UWidget* Widget)
+	// Widget-domain reading for the three shapes the shared IR reader does not model.
+	// ForgeMindIR::GetProperty falls back to ExportTextItem for anything outside its own set, which
+	// for a widget turns FText into a localization expression and a string array into "(A,B,C)".
+	// Neither is the shape UMG IR rules section 2.4 states - text is a string, the option list is an
+	// array - and neither is what the DSL writes, so the read side would not round-trip its own write.
+	// These three are read here in the schema's shape; every other type keeps using the shared reader,
+	// so no other domain's spelling changes with this.
+	TSharedPtr<FJsonValue> WidgetPropertyValue(const FProperty* Property, const void* Data)
+	{
+		if (const FTextProperty* Text = CastField<FTextProperty>(Property))
+		{
+			// Read the text back in the same shape it is authored: namespace, key and source string.
+			// Emitting only the display string would drop the identity a translation attaches to, and
+			// feeding that back through update would then be refused by the writer - the read side has
+			// to round-trip what the write side requires.
+			const FText Value = Text->GetPropertyValue(Data);
+			TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+			Out->SetStringField(TEXT("namespace"), FTextInspector::GetNamespace(Value).Get(TEXT("")));
+			Out->SetStringField(TEXT("key"), FTextInspector::GetKey(Value).Get(TEXT("")));
+			// The source string lives on the inspector, not on FText itself (FText::GetSourceString is a
+			// member of the text history, not of the text). It is absent for a text with no source
+			// history, so fall back to the display string rather than emitting nothing.
+			const FString* Source = FTextInspector::GetSourceString(Value);
+			Out->SetStringField(TEXT("source"), Source != nullptr ? *Source : Value.ToString());
+			return MakeShared<FJsonValueObject>(Out);
+		}
+		if (const FStrProperty* Str = CastField<FStrProperty>(Property))
+		{
+			return MakeShared<FJsonValueString>(Str->GetPropertyValue(Data));
+		}
+		if (const FArrayProperty* Array = CastField<FArrayProperty>(Property))
+		{
+			FScriptArrayHelper Helper(Array, Data);
+			TArray<TSharedPtr<FJsonValue>> Items;
+			for (int32 Index = 0; Index < Helper.Num(); ++Index)
+			{
+				const void* Element = Helper.GetRawPtr(Index);
+				if (const FStrProperty* ElementStr = CastField<FStrProperty>(Array->Inner))
+				{
+					Items.Add(MakeShared<FJsonValueString>(ElementStr->GetPropertyValue(Element)));
+				}
+				else if (const FObjectProperty* ElementObject = CastField<FObjectProperty>(Array->Inner))
+				{
+					const UObject* Referenced = ElementObject->GetObjectPropertyValue(Element);
+					Items.Add(MakeShared<FJsonValueString>(Referenced != nullptr ? Referenced->GetPathName() : FString()));
+				}
+				else
+				{
+					FString Exported;
+					Array->Inner->ExportTextItem(Exported, Element, nullptr, nullptr, PPF_None);
+					Items.Add(MakeShared<FJsonValueString>(Exported));
+				}
+			}
+			return MakeShared<FJsonValueArray>(Items);
+		}
+		return nullptr;
+	}
+
+	// Always builds an object, so the promise is in the type: callers hold a TSharedRef and never
+	// have to re-check an allocation that cannot be null.
+	TSharedRef<FJsonObject> WidgetPropertiesToJson(UWidget* Widget)
 	{
 		TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
 		for (TFieldIterator<FProperty> It(Widget->GetClass()); It; ++It)
@@ -401,9 +650,13 @@ namespace
 			{
 				continue;
 			}
-			// Reuse the domain's own reader so a value the writer can set is a value the
-			// reader can produce, with no second serialization dialect to keep in sync.
-			const TSharedPtr<FJsonValue> Value = ForgeMindIR::GetProperty(Widget, Name);
+			// The widget shapes first, then the shared reader for everything else, so a value the
+			// writer can set is a value the reader can produce in the same dialect.
+			TSharedPtr<FJsonValue> Value = WidgetPropertyValue(Property, Property->ContainerPtrToValuePtr<void>(Widget));
+			if (!Value.IsValid())
+			{
+				Value = ForgeMindIR::GetProperty(Widget, Name);
+			}
 			if (Value.IsValid())
 			{
 				FString Key = Name;
@@ -425,9 +678,31 @@ namespace
 		}
 
 		TSharedRef<FJsonObject> Node = WidgetPropertiesToJson(Widget);
-		Node->SetStringField(TEXT("type"), Widget->GetClass()->GetName());
-		// The engine prefix-free class name is what the IR vocabulary uses ("TextBlock"),
-		// so the value stays directly feedable back into update.
+		// A child that is itself an instance of another widget blueprint is UMG IR rules section 8.10's
+		// cross-blueprint reference, and it has to read back as the shape the write side accepts: the
+		// referenced asset's path. Its generated class lives in that asset's own package, so the package
+		// name is exactly the assetPath that was authored - no guessing, no string surgery on a _C suffix.
+		// Reading it as a bare class name instead would make a reference authorable but unobservable, and
+		// would leave the two channels disagreeing on the one field the question asks about.
+		//
+		// Nothing below descends into the referenced tree: UUserWidget is neither UPanelWidget nor
+		// UContentWidget, so the node stays without slots/child, which is what section 8.10 states (the
+		// referenced tree is instantiated at runtime, not copied here).
+		UClass* WidgetClass = Widget->GetClass();
+		if (Widget->IsA<UUserWidget>() && WidgetClass->HasAnyClassFlags(CLASS_CompiledFromBlueprint))
+		{
+			Node->SetStringField(TEXT("type"), TEXT("WidgetBlueprintReference"));
+			if (const UPackage* AssetPackage = WidgetClass->GetPackage())
+			{
+				Node->SetStringField(TEXT("assetPath"), AssetPackage->GetName());
+			}
+		}
+		else
+		{
+			Node->SetStringField(TEXT("type"), WidgetClass->GetName());
+			// The engine prefix-free class name is what the IR vocabulary uses ("TextBlock"),
+			// so the value stays directly feedable back into update.
+		}
 		Node->SetStringField(TEXT("name"), Widget->GetName());
 
 		if (Widget->Slot != nullptr)
@@ -455,7 +730,9 @@ namespace
 		if (UPanelWidget* Panel = Cast<UPanelWidget>(Widget))
 		{
 			TArray<TSharedPtr<FJsonValue>> Slots;
-			for (UPanelSlot* Slot : Panel->Slots)
+			// UPanelWidget::Slots is protected; GetSlots() is the public accessor of the same array,
+			// in declaration order, which is what the IR tree relies on.
+			for (UPanelSlot* Slot : Panel->GetSlots())
 			{
 				if (Slot == nullptr)
 				{
@@ -483,6 +760,32 @@ namespace
 			if (Slots.Num() > 0)
 			{
 				Node->SetArrayField(TEXT("slots"), Slots);
+			}
+		}
+
+		// Named-content hosts (ExpandableArea and friends): their content hangs off named
+		// slots reached through INamedSlotInterface, not off the panel child list, so the
+		// walk above never sees it. It reads back under the same IR keys the DSL writes
+		// ("Header" -> headerContent, "Body" -> bodyContent), keeping the round trip in one
+		// shape - a read that invents a different spelling than the write consumes is what
+		// breaks a read-modify-write round trip.
+		if (INamedSlotInterface* NamedHost = Cast<INamedSlotInterface>(Widget))
+		{
+			TArray<FName> SlotNames;
+			NamedHost->GetSlotNames(SlotNames);
+			for (const FName& SlotName : SlotNames)
+			{
+				UWidget* SlotContent = NamedHost->GetContentForSlot(SlotName);
+				if (SlotContent == nullptr || SlotContent == Widget)
+				{
+					continue;
+				}
+				if (const TSharedPtr<FJsonObject> ContentJson = ReadWidgetNode(SlotContent))
+				{
+					FString Key = SlotName.ToString().ToLower();
+					Key += TEXT("Content");
+					Node->SetObjectField(Key, ContentJson);
+				}
 			}
 		}
 
@@ -544,11 +847,11 @@ namespace
 			if (Definition->TryGetObjectField(TEXT("frameRate"), Rate) && Rate != nullptr)
 			{
 				double Value = 0.0;
-				if (ReadJsonNumber(**Rate, TEXT("numerator"), Value))
+				if (ReadJsonNumber(*Rate, TEXT("numerator"), Value))
 				{
 					Numerator = static_cast<int32>(Value);
 				}
-				if (ReadJsonNumber(**Rate, TEXT("denominator"), Value))
+				if (ReadJsonNumber(*Rate, TEXT("denominator"), Value))
 				{
 					Denominator = static_cast<int32>(Value);
 				}
@@ -577,12 +880,14 @@ namespace
 		{
 			return false;
 		}
-		const TSharedPtr<FJsonValue>* Value = Object->TryGetField(Key);
-		if (Value == nullptr || !(*Value).IsValid() || (*Value)->Type != EJson::Number)
+		// 5.0's FJsonObject::TryGetField returns the value handle by value, not a pointer to the
+		// stored member, so the result is a TSharedPtr<FJsonValue> rather than one of those addresses.
+		const TSharedPtr<FJsonValue> Value = Object->TryGetField(Key);
+		if (!Value.IsValid() || Value->Type != EJson::Number)
 		{
 			return false;
 		}
-		Out = (*Value)->AsNumber();
+		Out = Value->AsNumber();
 		return true;
 	}
 
@@ -615,10 +920,17 @@ namespace
 		}
 		if (Length < 0.0)
 		{
-			Ctx.Warn(TEXT("INVALID_VALUE"), FString::Printf(TEXT("negative animation length %f clamped to 0"), Length));
+			// A clamp is the "corrected" conclusion of UMG IR rules section 6.1's per-item outcomes, not a
+			// fault: the animation exists and its length is the closest value the engine accepts. Reported
+			// as an item so the caller sees it, but the asset is right - which is why raising a warning here
+			// used to make a valid distribution look failed.
+			ReportWidgetOutcome(Ctx, TEXT("animation"), Animation != nullptr ? Animation->GetName() : FString(),
+				TEXT("INVALID_VALUE"), FString::Printf(TEXT("negative animation length %f clamped to 0"), Length));
 			Length = 0.0;
 		}
-		const FFrameNumber Duration = Rate.AsFrameNumber<float>(Length);
+		// FFrameRate::AsFrameNumber takes a double in 5.0 - it is not the templated member later
+		// versions have, so no explicit type argument may follow the name.
+		const FFrameNumber Duration = Rate.AsFrameNumber(Length);
 		Scene->SetPlaybackRange(TRange<FFrameNumber>(FFrameNumber(0), Duration));
 		return true;
 	}
@@ -665,7 +977,7 @@ namespace
 #endif
 		if (Host->WidgetTree != nullptr && Host->WidgetTree->FindWidget(FName(*Name)) != nullptr)
 		{
-			Ctx.Warn(TEXT("WIDGET_ALREADY_EXISTS"),
+			ReportWidgetOutcome(Ctx, TEXT("animation"), Name, TEXT("WIDGET_ALREADY_EXISTS"),
 				FString::Printf(TEXT("'%s' is already a widget in the tree of %s; an animation cannot take that name"),
 					*Name, *Host->GetName()));
 			return nullptr;
@@ -714,6 +1026,18 @@ private:
 	UObject* CreateAnimation(FIRApplyContext& Ctx);
 	void ApplyGraphs(FIRApplyContext& Ctx);
 	bool ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonObject>& Patch, FIRApplyContext& Ctx, FString& OutActualOp);
+	/**
+	 * One subtree child of a replace patch. A replace re-states the whole subtree, so a
+	 * child whose name already exists must be updated in place, not re-added:
+	 * BuildWidgetNode drives the add command, whose duplicate-name check refuses it
+	 * (UMG IR rules section 8.1), and a full-tree replace on an existing asset would
+	 * then fail on exactly the target state it expresses. An existing child's
+	 * definition node is converted to the patch shape the same judgment runs on and
+	 * the recursion continues below it; a new child is added under the parent.
+	 */
+	bool ReplaceOrAddChild(UObject* Asset, const TSharedPtr<FJsonObject>& Node,
+		const FString& ParentName, const TSharedPtr<FJsonObject>& SlotAttributes,
+		FIRApplyContext& Ctx, int32& OutWidgetCount, int32 Depth);
 	bool ApplyPropertyPatch(UObject* Asset, const TSharedPtr<FJsonObject>& Patch, FIRApplyContext& Ctx, FString& OutActualOp);
 	bool ApplySlotPatch(UObject* Asset, const TSharedPtr<FJsonObject>& Patch, FIRApplyContext& Ctx, FString& OutActualOp);
 	bool ApplyAnimationReferencePatch(const TSharedPtr<FJsonObject>& Patch, FIRApplyContext& Ctx, FString& OutActualOp);
@@ -762,7 +1086,7 @@ UObject* FWidgetIRHandler::Create(FIRApplyContext& Ctx)
 	{
 		for (const TSharedPtr<FJsonValue>& Value : *Tree)
 		{
-			BuildWidgetNode(Ctx.Path, Value->AsObject(), FString(), Ctx.Warnings, WidgetCount, 1);
+			BuildWidgetNode(Ctx.Path, Value->AsObject(), FString(), Ctx, WidgetCount, 1);
 		}
 	}
 
@@ -812,14 +1136,62 @@ UObject* FWidgetIRHandler::Create(FIRApplyContext& Ctx)
 			}
 			else
 			{
-				Ctx.Warn(TEXT("ANIMATION_REFERENCE_NOT_FOUND"),
+				ReportWidgetOutcome(Ctx, TEXT("animationReference"), Name, TEXT("ANIMATION_REFERENCE_NOT_FOUND"),
 					FString::Printf(TEXT("widget animation reference '%s' could not be attached"), *Name));
+			}
+		}
+	}
+
+	// definition.bindings is applied here, after the widget tree and graphs exist: the compiler's
+	// SanitizeBindings/IsBindingValid (WidgetBlueprintCompiler.cpp:739-747) needs the target widget
+	// variable and function graph to be present before the binding can survive a compile.
+	int32 BindingCount = 0;
+	const TArray<TSharedPtr<FJsonValue>>* DefinitionBindings = nullptr;
+	if (Ctx.Definition.IsValid() && Ctx.Definition->TryGetArrayField(TEXT("bindings"), DefinitionBindings))
+	{
+		UWidgetBlueprint* Host = Cast<UWidgetBlueprint>(ForgeMindIR::LoadAsset(Ctx.Path));
+		for (const TSharedPtr<FJsonValue>& Value : *DefinitionBindings)
+		{
+			const TSharedPtr<FJsonObject> Entry = Value->AsObject();
+			FString Reason;
+			if (Entry.IsValid() && ForgeMindBlueprintUtils::ApplyWidgetFunctionBinding(Host, Entry, Reason))
+			{
+				++BindingCount;
+			}
+			else
+			{
+				Ctx.Warn(TEXT("BINDING_FAILED"), Reason.IsEmpty() ? TEXT("malformed binding entry") : Reason);
+			}
+		}
+	}
+
+	// Same automatic tidy blueprint graphs and material expressions get after a graph edit.
+	// UMG graphs built from an IR definition arrive with no authored positions, so without this
+	// every function/event graph opens as a pile of nodes on one spot. One pass over the
+	// blueprint's own graphs keeps the create channel identical to the step channel.
+	if (UWidgetBlueprint* GraphHost = Cast<UWidgetBlueprint>(ForgeMindIR::LoadAsset(Ctx.Path)))
+	{
+		for (UEdGraph* Graph : GraphHost->FunctionGraphs)
+			FForgeMindGraphLayout::ArrangeGraph(Graph);
+		for (UEdGraph* Graph : GraphHost->UbergraphPages)
+			FForgeMindGraphLayout::ArrangeGraph(Graph);
+		// Interface implementation graphs live only on UBlueprint::ImplementedInterfaces[].Graphs
+		// (they are not in FunctionGraphs/UbergraphPages), so a widget blueprint implementing an
+		// interface would otherwise keep those graphs piled up (audit finding, 2026-11-23).
+		// UWidgetBlueprint has its own ImplementedInterfaces list, so go through the UBlueprint view.
+		if (UBlueprint* AsBlueprint = Cast<UBlueprint>(GraphHost))
+		{
+			for (const FBPInterfaceDescription& Desc : AsBlueprint->ImplementedInterfaces)
+			{
+				for (UEdGraph* Graph : Desc.Graphs)
+					FForgeMindGraphLayout::ArrangeGraph(Graph);
 			}
 		}
 	}
 
 	Ctx.Extra->SetNumberField(TEXT("widgetCount"), WidgetCount);
 	Ctx.Extra->SetNumberField(TEXT("animationCount"), AnimationCount);
+	Ctx.Extra->SetNumberField(TEXT("bindingCount"), BindingCount);
 	return ForgeMindIR::LoadAsset(Ctx.Path);
 }
 
@@ -886,8 +1258,11 @@ UObject* FWidgetIRHandler::CreateAnimation(FIRApplyContext& Ctx)
 	if (Name.IsEmpty())
 	{
 		// The designer's own base name for an unnamed new animation.
+		// Substituted name, same reasoning as the clamp above: the animation is created and what the
+		// caller has to know is which name it ended up with, not that the distribution failed.
 		Name = TEXT("NewAnimation");
-		Ctx.Warn(TEXT("INVALID_VALUE"), TEXT("no animation name given; the designer's base name 'NewAnimation' was used"));
+		ReportWidgetOutcome(Ctx, TEXT("animation"), Name, TEXT("INVALID_VALUE"),
+			TEXT("no animation name given; the designer's base name 'NewAnimation' was used"));
 	}
 
 	UWidgetAnimation* Animation = CreateAnimationInHost(Host, Name, Data, Ctx);
@@ -902,13 +1277,19 @@ UObject* FWidgetIRHandler::CreateAnimation(FIRApplyContext& Ctx)
 }
 
 /**
- * Creates the function graphs the definition names.
+ * Creates the graphs the definition names, split the way the blueprint domain splits them: a function
+ * graph is created as a shell and then filled, an event graph's page already exists and its event node
+ * is part of the body. Filling both is one shared engine call - ForgeMindGraphOps::ApplyGraphBody -
+ * the same one the blueprint domain's definition uses, so "add a node" and "wire two pins" have exactly
+ * one implementation across the two domains.
  *
- * The domain asks for more than names - the event-binding questions want the nodes and
- * wires inside the graph too - but the DSL never defines a mapping from a statement to a
- * K2 node, so the IR carries graphs[].nodes empty. Creating the graph is the part that
- * can be done truthfully; the body is reported as the open gap it is rather than skipped
- * in silence, which is what let this domain look applied for so long.
+ * The domain asks for more than names - the event-binding questions want the nodes and wires inside the
+ * graph too - and both are now applied, through the shared engine. Until 2026-11-22 this function created
+ * the shell and reported any nodes the graph carried as UNSUPPORTED_PATCH_TYPE, on the grounds that no
+ * statement-to-node mapping was defined for the domain; the DSL has since lowered the four statement
+ * shapes its own examples use into nodes and connections, so a graph arrives filled and the refusal would
+ * be a lie rather than a disclosure. A graph whose nodes cannot be mapped still surfaces: the engine
+ * reports each node it fails to create instead of dropping it quietly.
  */
 void FWidgetIRHandler::ApplyGraphs(FIRApplyContext& Ctx)
 {
@@ -929,6 +1310,8 @@ void FWidgetIRHandler::ApplyGraphs(FIRApplyContext& Ctx)
 	}
 
 	int32 GraphCount = 0;
+	int32 NodeCount = 0;
+	int32 ConnectionCount = 0;
 	for (const TSharedPtr<FJsonValue>& Entry : *Graphs)
 	{
 		const TSharedPtr<FJsonObject> Graph = Entry->AsObject();
@@ -944,47 +1327,82 @@ void FWidgetIRHandler::ApplyGraphs(FIRApplyContext& Ctx)
 			continue;
 		}
 
-		TSharedPtr<FJsonObject> Payload = MakePayload(Ctx.Path);
-		Payload->SetStringField(TEXT("name"), Name);
-		bool bPure = false;
-		if (Graph->TryGetBoolField(TEXT("pure"), bPure))
+		// Which kind of graph this is, and why the field is read this way.
+		//
+		// "kind" is the primary spelling because that is what this domain's reader writes (AddGraph emits
+		// graphs[].kind), and UMG IR rules §7 requires a read IR to feed back into create - a second
+		// spelling would silently lose the distinction on that round trip. "type" is accepted as an alias
+		// because that is what the blueprint domain's graphs carry, so IR written in that style still
+		// routes correctly.
+		//
+		// The distinction itself is the engine's: Construct and PreConstruct are UUserWidget events
+		// (UserWidget.h:447 PreConstruct, :455 Construct), not functions. Sending every graph name to
+		// create_function_graph - what this loop used to do - built a *function* called Construct, and
+		// opening the asset showed nothing of the kind (Umg_Gen1_A, owner report 2026-11-22). An event is
+		// an event node inside the event graph page, which is how the designer states it
+		// (FKismetEditorUtilities::AddDefaultEventNode, reproduced by the shared node command at
+		// ForgeMindBridgeClient_BlueprintGraph.cpp:3382-3396).
+		FString Kind = TEXT("function");
+		if (!Graph->TryGetStringField(TEXT("kind"), Kind) || Kind.IsEmpty())
 		{
-			Payload->SetBoolField(TEXT("pure"), bPure);
+			Graph->TryGetStringField(TEXT("type"), Kind);
 		}
-		const TArray<TSharedPtr<FJsonValue>>* Params = nullptr;
-		if (Graph->TryGetArrayField(TEXT("inputs"), Params))
-		{
-			Payload->SetArrayField(TEXT("params"), *Params);
-		}
-		const TArray<TSharedPtr<FJsonValue>>* Returns = nullptr;
-		if (Graph->TryGetArrayField(TEXT("outputs"), Returns))
-		{
-			Payload->SetArrayField(TEXT("outputs"), *Returns);
-		}
-		const TArray<TSharedPtr<FJsonValue>>* Locals = nullptr;
-		if (Graph->TryGetArrayField(TEXT("locals"), Locals))
-		{
-			Payload->SetArrayField(TEXT("locals"), *Locals);
-		}
+		const bool bEventGraph = Kind.Equals(TEXT("event"), ESearchCase::IgnoreCase);
 
-		if (BridgeBool(Client->HandleCreateFunctionGraph(Payload), TEXT("created")))
+		// A function graph must exist before its body can be built. An event graph does not: its page comes
+		// with the asset, and the first node of its body is the event itself - so nothing is created here
+		// and the body below places it.
+		if (!bEventGraph)
 		{
+			TSharedPtr<FJsonObject> Payload = MakePayload(Ctx.Path);
+			Payload->SetStringField(TEXT("name"), Name);
+			bool bPure = false;
+			if (Graph->TryGetBoolField(TEXT("pure"), bPure))
+			{
+				Payload->SetBoolField(TEXT("pure"), bPure);
+			}
+			const TArray<TSharedPtr<FJsonValue>>* Params = nullptr;
+			if (Graph->TryGetArrayField(TEXT("inputs"), Params))
+			{
+				Payload->SetArrayField(TEXT("params"), *Params);
+			}
+			const TArray<TSharedPtr<FJsonValue>>* Returns = nullptr;
+			if (Graph->TryGetArrayField(TEXT("outputs"), Returns))
+			{
+				Payload->SetArrayField(TEXT("outputs"), *Returns);
+			}
+			const TArray<TSharedPtr<FJsonValue>>* Locals = nullptr;
+			if (Graph->TryGetArrayField(TEXT("locals"), Locals))
+			{
+				Payload->SetArrayField(TEXT("locals"), *Locals);
+			}
+
+			if (!BridgeBool(Client->HandleCreateFunctionGraph(Payload), TEXT("created")))
+			{
+				Ctx.Warn(TEXT("GRAPH_CREATE_FAILED"), FString::Printf(TEXT("function graph '%s' could not be created"), *Name));
+				continue;
+			}
 			++GraphCount;
 		}
-		else
-		{
-			Ctx.Warn(TEXT("GRAPH_CREATE_FAILED"), FString::Printf(TEXT("function graph '%s' could not be created"), *Name));
-		}
 
-		const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
-		if (Graph->TryGetArrayField(TEXT("nodes"), Nodes) && Nodes->Num() > 0)
+		// The body - nodes then wires then deferred pin defaults - is the shared engine, the same call the
+		// blueprint domain's definition makes (see ForgeMindGraphOps.h). This is the half that was missing:
+		// previously any nodes a graph carried were reported UNSUPPORTED_PATCH_TYPE and dropped, which is
+		// why an event node stood alone with nothing after it. The intermediate compile between the two
+		// creation passes is asked for only in the event case, where custom events can appear.
+		const int32 NodesBefore = NodeCount;
+		ForgeMindGraphOps::ApplyGraphBody(Ctx.Path, Name, Graph, Ctx.Warnings, NodeCount, ConnectionCount, bEventGraph);
+
+		if (bEventGraph && NodeCount > NodesBefore)
 		{
-			Ctx.Warn(TEXT("UNSUPPORTED_PATCH_TYPE"),
-				FString::Printf(TEXT("graph '%s' carries %d node entries, but no statement-to-node mapping is defined for this domain yet (open gap)"),
-					*Name, Nodes->Num()));
+			// An event graph counts as materialised once its own event node landed - the only evidence the
+			// page was filled, since nothing was created for it beforehand.
+			++GraphCount;
 		}
 	}
 	Ctx.Extra->SetNumberField(TEXT("graphCount"), GraphCount);
+	Ctx.Extra->SetNumberField(TEXT("graphNodeCount"), NodeCount);
+	Ctx.Extra->SetNumberField(TEXT("graphConnectionCount"), ConnectionCount);
 }
 
 bool FWidgetIRHandler::ApplyAnimationReferencePatch(const TSharedPtr<FJsonObject>& Patch, FIRApplyContext& Ctx, FString& OutActualOp)
@@ -997,7 +1415,8 @@ bool FWidgetIRHandler::ApplyAnimationReferencePatch(const TSharedPtr<FJsonObject
 	UWidgetAnimation* Animation = Cast<UWidgetAnimation>(Resolved);
 	if (Animation == nullptr)
 	{
-		Ctx.Warn(TEXT("ANIMATION_REFERENCE_NOT_FOUND"),
+		ReportWidgetOutcome(Ctx, TEXT("animationReference"), Name.IsEmpty() ? Path : Name,
+			TEXT("ANIMATION_REFERENCE_NOT_FOUND"),
 			FString::Printf(TEXT("no UWidgetAnimation at '%s'%s"), *Path,
 				Name.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" (reference name '%s')"), *Name)));
 		OutActualOp = TEXT("failed");
@@ -1028,7 +1447,8 @@ bool FWidgetIRHandler::ApplyAnimationReferencePatch(const TSharedPtr<FJsonObject
 		}
 		if (Matched == nullptr || !RemoveObjectFromArray(WidgetBP, TEXT("Animations"), Matched))
 		{
-			Ctx.Warn(TEXT("WIDGET_NOT_FOUND"), FString::Printf(TEXT("animation reference '%s' is not present on %s"), *Name, *Ctx.Path));
+			ReportWidgetOutcome(Ctx, TEXT("animationReference"), Name, TEXT("WIDGET_NOT_FOUND"),
+				FString::Printf(TEXT("animation reference '%s' is not present on %s"), *Name, *Ctx.Path));
 			OutActualOp = TEXT("failed");
 			return false;
 		}
@@ -1071,7 +1491,8 @@ bool FWidgetIRHandler::ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonOb
 	{
 		if (Existing == nullptr)
 		{
-			Ctx.Warn(TEXT("WIDGET_NOT_FOUND"), FString::Printf(TEXT("widget '%s' is not in the tree, so it cannot be deleted"), *Name));
+			ReportWidgetOutcome(Ctx, TEXT("widget"), Name, TEXT("WIDGET_NOT_FOUND"),
+				FString::Printf(TEXT("widget '%s' is not in the tree, so it cannot be deleted"), *Name));
 			OutActualOp = TEXT("failed");
 			return false;
 		}
@@ -1083,7 +1504,7 @@ bool FWidgetIRHandler::ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonOb
 		OutActualOp = bRemoved ? TEXT("delete") : TEXT("failed");
 		if (!bRemoved)
 		{
-			Ctx.Warn(BridgeCode(Result, TEXT("WIDGET_NOT_FOUND")),
+			ReportWidgetOutcome(Ctx, TEXT("widget"), Name, BridgeCode(Result, TEXT("WIDGET_NOT_FOUND")),
 				FString::Printf(TEXT("widget '%s' could not be removed: %s"), *Name, *BridgeReason(Result)));
 		}
 		return bRemoved;
@@ -1103,7 +1524,7 @@ bool FWidgetIRHandler::ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonOb
 		FString Parent;
 		Patch->TryGetStringField(TEXT("parent"), Parent);
 		int32 Added = 0;
-		const bool bOk = BuildWidgetNode(Ctx.Path, Patch, Parent, Ctx.Warnings, Added, 1);
+		const bool bOk = BuildWidgetNode(Ctx.Path, Patch, Parent, Ctx, Added, 1);
 		OutActualOp = (bOk && Added > 0) ? TEXT("add") : TEXT("failed");
 		return OutActualOp == TEXT("add");
 	}
@@ -1113,7 +1534,7 @@ bool FWidgetIRHandler::ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonOb
 	// variable both follow the original class.
 	if (!WantedType.IsEmpty() && Existing->GetClass()->GetName() != WantedType)
 	{
-		Ctx.Warn(TEXT("WIDGET_TYPE_MISMATCH"),
+		ReportWidgetOutcome(Ctx, TEXT("widget"), Name, TEXT("WIDGET_TYPE_MISMATCH"),
 			FString::Printf(TEXT("widget '%s' is %s; a widget patch cannot replace it with %s - delete it and add the new one"),
 				*Name, *Existing->GetClass()->GetName(), *WantedType));
 		OutActualOp = TEXT("failed");
@@ -1121,25 +1542,22 @@ bool FWidgetIRHandler::ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonOb
 	}
 
 	// Replace: the subtree and the attributes of this node are re-stated, so walk what the
-	// patch carries. Children that do not exist yet are added under this widget.
+	// patch carries. Children that already exist are updated in place (a replace is a whole-
+	// subtree statement, and re-adding an existing name only hits the duplicate-name refusal);
+	// children that do not exist yet are added under this widget.
 	bool bOk = true;
 	const TSharedPtr<FJsonObject>* SlotProps = nullptr;
 	if (Patch->TryGetObjectField(TEXT("slot"), SlotProps) && SlotProps != nullptr)
 	{
-		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*SlotProps)->Values)
-		{
-			if (Pair.Key == TEXT("widget"))
-			{
-				continue;
-			}
-			TSharedRef<FJsonObject> Single = MakeShared<FJsonObject>();
-			Single->SetStringField(TEXT("type"), TEXT("slot"));
-			Single->SetStringField(TEXT("name"), Name);
-			Single->SetStringField(TEXT("property"), Pair.Key);
-			Single->SetField(TEXT("value"), Pair.Value);
-			FString IgnoredOp;
-			bOk &= ApplySlotPatch(Asset, Single, Ctx, IgnoredOp);
-		}
+		// One patch for the whole slot. The attributes are a set - a box size is the pair
+		// sizeRule + sizeValue - so sending them key by key asked the slot to accept half a size,
+		// which it refuses, and the rest of the set arrived as separate refusals.
+		TSharedRef<FJsonObject> Whole = MakeShared<FJsonObject>();
+		Whole->SetStringField(TEXT("type"), TEXT("slot"));
+		Whole->SetStringField(TEXT("name"), Name);
+		Whole->SetObjectField(TEXT("properties"), SlotAttributesOf(*SlotProps));
+		FString IgnoredOp;
+		bOk &= ApplySlotPatch(Asset, Whole, Ctx, IgnoredOp);
 	}
 
 	for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Patch->Values)
@@ -1148,7 +1566,19 @@ bool FWidgetIRHandler::ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonOb
 		{
 			continue;
 		}
-		SetWidgetProperty(Ctx.Path, Name, Pair.Key, Pair.Value, Ctx.Warnings);
+		if (Pair.Key == TEXT("headerContent") || Pair.Key == TEXT("bodyContent"))
+		{
+			// Named-content subtrees ride the build funnel on create (BuildWidgetNode routes
+			// them through contentSlot). Replacing one in place would mean tearing down and
+			// re-creating the subtree under the host's named slot, which a widget patch does
+			// not express - refusing names the gap instead of silently keeping the old tree.
+			Ctx.Warn(TEXT("UNSUPPORTED_PATCH_TYPE"),
+				FString::Printf(TEXT("a replace on '%s' cannot restate %s; named content is authored on create (delete the host and re-add it to change the subtree)"),
+					*Name, *Pair.Key));
+			bOk = false;
+			continue;
+		}
+		SetWidgetProperty(Ctx.Path, Name, Pair.Key, Pair.Value, Ctx);
 	}
 
 	int32 AddedChildren = 0;
@@ -1166,18 +1596,79 @@ bool FWidgetIRHandler::ApplyWidgetPatch(UObject* Asset, const TSharedPtr<FJsonOb
 			SlotObject->TryGetObjectField(TEXT("widget"), ChildPtr);
 			if (ChildPtr != nullptr && (*ChildPtr).IsValid())
 			{
-				bOk &= BuildWidgetNode(Ctx.Path, *ChildPtr, Name, Ctx.Warnings, AddedChildren, 2);
+				bOk &= ReplaceOrAddChild(Asset, *ChildPtr, Name, SlotAttributesOf(SlotObject), Ctx, AddedChildren, 2);
 			}
 		}
 	}
 	const TSharedPtr<FJsonObject>* ChildObject = nullptr;
 	if (Patch->TryGetObjectField(TEXT("child"), ChildObject) && ChildObject != nullptr && (*ChildObject).IsValid())
 	{
-		bOk &= BuildWidgetNode(Ctx.Path, *ChildObject, Name, Ctx.Warnings, AddedChildren, 2);
+		bOk &= ReplaceOrAddChild(Asset, *ChildObject, Name, TSharedPtr<FJsonObject>(), Ctx, AddedChildren, 2);
 	}
 
 	OutActualOp = bOk ? TEXT("replace") : TEXT("failed");
 	return bOk;
+}
+
+bool FWidgetIRHandler::ReplaceOrAddChild(UObject* Asset, const TSharedPtr<FJsonObject>& Node,
+	const FString& ParentName, const TSharedPtr<FJsonObject>& SlotAttributes,
+	FIRApplyContext& Ctx, int32& OutWidgetCount, int32 Depth)
+{
+	if (!Node.IsValid())
+	{
+		return false;
+	}
+	FString ChildName;
+	Node->TryGetStringField(TEXT("name"), ChildName);
+	if (FindWidgetInAsset(Asset, ChildName) == nullptr)
+	{
+		// A new name is an add, under the parent the replace names.
+		return BuildWidgetNode(Ctx.Path, Node, ParentName, Ctx, OutWidgetCount, Depth, SlotAttributes);
+	}
+
+	// The child exists: convert its definition node to the patch shape the same judgment
+	// runs on and continue the replace below it. The slot attributes come from the parent's
+	// slots[] entry when it states them, otherwise from the node's own "slot" (the read-back
+	// shape); either way the patch carries the whole set, which the slot writer requires.
+	TSharedRef<FJsonObject> ChildPatch = MakeShared<FJsonObject>();
+	ChildPatch->SetStringField(TEXT("type"), TEXT("widget"));
+	ChildPatch->SetStringField(TEXT("name"), ChildName);
+	FString ChildType;
+	Node->TryGetStringField(TEXT("type"), ChildType);
+	if (ChildType.IsEmpty())
+	{
+		Node->TryGetStringField(TEXT("widgetType"), ChildType);
+	}
+	ChildPatch->SetStringField(TEXT("widgetType"), ChildType);
+	TSharedPtr<FJsonObject> EffectiveSlot = SlotAttributes;
+	if ((!EffectiveSlot.IsValid() || EffectiveSlot->Values.Num() == 0))
+	{
+		const TSharedPtr<FJsonObject>* OwnSlot = nullptr;
+		if (Node->TryGetObjectField(TEXT("slot"), OwnSlot) && OwnSlot != nullptr)
+		{
+			EffectiveSlot = *OwnSlot;
+		}
+	}
+	if (EffectiveSlot.IsValid() && EffectiveSlot->Values.Num() > 0)
+	{
+		ChildPatch->SetObjectField(TEXT("slot"), EffectiveSlot);
+	}
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Node->Values)
+	{
+		if (WidgetStructuralKeys().Contains(Pair.Key))
+		{
+			// Named-content keys stay on the converted patch: they carry subtrees the
+			// replace judgment has to see (and refuse there, if a replace reaches them),
+			// so dropping them here would lose content silently.
+			if (Pair.Key != TEXT("headerContent") && Pair.Key != TEXT("bodyContent"))
+			{
+				continue;
+			}
+		}
+		ChildPatch->SetField(Pair.Key, Pair.Value);
+	}
+	FString IgnoredOp;
+	return ApplyWidgetPatch(Asset, ChildPatch, Ctx, IgnoredOp);
 }
 
 bool FWidgetIRHandler::ApplyPropertyPatch(UObject* Asset, const TSharedPtr<FJsonObject>& Patch, FIRApplyContext& Ctx, FString& OutActualOp)
@@ -1191,7 +1682,8 @@ bool FWidgetIRHandler::ApplyPropertyPatch(UObject* Asset, const TSharedPtr<FJson
 	{
 		// The patch names a widget that is not in the tree. Reporting WIDGET_NOT_FOUND here
 		// is what makes a stale name visible instead of silently writing nothing.
-		Ctx.Warn(TEXT("WIDGET_NOT_FOUND"), FString::Printf(TEXT("widget '%s' is not in the widget tree of %s"), *Name, *Ctx.Path));
+		ReportWidgetOutcome(Ctx, TEXT("widgetProperty"), Name,
+			TEXT("WIDGET_NOT_FOUND"), FString::Printf(TEXT("widget '%s' is not in the widget tree of %s"), *Name, *Ctx.Path));
 		OutActualOp = TEXT("failed");
 		return false;
 	}
@@ -1207,7 +1699,8 @@ bool FWidgetIRHandler::ApplyPropertyPatch(UObject* Asset, const TSharedPtr<FJson
 		FString Reason;
 		if (!ResetPropertyToDefault(Widget, PropertyName, Reason))
 		{
-			Ctx.Warn(TEXT("PROPERTY_NOT_FOUND"), Reason);
+			ReportWidgetOutcome(Ctx, TEXT("widgetProperty"),
+				FString::Printf(TEXT("%s.%s"), *Name, *PropertyName), TEXT("PROPERTY_NOT_FOUND"), Reason);
 			OutActualOp = TEXT("failed");
 			return false;
 		}
@@ -1222,9 +1715,9 @@ bool FWidgetIRHandler::ApplyPropertyPatch(UObject* Asset, const TSharedPtr<FJson
 		return false;
 	}
 
-	const int32 Before = Ctx.Warnings.Num();
-	SetWidgetProperty(Ctx.Path, Name, PropertyName, Patch->TryGetField(TEXT("value")), Ctx.Warnings);
-	const bool bOk = Ctx.Warnings.Num() == Before;
+	// The return value is the conclusion of the write. Counting newly added warnings - what this used
+	// to do - stopped meaning anything the moment a refused value stopped raising a warning.
+	const bool bOk = SetWidgetProperty(Ctx.Path, Name, PropertyName, Patch->TryGetField(TEXT("value")), Ctx);
 	OutActualOp = bOk ? TEXT("replace") : TEXT("failed");
 	return bOk;
 }
@@ -1238,7 +1731,8 @@ bool FWidgetIRHandler::ApplySlotPatch(UObject* Asset, const TSharedPtr<FJsonObje
 	UWidget* Widget = FindWidgetInAsset(Asset, Name);
 	if (Widget == nullptr)
 	{
-		Ctx.Warn(TEXT("WIDGET_NOT_FOUND"), FString::Printf(TEXT("widget '%s' is not in the widget tree of %s"), *Name, *Ctx.Path));
+		ReportWidgetOutcome(Ctx, TEXT("slot"), Name,
+			TEXT("WIDGET_NOT_FOUND"), FString::Printf(TEXT("widget '%s' is not in the widget tree of %s"), *Name, *Ctx.Path));
 		OutActualOp = TEXT("failed");
 		return false;
 	}
@@ -1260,15 +1754,26 @@ bool FWidgetIRHandler::ApplySlotPatch(UObject* Asset, const TSharedPtr<FJsonObje
 	FForgeMindBridgeClient* Client = Bridge();
 	TSharedPtr<FJsonObject> Payload = MakePayload(Ctx.Path);
 	Payload->SetStringField(TEXT("widget"), Name);
-	Payload->SetStringField(TEXT("property"), PropertyName);
-	Payload->SetField(TEXT("value"), Patch->TryGetField(TEXT("value")));
+	const TSharedPtr<FJsonObject>* WholeSlot = nullptr;
+	const bool bWholeSlot = Patch->TryGetObjectField(TEXT("properties"), WholeSlot) && WholeSlot != nullptr;
+	if (bWholeSlot)
+	{
+		Payload->SetObjectField(TEXT("properties"), *WholeSlot);
+	}
+	else
+	{
+		Payload->SetStringField(TEXT("property"), PropertyName);
+		Payload->SetField(TEXT("value"), Patch->TryGetField(TEXT("value")));
+	}
 
 	const TSharedPtr<FJsonObject> Result = Client != nullptr ? Client->HandleSetWidgetSlotProperty(Payload) : nullptr;
 	const bool bSet = BridgeBool(Result, TEXT("set"));
 	if (!bSet)
 	{
-		Ctx.Warn(BridgeCode(Result, TEXT("PANEL_SLOT_MISMATCH")),
-			FString::Printf(TEXT("widget '%s' slot attribute '%s': %s"), *Name, *PropertyName, *BridgeReason(Result)));
+		ReportWidgetOutcome(Ctx, TEXT("slot"), Name, BridgeCode(Result, TEXT("PANEL_SLOT_MISMATCH")),
+			FString::Printf(TEXT("widget '%s' slot %s: %s"), *Name,
+				bWholeSlot ? TEXT("attributes") : *FString::Printf(TEXT("attribute '%s'"), *PropertyName),
+				*BridgeReason(Result)));
 	}
 	OutActualOp = bSet ? TEXT("replace") : TEXT("failed");
 	return bSet;
@@ -1401,7 +1906,7 @@ bool FWidgetIRHandler::Update(UObject* Asset, FIRApplyContext& Ctx)
 				if (ReadJsonNumber(Patch, TEXT("value"), Length) || ReadJsonNumber(Patch, TEXT("length"), Length))
 				{
 					Scene->SetDisplayRate(Rate);
-					const FFrameNumber Duration = Rate.AsFrameNumber<float>(FMath::Max(0.0, Length));
+					const FFrameNumber Duration = Rate.AsFrameNumber(FMath::Max(0.0, Length));
 					Scene->SetPlaybackRange(FFrameNumber(0), Duration.Value);
 					ActualOp = TEXT("replace");
 					bOk = true;
@@ -1476,12 +1981,19 @@ bool FWidgetIRHandler::Update(UObject* Asset, FIRApplyContext& Ctx)
 		}
 		else if (Type == TEXT("binding"))
 		{
-			// UWidgetBlueprint::Bindings holds FDelegateEditorBinding entries whose fields this
-			// handler has never mapped, so the request is named rather than guessed at.
-			Ctx.Warn(TEXT("UNSUPPORTED_PATCH_TYPE"),
-				FString::Printf(TEXT("binding patch (property '%s'): the widget blueprint binding record is not written by this handler yet (open gap)"),
-					*ForgeMindIR::FirstString(Patch, { TEXT("propertyName"), TEXT("property") })));
-			ErrorCode = TEXT("UNSUPPORTED_PATCH_TYPE");
+			// Same helper as definition.bindings; a patch addresses one existing widget binding.
+			FString Reason;
+			UWidgetBlueprint* Host = Cast<UWidgetBlueprint>(Asset);
+			bOk = ForgeMindBlueprintUtils::ApplyWidgetFunctionBinding(Host, Patch, Reason);
+			if (!bOk)
+			{
+				Ctx.Warn(TEXT("BINDING_FAILED"), Reason);
+				ErrorCode = TEXT("BINDING_FAILED");
+			}
+			else
+			{
+				ActualOp = TEXT("replace");
+			}
 		}
 		else
 		{
@@ -1490,12 +2002,9 @@ bool FWidgetIRHandler::Update(UObject* Asset, FIRApplyContext& Ctx)
 			ErrorCode = TEXT("UNSUPPORTED_PATCH_TYPE");
 		}
 
-		if (!bOk && ErrorCode.IsEmpty())
-		{
-			// The most specific code already emitted for this patch is the one the caller
-			// needs alongside the result entry; take the newest warning rather than a default.
-			ErrorCode = Ctx.Warnings.Num() > 0 ? Ctx.Warnings.Last().Code : TEXT("UPDATE_FAILED");
-		}
+		// The code needs no local resolution: AddPatchResult fills a failed entry from the code the
+		// item emitted (a refusal through LastItemCode, a fault through Warn) and falls back to
+		// UPDATE_FAILED - the same fixed state every domain now leaves, enforced in one place.
 		Ctx.AddPatchResult(ActualOp, Type, Name, bOk, FString(), ErrorCode);
 	}
 	return true;
@@ -1595,6 +2104,7 @@ TSharedPtr<FJsonObject> FWidgetIRHandler::Read(UObject* Asset, FIRApplyContext& 
 				Entry->SetStringField(TEXT("kind"), Kind);
 				Entry->SetNumberField(TEXT("nodeCount"), Graph->Nodes.Num());
 				TArray<TSharedPtr<FJsonValue>> Nodes;
+				TArray<TSharedPtr<FJsonValue>> Connections;
 				for (UEdGraphNode* Node : Graph->Nodes)
 				{
 					if (Node == nullptr)
@@ -1603,10 +2113,121 @@ TSharedPtr<FJsonObject> FWidgetIRHandler::Read(UObject* Asset, FIRApplyContext& 
 					}
 					TSharedRef<FJsonObject> NodeJson = MakeShared<FJsonObject>();
 					NodeJson->SetStringField(TEXT("nodeClass"), Node->GetClass()->GetName());
-					NodeJson->SetStringField(TEXT("nodeId"), Node->GetNodeGUID().ToString(EGuidFormats::Digits));
+					// 5.0's UEdGraphNode exposes the identifier as the public NodeGuid member; the
+					// GetNodeGUID() accessor belongs to later engine versions (same idiom as
+					// ForgeMindBlueprintUtils' node listing).
+					NodeJson->SetStringField(TEXT("nodeId"), Node->NodeGuid.ToString());
 					Nodes.Add(MakeShared<FJsonValueObject>(NodeJson));
+
+					// The wires leave the graph too - the same rule the blueprint domain's GraphToIR
+					// applies (ForgeMindIR_Blueprint.cpp:251-274). Without them the read-back described a
+					// pile of unconnected nodes: the designer would show the event and its setter with
+					// nothing between them, and a read IR could not be fed back into create without losing
+					// every connection (UMG IR rules section 7). Output spelling stays the read-side one
+					// (fromNode/fromPin/toNode/toPin); ConnectGraph accepts that spelling alongside the
+					// write-side source*/target* names precisely so this round trip holds.
+					for (const UEdGraphPin* Pin : Node->Pins)
+					{
+						if (Pin == nullptr || Pin->bHidden || Pin->Direction != EGPD_Output)
+						{
+							continue;
+						}
+						for (const UEdGraphPin* Linked : Pin->LinkedTo)
+						{
+							const UEdGraphNode* OtherNode = Linked != nullptr ? Linked->GetOwningNodeUnchecked() : nullptr;
+							if (OtherNode == nullptr)
+							{
+								continue;
+							}
+							TSharedRef<FJsonObject> Wire = MakeShared<FJsonObject>();
+							Wire->SetStringField(TEXT("fromNode"), Node->NodeGuid.ToString());
+							Wire->SetStringField(TEXT("fromPin"), Pin->PinName.ToString());
+							Wire->SetStringField(TEXT("toNode"), OtherNode->NodeGuid.ToString());
+							Wire->SetStringField(TEXT("toPin"), Linked->PinName.ToString());
+							Connections.Add(MakeShared<FJsonValueObject>(Wire));
+						}
+					}
 				}
 				Entry->SetArrayField(TEXT("nodes"), Nodes);
+				Entry->SetArrayField(TEXT("connections"), Connections);
+				// A function graph reports its return parameters too, read off the shell's result node.
+				// The write side sends outputs to create_function_graph; without this half the read IR could
+				// not round-trip a function, and "the function exists but has no return value" was invisible
+				// to every test (Umg_Gen2_B, owner report 2026-11-22). The result node's non-exec input pins
+				// are exactly the declared return parameters, each carrying the default the body assigns.
+				// A result pin's own default is NOT that value: user-defined pins restore from one
+				// FString on reload, so the same asset read 'Header' before reload and '' after while
+				// the constant actually lived on the MakeLiteralText wire all along (owner finding
+				// "baseline unstable is a bug", 2026-11-22, run 20261122_2002). Resolve the value of
+				// the wire source so the IR reports what the function returns in every state.
+				auto StablePinValue = [](const UEdGraphPin* P) -> FString
+				{
+					if (P == nullptr)
+					{
+						return FString();
+					}
+					return P->PinType.PinCategory == FName(TEXT("text"))
+						? P->DefaultTextValue.ToString() : P->DefaultValue;
+				};
+				if (FString(Kind).Equals(TEXT("function"), ESearchCase::IgnoreCase))
+				{
+					TArray<TSharedPtr<FJsonValue>> Outputs;
+					for (const UEdGraphNode* Node : Graph->Nodes)
+					{
+						if (Node == nullptr || Node->GetClass()->GetName() != TEXT("K2Node_FunctionResult"))
+						{
+							continue;
+						}
+						for (const UEdGraphPin* Pin : Node->Pins)
+						{
+							if (Pin == nullptr || Pin->Direction != EGPD_Input
+								|| Pin->PinType.PinCategory == FName(TEXT("exec")))
+							{
+								continue;
+							}
+							TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+							Out->SetStringField(TEXT("name"), Pin->PinName.ToString());
+							Out->SetStringField(TEXT("type"), Pin->PinType.PinCategory.ToString());
+							// When the result pin is wired, the wire source is the returned constant:
+							// the pin's own default is ignored by the compiler and is not stable across
+							// reload. A MakeLiteralText source keeps its FText on the call node's input
+							// pin; walk to a pin that actually carries a value so both channels and both
+							// states report the same literal. Unwired pins keep the historical behaviour.
+							FString Resolved = StablePinValue(Pin);
+							if (Pin->LinkedTo.Num() > 0)
+							{
+								for (const UEdGraphPin* SourcePin : Pin->LinkedTo)
+								{
+									if (SourcePin == nullptr)
+									{
+										continue;
+									}
+									const UEdGraphNode* SourceNode = SourcePin->GetOwningNode();
+									if (SourceNode == nullptr)
+									{
+										continue;
+									}
+									for (const UEdGraphPin* Candidate : SourceNode->Pins)
+									{
+										const FString CandidateValue = StablePinValue(Candidate);
+										if (!CandidateValue.IsEmpty())
+										{
+											Resolved = CandidateValue;
+											break;
+										}
+									}
+									if (!Resolved.IsEmpty())
+									{
+										break;
+									}
+								}
+							}
+							Out->SetStringField(TEXT("defaultValue"), Resolved);
+							Outputs.Add(MakeShared<FJsonValueObject>(Out));
+						}
+					}
+					Entry->SetArrayField(TEXT("outputs"), Outputs);
+				}
 				Graphs.Add(MakeShared<FJsonValueObject>(Entry));
 			};
 			for (UEdGraph* Graph : Blueprint->FunctionGraphs)
@@ -1639,7 +2260,13 @@ TSharedPtr<FJsonObject> FWidgetIRHandler::Read(UObject* Asset, FIRApplyContext& 
 		for (const FDelegateEditorBinding& Binding : WidgetBP->Bindings)
 		{
 			TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+			// IR rules 2.1/3.1: propertyName is "Object.Property"; report the object separately too
+			// and expose the bound function so a read-modify-write can restate the same binding.
+			Entry->SetStringField(TEXT("objectName"), Binding.ObjectName);
 			Entry->SetStringField(TEXT("propertyName"), Binding.PropertyName.ToString());
+			Entry->SetStringField(TEXT("functionName"), Binding.FunctionName.ToString());
+			Entry->SetStringField(TEXT("bindingType"),
+				Binding.Kind == EBindingKind::Function ? TEXT("Function") : TEXT("Property"));
 			Bindings.Add(MakeShared<FJsonValueObject>(Entry));
 		}
 		if (Bindings.Num() > 0)
@@ -1657,9 +2284,16 @@ TSharedPtr<FJsonObject> FWidgetIRHandler::Read(UObject* Asset, FIRApplyContext& 
 		{
 			const FFrameRate Rate = Scene->GetDisplayRate();
 			const TRange<FFrameNumber> Range = Scene->GetPlaybackRange();
-			const double Length = Range.IsEmpty() || Range.IsInfinite()
-				? 0.0
-				: static_cast<double>(Range.Size().Value) * Rate.Denominator / Rate.Numerator;
+			// TRange in 5.0 offers neither IsInfinite() nor a usable Size() for FFrameNumber (its
+			// Size() is a template on the range's DifferenceType, which frame numbers do not provide),
+			// so the length comes from the bounds: exclusive upper minus lower is the frame count, and a
+			// range that is open at either end has no readable length.
+			double Length = 0.0;
+			if (Range.HasLowerBound() && Range.HasUpperBound())
+			{
+				const int32 Frames = (Range.GetUpperBoundValue() - Range.GetLowerBoundValue()).Value;
+				Length = static_cast<double>(Frames) * Rate.Denominator / Rate.Numerator;
+			}
 			Definition->SetNumberField(TEXT("length"), Length);
 			TSharedRef<FJsonObject> RateJson = MakeShared<FJsonObject>();
 			RateJson->SetNumberField(TEXT("numerator"), Rate.Numerator);

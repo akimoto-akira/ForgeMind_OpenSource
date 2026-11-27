@@ -1,15 +1,15 @@
 # Roadmap di sviluppo di ForgeMind
 
-Questa roadmap mostra l'avanzamento delle capacità di generazione asset di ForgeMind, raggruppate per dominio e stato, e viene aggiornata con il procedere dello sviluppo. Fonte dei dati: snapshot dei materiali dello Step 3 (eseguito il 2026-11-16).
+Questa roadmap mostra l'avanzamento delle capacità di generazione asset di ForgeMind, raggruppate per dominio e stato, e viene aggiornata con il procedere dello sviluppo. Fonte dei dati: snapshot dei materiali dello Step 3 (eseguito il 2026-11-23).
 
 ## Panoramica
 
 | Stato | Quantità |
 | --- | ---: |
 | Completato | 127 |
-| In sviluppo | 2 |
+| In sviluppo | 12 |
 | Pianificato | 56 |
-| Totale | 185 |
+| Totale | 195 |
 
 ## Per dominio
 
@@ -20,7 +20,7 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 | UMG | 0 | 0 | 19 |
 | Modellazione personaggi | 0 | 0 | 19 |
 | Modellazione hard surface | 0 | 0 | 18 |
-| Infrastruttura | 0 | 1 | 0 |
+| Infrastruttura | 0 | 11 | 0 |
 
 ## Blueprint
 
@@ -236,8 +236,18 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 
 ## Infrastruttura
 
-### In sviluppo (1)
+### In sviluppo (11)
 
 - Fondamenti del motore Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > Questa roadmap elenca solo i nomi visualizzati dei progetti; i dati esatti di avanzamento seguono l'ultimo snapshot di raccolta.

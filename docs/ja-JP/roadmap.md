@@ -1,15 +1,15 @@
 # ForgeMind 開発ロードマップ
 
-このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-11-16 実行）。
+このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-11-23 実行）。
 
 ## 概要
 
 | ステータス | 件数 |
 | --- | ---: |
 | 完了 | 127 |
-| 開発中 | 2 |
+| 開発中 | 12 |
 | 計画中 | 56 |
-| 合計 | 185 |
+| 合計 | 195 |
 
 ## 分野別
 
@@ -20,7 +20,7 @@
 | UMG | 0 | 0 | 19 |
 | キャラクターモデリング | 0 | 0 | 19 |
 | ハードサーフェスモデリング | 0 | 0 | 18 |
-| インフラストラクチャ | 0 | 1 | 0 |
+| インフラストラクチャ | 0 | 11 | 0 |
 
 ## ブループリント
 
@@ -236,8 +236,18 @@
 
 ## インフラストラクチャ
 
-### 開発中（1）
+### 開発中（11）
 
 - エンジン基礎 Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > このロードマップはプロジェクトの表示名のみを記載しており、詳細な進捗データは最新の素材収集スナップショットに従います。

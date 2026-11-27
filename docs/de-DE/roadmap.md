@@ -1,15 +1,15 @@
 # ForgeMind – Entwicklungs-Roadmap
 
-Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-11-16).
+Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-11-23).
 
 ## Überblick
 
 | Status | Anzahl |
 | --- | ---: |
 | Abgeschlossen | 127 |
-| In Entwicklung | 2 |
+| In Entwicklung | 12 |
 | Geplant | 56 |
-| Gesamt | 185 |
+| Gesamt | 195 |
 
 ## Nach Bereichen
 
@@ -20,7 +20,7 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 | UMG | 0 | 0 | 19 |
 | Charakter-Modellierung | 0 | 0 | 19 |
 | Hard-Surface-Modellierung | 0 | 0 | 18 |
-| Infrastruktur | 0 | 1 | 0 |
+| Infrastruktur | 0 | 11 | 0 |
 
 ## Blueprint
 
@@ -236,8 +236,18 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 
 ## Infrastruktur
 
-### In Entwicklung (1)
+### In Entwicklung (11)
 
 - Engine-Grundlagen Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > Diese Roadmap nennt nur die Anzeigenamen der Projekte; die genauen Fortschrittsdaten folgen der neuesten Materialaufnahme.

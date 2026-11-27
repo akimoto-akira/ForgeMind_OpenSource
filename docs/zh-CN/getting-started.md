@@ -19,9 +19,12 @@ dotnet build OpenSource\ForgeMindServer\ForgeMindServer.csproj
 dotnet build OpenSource\ForgeMind.OfflineEngineKit\ForgeMind.OfflineEngineKit.csproj
 dotnet build OpenSource\ForgeMind.Assets\ForgeMind.Assets.csproj
 dotnet build OpenSource\ForgeMind.Knowledge\ForgeMind.Knowledge.csproj
+dotnet build OpenSource\ForgeMind.Candela\ForgeMind.Candela.csproj
 ```
 
 > 不要直接构建整个 `ForgeMind.sln`（其含商业项目引用，商业目录不随切片发布）。插件亦可由发布方提供预构建产物。
+>
+> `ForgeMind.Candela.Core` 是共享类库（BPE 分词器、语料存储、模型包格式、CPU 特性探测），由 `ForgeMind.Candela` 插件与 `Tools/Wick` 训练器引用，**无需单独部署**。`candela` 工具只读取插件旁部署的模型包目录（`Candela/`、`Models/Candela/`，或 `CANDELA_MODEL_DIR` 环境变量 / `packageDir` 参数指定），**不联网下载模型**；未部署模型包时该工具会返回失败并说明搜索过的位置。
 
 ## 3. 启动
 
@@ -40,7 +43,7 @@ dotnet build OpenSource\ForgeMind.Knowledge\ForgeMind.Knowledge.csproj
    { "mcpServers": { "forgemind": { "url": "http://127.0.0.1:8765/mcp" } } }
    ```
 
-   连接后即可看到工具列表（4 个内置 + 插件注入）。
+   连接后即可看到工具列表（4 个宿主内置 + 10 个插件注入，共 14 个；插件数量取决于 `plugins\` 目录实际部署）。
 
 ## 4. 第一次使用
 

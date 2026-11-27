@@ -1,15 +1,15 @@
 # ForgeMind 开发路线图
 
-本路线图展示 ForgeMind 资产生成能力的开发进度，按领域与状态分组，随开发进展持续更新。数据来源：Step 3 素材快照（2026-11-16 执行）。
+本路线图展示 ForgeMind 资产生成能力的开发进度，按领域与状态分组，随开发进展持续更新。数据来源：Step 3 素材快照（2026-11-23 执行）。
 
 ## 总览
 
 | 状态 | 数量 |
 | --- | ---: |
 | 已完成 | 127 |
-| 开发中 | 2 |
+| 开发中 | 12 |
 | 计划中 | 56 |
-| 合计 | 185 |
+| 合计 | 195 |
 
 ## 按领域浏览
 
@@ -20,7 +20,7 @@
 | UMG | 0 | 0 | 19 |
 | 人物建模 | 0 | 0 | 19 |
 | 硬表面建模 | 0 | 0 | 18 |
-| 基础设施 | 0 | 1 | 0 |
+| 基础设施 | 0 | 11 | 0 |
 
 ## 蓝图
 
@@ -236,8 +236,18 @@
 
 ## 基础设施
 
-### 开发中（1）
+### 开发中（11）
 
 - 引擎基础 Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > 本路线图仅列出项目展示名，具体进度数据以最新素材收集快照为准。

@@ -28,6 +28,13 @@ using Task = System.Threading.Tasks.Task;
 // Note: diff comparison (VerifyIrSnapshot) inserted 2026/10/05 per user instruction --
 // A-side three blueprints (Stream_Load_A / Stream_Unload_A / Stream_Cb_A) each compared once
 // against IR baseline after compile+save (first run generates baseline, subsequent runs full structural comparison).
+//
+// B-side ruling (2026/11/25, TestRuns\20261125_1200 + user correction): the three DSL blocks
+// are the spec and stay in the [Function] form -- the failure (apply-time compile of
+// Stream_Load_B) is a translator gap, fixed there: a [Function] body that contains a latent
+// call is auto-emitted as an event graph with a same-named custom event entry (the engine
+// refuses latent nodes inside function graphs). The case DSL is intentionally NOT rewritten
+// to work around the toolchain.
 // =========================================================================
 
 public sealed class Blueprint_LevelStreaming : ITestCase

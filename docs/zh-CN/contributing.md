@@ -13,6 +13,8 @@ OpenSource\                            # 开源项目
   ForgeMind.OfflineEngineKit\          # 引擎离线工具插件（engine/project/launch/build/editor 等）
   ForgeMind.Assets\                    # 资产读取插件（asset）
   ForgeMind.Knowledge\                 # 知识检索插件（knowledge）
+  ForgeMind.Candela\                   # Candela 本地翻译模型插件（candela，仅 CPU）
+  ForgeMind.Candela.Core\              # Candela 共享类库（BPE 分词器 / 语料存储 / 模型包格式 / CPU 特性探测）
   ForgeMind.EngineScanner\             # 引擎扫描器（命令行）
   ForgeMind.Scan\                      # 扫描打包
   ForgeMind.Scan.Abstractions\         # 扫描抽象
@@ -22,6 +24,7 @@ UEProject\
   ForgeMind_5_0\                       # 示例 UE 工程（5.0–5.8 兼容）
 tests\
   ForgeMind.PublicTests\               # 公共单元测试（SPK / 扫描数据）
+  ForgeMind.SpkTool\                   # SPK 读取 / 名称解析仲裁命令行（引用 Commercial\ForgeMind.Dsl，公开切片中无法独立构建）
   ForgeMindServerTest\                 # 服务端集成测试（需 UE 编辑器）
 ```
 
@@ -48,8 +51,12 @@ dotnet build OpenSource\ForgeMind.Speedy\ForgeMind.Speedy.csproj
 dotnet build OpenSource\ForgeMind.OfflineEngineKit\ForgeMind.OfflineEngineKit.csproj
 dotnet build OpenSource\ForgeMind.Assets\ForgeMind.Assets.csproj
 dotnet build OpenSource\ForgeMind.Knowledge\ForgeMind.Knowledge.csproj
+dotnet build OpenSource\ForgeMind.Candela\ForgeMind.Candela.csproj
+# 命令行工具（非插件，不放入 plugins 目录）
 dotnet build OpenSource\ForgeMind.EngineScanner\ForgeMind.EngineScanner.csproj
 ```
+
+`ForgeMind.Candela` 依赖 `ForgeMind.Candela.Core`（构建时自动作为项目引用一并编译）；`tests\ForgeMind.SpkTool` 引用 `Commercial\ForgeMind.Dsl`，公开切片中缺该商业项目，**不能**作为公开贡献的构建目标。
 
 宿主从 `<宿主目录>\plugins\` 加载插件（可用环境变量 `FORGEMIND_PLUGINS_DIR` 覆盖）；插件包 = 主 DLL + 同名 `.manifest.json` + 依赖（见 `development-guide.md` §3）。
 

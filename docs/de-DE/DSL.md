@@ -1,104 +1,103 @@
-# ForgeMind DSL (Domain-Specific Language)
+﻿# ForgeMind DSL (domänenspezifische Sprache)
 
-> Dieses Dokument erklärt, was ForgeMind DSL ist, wie es funktioniert und welche Rolle es im Gesamtsystem spielt. Es richtet sich an Entwickler, die ForgeMind DSL verstehen oder nutzen möchten.
+> Dieses Dokument erklärt, was die ForgeMind-DSL ist, wie sie funktioniert und welche Rolle sie im Gesamtsystem spielt. Es richtet sich an Entwickler, die die ForgeMind-DSL verstehen oder verwenden möchten.
 
 ---
 
-## 1. Was ist DSL
+## 1. Was ist die DSL
 
-**DSL (Domain-Specific Language)** ist ein **deklarativer Kanal** in ForgeMind, über den KI Spielressourcen in Batch erstellt oder ändern kann.
+**DSL (Domain-Specific Language, domänenspezifische Sprache)** ist in ForgeMind der **deklarative Codekanal**, über den die KI Spiel-Engine-Assets in großen Mengen erstellt und ändert.
 
-Er ermöglicht es KI, lesbaren Text in einem C#-ähnlichen Syntaxstil zu verwenden, um Ressourcen (wie Blueprints, Materialien, Behavior Trees usw.), die erstellt oder geändert werden sollen, zu beschreibend. Diese werden dann über Übersetzer in eine strukturierte IR (Intermediate Representation) übersetzt und an den Engine-Editor zur Anwendung gesendet.
+Sie erlaubt der KI, mit lesbarem Text nahe der C#-Syntax die zu erstellenden oder zu ändernden Engine-Assets (etwa Blueprints, Materialien, Behavior Trees) zu beschreiben; ein Translator wandelt das anschließend in eine strukturierte Zwischendarstellung (IR, Intermediate Representation) um, die dann an den Engine-Editor gesendet und dort angewendet wird.
 
 ### 1.1 Kernmodell
 
-Der Schlüssel zum Verständnis von ForgeMind DSL ist die folgende Pipeline:
+Den Kern der ForgeMind-DSL versteht man über die folgende Pipeline:
 
 ```
-KI
-  ↓  gibt DSL-String aus
+AI
+  ↓  输出 DSL 字符串
 DSL
-  ↓  wird vom Übersetzer übersetzt
-IR (Zwischendarstellung)
-  ↓  wird über Bridge übertragen
-Companion (Engine-Adapter)
-  ↓  wird angewendet
-Engine Asset
+  ↓  翻译器翻译
+IR（中间表示）
+  ↓  Bridge 传输
+Companion（引擎适配器）
+  ↓  应用
+Engine Asset（引擎资产）
 ```
 
-Diese Pipeline besteht aus zwei Phasen:
+Diese Pipeline hat zwei Phasen:
 
-- **Übersetzungsphase** (MCP-Serverseite): DSL-Text wird vom Parser in IR-JSON übersetzt. Der Übersetzer führt lediglich eine Syntaxanalyse durch; er kompiliert nicht, löst keine externen Referenzen auf und greift nicht auf die Festplatte zu. Jeder Übersetzungsfehler beendet den gesamten Batch, und die IR wird nicht an die Engine gesendet.
-- **Anwendungsphase** (Engine-Seite): Companion empfängt die IR-JJSON und wendet Erstellen-/Aktualisieren-/Löschen-Operationen assetweise an. Ein Fehler eines Assets wirkt sich nicht auf andere Assets im selben Batch aus.
+- **Übersetzungsphase** (Seite des MCP-Servers): Der DSL-Text wird vom Parser in IR-JSON übersetzt. Der Translator betreibt nur Syntaxanalyse; er kompiliert nicht, löst keine externen Referenzen auf und greift nicht auf die Festplatte zu. Jeder Übersetzungsfehler beendet die gesamte Charge, die IR wird nicht an die Engine gesendet.
+- **Anwendungsphase** (Engine-Seite): Der Companion empfängt das IR-JSON und wendet Erstellen/Aktualisieren/Löschen Asset für Asset an. Der Fehler eines Assets beeinträchtigt andere Assets derselben Charge nicht.
 
-### 1.2 Beziehung zwischen DSL und MCP Action
+### 1.2 Verhältnis von DSL und MCP-Action
 
-ForgeMind's KI-Steuerungsfähigkeiten stammen von zwei Werkzeugtypen:
+Die KI-Steuerungsfähigkeiten von ForgeMind stammen aus zwei Tool-Klassen:
 
 | Dimension | MCP Action | DSL |
-|-----------|-----------|-----|
-| Granularität | Präzise Einzelentitäts-Steuerung | Batchweise deklarative Erstellung/Änderung |
-| Beispiel | Variable hinzufügen, Leitung verbinden | Ein Textblock, der ein gesamtes Blueprint-Asset erstellt |
-| Kanal | Direkt über Bridge an Engine senden | Erst in IR übersetzt, dann über Bridge senden |
-| Rolle | Feinabstimmung | Übergeordnete Architektur |
+|------|-----------|-----|
+| Granularität | präzise Steuerung eines einzelnen Elements | deklaratives Erstellen/Ändern in großen Mengen |
+| Beispiel | eine Variable hinzufügen, eine Leitung verbinden | mit einem Text ein komplettes Blueprint-Asset erstellen |
+| Kanal | direkt über die Bridge an die Engine | zuerst in IR übersetzen, dann über die Bridge senden |
+| Ausrichtung | Detailanpassung | Aufbau der Gesamtarchitektur |
 
-Die beiden sind **komplementär** — DSL übernimmt die Batch-Erstellung "von Grund auf", während Action die präzise Optimierung "von gut auf hervorragend" übernimmt.
-
----
-
-## 2. Wo DSL im System platziert ist
-
-```
-┌──────────────┐   MCP   ┌──────────────────────────┐
-│  KI-Client    │ ◄────► │  ForgeMindServer (Host)   │
-└──────────────┘         │  • Empfängt DSL-String     │
-                         │  • Ruft Übersetzer auf,    │
-                         │    um IR zu erstellen      │
-                         │  • Sendet IR über Bridge   │
-                         └────────────┬─────────────┘
-                                      │ lokale TCP-Brücke
-                         ┌────────────▼─────────────┐
-                         │  Companion (Engine-Adapter)│
-                         │  • Empfängt IR            │
-                         │  • Wendet assetweise an   │
-                         │  • Kompiliert / Speichert   │
-                         └──────────────────────────┘
-```
-
-DSLs Platz in ForgeMind:
-- KI gibt DSL-Deklarationstext aus
-- Das MCP-`dsl`-Tool empfängt den Text und ruft den Übersetzer auf, um IR-JSON zu erstellen.
-- IR-JשON wird über TCP-Bridge an den Live-Engine-Editor gesendet.
-- Companion (Engine-Adapter) wendet es im Editor an und schließt die Ressourcenerstellung ab.
+Beide sind **komplementär** – die DSL übernimmt den Massenaufbau „von null auf eins", die Action die Feinabstimmung „von vorhanden zu gut".
 
 ---
 
-## 3. DSL-Grundsyntax
+## 2. Position der DSL im System
 
-DSL entleiht die syntaktische Form von C#, durchläuft jedoch **nicht den C#-Compiler**. Es imitiert C#-Schreibkonventionen, führt jedoch compilerinterne semantische Analyse (Typprüfung, Überladungsauflösung usw.) im Übersetzer selbst durch.
+```
+┌─────────────┐   MCP   ┌──────────────────────────┐
+│  AI 客户端    │ ◄────► │  ForgeMindServer（宿主）   │
+└─────────────┘         │  • 接收 DSL 字符串           │
+                        │  • 调用翻译器产出 IR          │
+                        │  • 通过 Bridge 发送 IR       │
+                        └────────────┬─────────────┘
+                                     │ 本地 TCP 桥
+                        ┌────────────▼─────────────┐
+                        │  Companion（引擎适配器）    │
+                        │  • 接收 IR                │
+                        │  • 逐资产应用              │
+                        │  • 编译 / 保存             │
+                        └──────────────────────────┘
+```
 
-### 3.1 Deklarationsblock-Struktur
+Die Position der DSL in ForgeMind:
+- Die KI gibt deklarativen DSL-Text aus
+- Das MCP-Tool `dsl` empfängt den Text und ruft den Translator auf, der IR-JSON erzeugt
+- Das IR-JSON wird über die TCP-Bridge an den laufenden Engine-Editor gesendet
+- Der Companion (Engine-Adapter) wendet es im Editor an und schließt die Asset-Erzeugung ab
 
-Jeder DSL-Deklarationsblock ist eine Top-Level-Klassen- (bzw. struct/enum-) Deklaration mit einem `[Attribut]`:
+---
+
+## 3. Grundlegender Syntaxstil der DSL
+
+Die DSL leiht sich die syntaktische Form von C#, **durchläuft aber keinen C#-Compiler**. Sie imitiert die Schreibgewohnheiten von C#, übernimmt jedoch die compilerinterne Semantikanalyse (Typ-Prüfung, Overload-Auflösung usw.) selbst im Translator.
+
+### 3.1 Struktur eines Deklarationsblocks
+
+Jeder DSL-Deklarationsblock ist eine Top-Level-Deklaration einer Klasse (oder struct/enum) mit `[Attribute]`:
 
 ```csharp
-[DomainAttr(Path = "/Game/Pfad/Ressourcenname", Mode = Create)]
-[WeitereAttribute]
-public class Ressourcenname
+[DomainAttr(Path = "/Game/Path/AssetName", Mode = Create)]
+[AdditionalAttributes]
+public class AssetName
 {
-    // Member-Deklarationen: Variablen, Komponenten, Funktionen usw.
+    // 变量、组件、函数等成员声明
 }
 ```
 
-### 3.2 Create- / Update- / Delete-Modi
+### 3.2 Modi Create / Update / Delete
 
-Alle Domänen unterstützen einheitlich drei Betriebsmodi:
+Alle Domänen unterstützen einheitlich drei Operationsmodi:
 
-| Moduswert | Bedeutung | Nutzlast |
-|-----------|-----------|----------|
-| `Create` | Neue Ressource erstellen | `Definition` (vollständige Ressourcendefinition) |
-| `Update` | Bestehende Ressource ändern | `Patches` (memberbezogene Zielzustands-Array) |
-| `Delete` | Gesamte Ressource löschen | leere `patches` |
+| Mode-Wert | Bedeutung | Nutzlast |
+|---------|------|------|
+| `Create` | neues Asset erstellen | `definition` (vollständige Asset-Definition) |
+| `Update` | vorhandenes Asset ändern | `patches` (Array von Zielzuständen auf Mitgliedsebene) |
+| `Delete` | gesamtes Asset löschen | leere `patches` |
 
 **Create-Beispiel:**
 ```csharp
@@ -115,15 +114,15 @@ public class BP_Chest
 [Blueprint(Path = "/Game/Blueprints/BP_Chest", Mode = Update)]
 public class BP_Chest
 {
-    [Variable] float MaxHealth = 200f;     // nicht im Asset → hinzufügen
+    [Variable] float MaxHealth = 200f;     // 资产中不存在 → 添加
     [Variable(Category = "Stats")]
-    float Health = 90f;                    // bereits im Asset → ersetzen
-    [Delete]                              // zum Löschen markiert
-    float LegacyVariable;                  // → bestehendes Member löschen
+    float Health = 90f;                    // 资产已存在 → 替换
+    [Delete]                              // 标注删除
+    float LegacyVariable;                  // → 删除已有成员
 }
 ```
 
-Der eigentliche Operationstyp (add / replace / delete) wird von Companion abgeleitet, basierend darauf, ob der Member in der Ressource vorhanden ist und ob `[Delete]` annotiert ist — nicht explizit in DSL deklariert.
+Der tatsächliche Operationstyp bei Delete (add / replace / delete) wird vom Companion daraus abgeleitet, ob das Mitglied im Ziel-Asset existiert und ob `[Delete]` markiert ist – nicht aus der DSL-Deklaration.
 
 **Delete-Beispiel:**
 ```csharp
@@ -131,36 +130,36 @@ Der eigentliche Operationstyp (add / replace / delete) wird von Companion abgele
 public class BP_OBSOLETE { }
 ```
 
-### 3.3 Andere Ressourcen referenzieren — using-Aliase
+### 3.3 Referenzieren anderer Assets — using-Alias
 
-DSL unterstützt die `using`-Alias-Syntax, um Querverweise auf Assets zu vereinfachen:
+Die DSL unterstützt die using-Alias-Syntax, um assetübergreifende Referenzen zu vereinfachen:
 
 ```csharp
-// Datei-Level using (gilt für alle Blöcke)
+// 文件级 using（对所有块生效）
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// Block-Level using (gilt nur für diesen Block)
+// 块内 using（仅该块有效）
 [Blueprint(Path = "/Game/Chest/BP_GoldenChest", Mode = Create)]
-public class BPFass_GoldenChest
+public class BP_GoldenChest
 {
     using GoldMat = "/Game/Materials/M_Gold.uasset";
     [Variable] MaterialInstance Mat = MaterialInstance(GoldMat);
 }
 ```
 
-Dies ist eine DSL-Syntaxkonvention — `using` bildet Bezeichner auf Ressourcenpfad-Strings ab, um die Referenzierung in Deklarationen zu vereinfachen.
+Das ist eine Syntaxkonvention der DSL – mit `using` lässt sich ein Bezeichner auf einen Asset-Pfadstring abbilden, was Referenzen in Deklarationen erleichtert.
 
 ### 3.4 Blockübergreifende Typreferenzen
 
-Zusätzlich zu explizitem `using` unterstützt DSL auch implizite blockübergreifende Typreferenzen:
+Neben explizitem using unterstützt die DSL auch implizite blockübergreifende Typreferenzen:
 
-Wenn eine Top-Level-Deklaration `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }` ist, kann der Bezeichner `BP_Hunter` in nachfolgenden Blöcken direkt verwendet werden. Er wird automatisch zum Ressourcenpfad `"/Game/AI/BP_Hunter"` aufgelöst.
+Ist eine Top-Level-Deklaration `[Blueprint(Path="/Game/AI/BP_Hunter")] public class BP_Hunter { ... }`, kann in späteren Blöcken direkt der Bezeichner `BP_Hunter` verwendet werden; er wird automatisch zum Asset-Pfad `"/Game/AI/BP_Hunter"` aufgelöst.
 
 ### 3.5 Kommentare
 
-DSL unterstützt C#-ähnliche Kommentare:
-- `//` Einzeilige Kommentare
-- `/* */` Blockkommentare
+Die DSL unterstützt Kommentare im C#-Stil:
+- `//` einzeiliger Kommentar
+- `/* */` Blockkommentar
 
 Kommentare erzeugen keine IR-Ausgabe.
 
@@ -168,11 +167,11 @@ Kommentare erzeugen keine IR-Ausgabe.
 
 ## 4. IR (Zwischendarstellung)
 
-IR ist das Zwischenprodukt zwischen dem Übersetzer und Companion — eine JSON-formatierte strukturierte Ressourcenbeschreibung. Es ist die „Brachensprache" zwischen DSL und der Engine.
+Die IR ist das Zwischenprodukt der Übersetzung zwischen Translator und Companion – eine strukturierte Asset-Beschreibung im JSON-Format. Sie ist die „Brückensprache" zwischen DSL und Engine.
 
-### 4.1 Batch-IR vs. Einzel-Asset-IR
+### 4.1 Batch-IR und Einzelasset-IR
 
-**Batch-IR** (Multi-Asset-Batch):
+**Batch-IR** (mehrere Assets in einer Charge):
 ```json
 {
   "version": "5.6",
@@ -184,7 +183,7 @@ IR ist das Zwischenprodukt zwischen dem Übersetzer und Companion — eine JSON-
 }
 ```
 
-**Einzel-Asset-IR**:
+**Einzelasset-IR**:
 ```json
 {
   "version": "5.6",
@@ -197,59 +196,56 @@ IR ist das Zwischenprodukt zwischen dem Übersetzer und Companion — eine JSON-
 }
 ```
 
-### 4.2 Einzel-Asset-IR Feldreferenz
+### 4.2 Felder der Einzelasset-IR
 
 | Feld | Typ | Beschreibung |
-|------|-----|--------------|
-| `version` | string | Engine-Version (z. B. `"5.6"`), muss exakt zur Engine-Hauptversion passen |
-| `assetType` | string | Domänentyp (durch die Attribute des Blocks bestimmt) |
-| `path` | string | Ressourcenpfad (erforderlich) |
+|------|------|------|
+| `version` | string | Engine-Version (etwa `"5.6"`), muss exakt zur Hauptversion der Engine passen |
+| `assetType` | string | Domänentyp (bestimmt durch das Attribute am Block) |
+| `path` | string | Asset-Pfad (erforderlich) |
 | `mode` | string | `create` / `update` / `delete` |
-| `compile` | bool | Ob nach der Anwendung kompiliert werden soll (Standard true) |
-| `save` | bool | Ob nach der Anwendung auf Festplatte gespeichert werden soll |
-| `patches` | array | Erforderlich für Update-Modus (memberbezogener Zielzustand, kein op-Feld) |
-| `definition` | object | Erforderlich für Create-Modus (vollständige Ressourcendefinition) |
+| `compile` | bool | ob nach dem Anwenden kompiliert wird (Standard true) |
+| `save` | bool | ob nach dem Anwenden auf die Festplatte gespeichert wird |
+| `patches` | array | im update-Modus erforderlich (Zielzustände auf Mitgliedsebene, ohne op-Feld) |
+| `definition` | object | im create-Modus erforderlich (vollständige Asset-Definition) |
 
-> **Modus- / Nutzlast-Einschränkung**: `mode=create` muss `definition` enthalten und darf keine `patches` enthalten; `mode=update` muss `patches` enthalten und darf keine `definition` enthalten; `mode=delete` enthält leere `patches`. Inkonsistente Kombinationen sind ungültig.
+> **Strenge Bindung von Modus und Nutzlast**: `mode=create` muss `definition` mitführen und darf kein `patches` enthalten; `mode=update` muss `patches` mitführen und darf keine `definition` enthalten; `mode=delete` führt leere `patches` mit. Abweichungen sind ungültige Nutzlasten.
 
 ### 4.3 Bidirektionale Symmetrie
 
-ForgeMind IR verwendet **dieselbe Payload-Struktur** sowohl in der „Schreibrichtung" (`apply_asset_ir`) als auch in der „Leserichtung" (`get_asset_ir`):
+Die IR von ForgeMind nutzt in „Schreibrichtung" (`apply_asset_ir`) und „Leserichtung" (`get_asset_ir`) **dieselbe Payload-Struktur**:
 
-| Richtung | Befehl | `mode`-Wert |
-|----------|--------|-------------|
+| Richtung | Kommando | `mode`-Wert |
+|------|------|----------|
 | Schreiben | `apply_asset_ir` | `create` / `update` / `delete` |
 | Lesen | `get_asset_ir` | `read` |
 
-Dies ermöglicht der KI, dieselbe IR ohne Schema-Konvertierung zu „lesen → mode ändern → zurückzuschreiben".
+Dadurch kann die KI dieselbe IR „lesen → mode ändern → zurückschreiben", ohne Schema-Konvertierung.
 
 ---
 
-## 5. Domänenerkennung und -routing
+## 5. Domänenerkennung und Routing
 
-### 5.1 Attribute bestimmen die Domäne
+### 5.1 Das Attribute bestimmt die Domäne
 
-Jeder Deklarationsblock in einem DSL-String wird automatisch über seinen `[Attribut]`-Marker an seinen Asset-Typ geroutet:
+Jeder Deklarationsblock im DSL-String bestimmt seinen Asset-Typ automatisch über das mitgeführte `[Attribute]`:
 
 ```csharp
-[Blueprint(Path = "...")]          // → Blueprint-Übersetzer → assetType = "blueprint"
-[Material(Path = "...")]           // → Material-Übersetzer  → assetType = "material"
-[BehaviorTree(Path = "...")]       // → Behavior-Tree-Übersetzer → assetType = "behavior_tree"
+[Blueprint(Path = "...")]          // → 蓝图翻译器 → assetType = "blueprint"
+[Material(Path = "...")]           // → 材质翻译器 → assetType = "material"
+[BehaviorTree(Path = "...")]       // → 行为树翻译器 → assetType = "behavior_tree"
 ```
 
-**Attribut → assetType-Zuordnungstabelle:**
+**Zuordnungstabelle Attribute → assetType** (entspricht eins zu eins der `DomainMap` in `OpenSource\ForgeMindServer\DSL\ParserFactory.cs`, insgesamt 28 Einträge; die Tabellenreihenfolge ist die Deklarationsreihenfolge im Quellcode, spezielle Attribute zuerst, allgemeine danach):
 
-| Attribut | Asset-Typ |
-|----------|-----------|
-| `[Blueprint]` | `blueprint` |
+| Attribute | assetType |
+|-----------|-----------|
 | `[WidgetBlueprint]` | `widget_blueprint` |
-| `[Material]` | `material` / `material_instance_constant` |
+| `[AnimBlueprint]` | `anim_blueprint` |
+| `[MaterialInstance]` | `material_instance_constant` |
 | `[MaterialFunction]` | `material_function` |
 | `[BehaviorTree]` | `behavior_tree` |
 | `[Blackboard]` | `blackboard` |
-| `[AnimBlueprint]` | `anim_blueprint` |
-| `[Enum]` | `user_defined_enum` |
-| `[Struct]` | `user_defined_struct` |
 | `[InputAction]` | `input_action` |
 | `[InputMappingContext]` | `input_mapping_context` |
 | `[NiagaraEmitter]` | `niagara_emitter` |
@@ -261,25 +257,37 @@ Jeder Deklarationsblock in einem DSL-String wird automatisch über seinen `[Attr
 | `[FoliageType]` | `foliage_type` |
 | `[PhysicsAsset]` | `physics_asset` |
 | `[PaperFlipbook]` | `paper_flipbook` |
+| `[PaperTileMap]` | `paper_tile_map` |
+| `[PaperSprite]` | `paper_sprite` |
 | `[LevelSequence]` | `level_sequence` |
-| … | … |
+| `[Enum]` | `user_defined_enum` |
+| `[Struct]` | `user_defined_struct` |
+| `[Material]` | `material` |
+| `[LevelBlueprint]` | `level_blueprint` |
+| `[BlueprintFunctionLibrary]` | `blueprint_function_library` |
+| `[MacroLibrary]` | `blueprint_macro_library` |
+| `[BlueprintInterface]` | `blueprint_interface` |
+| `[Blueprint]` | `blueprint` |
 
-> Die obige Tabelle verzeichnet alle bekannten Domänen. Zum Hinzufügen einer neuen Domäne muss lediglich eine neue Attribut → Übersetzer-Zuordnung auf der Übersetzungsseite registriert werden — das Host-Framework bedarf keiner Änderungen.
+> Die obige Tabelle ist die Grundlage der **Domänenerkennung** auf Host-Seite (sie bestimmt `assetType`); ob für eine Domäne tatsächlich ein Translator verfügbar ist, hängt davon ab, ob der entsprechende `ITranslator` registriert wurde (siehe §9). `material_instance_constant` wird durch `[MaterialInstance]` deklariert und nicht aus `[Material]` abgeleitet.
 
 ### 5.2 Routing-Regeln
 
-- Der Parser führt genaue Namensabgleich für jeden Deklarationsblock durch (auf Token-Ebene, nicht Teilstring-Abgleich)
-- Bei mehreren Attributen gewinnt der erste Treffer in der Zuordnungstabelle (`[WidgetBlueprint]` hat Vorrang vor `[Blueprint]`)
-- **Ein nicht erkanntes Attribut fällt nicht stillschweigend zurück** — es meldet einen Fehler und beendet den gesamten Batch
+- Der Parser entnimmt für jeden Deklarationsblock nur den **Kopftext der Deklaration** (vom Blockanfang bis zum ersten nicht in Anführungszeichen stehenden `{` oder `;`) für die Domänenzuordnung; Attribute auf Mitgliedsebene nehmen daher an der Domänenerkennung nicht teil
+- Die Zuordnung erfolgt tokenweise exakt (ein regulärer Ausdruck `\[([A-Za-z_][A-Za-z0-9_]*)` erfasst den Attributnamen, danach wird in der Zuordnungstabelle eine exakte Ordinal-Suche durchgeführt), keine Teilstring-Suche
+- Treten in einem Block mehrere Attribute auf, wird **das erste in der Quellreihenfolge, das in der Zuordnungstabelle vorkommt**, verwendet (nicht die Reihenfolge der Tabelle):
+  - `[WidgetBlueprint(Path="...")]` → `widget_blueprint`
+  - Wird dagegen `[Serializable]`, `[Blueprint(Path="...")]`, `[WidgetBlueprint]` geschrieben und `[Blueprint]` zuerst platziert, ist das Ergebnis `blueprint` – spezielle Attribute müssen vor allgemeinen stehen
+- **Unbekannte Attribute führen nicht zu einem stillen Rückfall**: Passt kein Attribut des Blocks zur Zuordnungstabelle, wird `UnrecognizedDomainException` (`FM1001`) ausgelöst und die gesamte Charge beendet
 
-### 5.3 Mehrere Domänen in einem DSL mischen
+### 5.3 Mehrere Domänen in einer DSL mischen
 
-Ein einziger DSL-String kann **eine beliebige Anzahl von Deklarationsblöcken beliebiger Domänen** enthalten:
+Ein DSL-String kann Deklarationsblöcke in **beliebiger Anzahl und beliebiger Domäne** enthalten:
 
 ```csharp
 using WoodTex = "/Game/Textures/T_Wood.uasset";
 
-// ── Block 1: Blueprint-Domäne ──
+// ── 块 1：蓝图域 ──
 [Blueprint(Path = "/Game/AI/BP_Hunter", Mode = Create)]
 [Extends(typeof(Actor))]
 public class BP_Hunter
@@ -288,11 +296,11 @@ public class BP_Hunter
     float Health = 100f;
 }
 
-// ── Block 2: Behavior-Tree-Domäne ──
+// ── 块 2：行为树域 ──
 [BehaviorTree(Path = "/Game/AI/BT_Hunter", Mode = Create)]
 public class BT_Hunter { }
 
-// ── Block 3: Material-Domäne ──
+// ── 块 3：材质域 ──
 [Material(Path = "/Game/Materials/M_Wood", Mode = Create)]
 public function M_Wood
 {
@@ -301,161 +309,176 @@ public function M_Wood
 }
 ```
 
-Alle Deklarationsblöcke im selben DSL werden unabhängig übersetzt, jedes erzeugt eine eigene IR, die in einer zusammengesetzten Batch-IR zusammengefasst wird und über die Bridge zusammen an die Engine gesendet wird.
+Alle Deklarationsblöcke derselben DSL werden unabhängig übersetzt und erzeugen je eigene IR; sie werden zu einer Batch-IR zusammengesetzt und über die Bridge gemeinsam an die Engine gesendet.
 
 ---
 
 ## 6. Bridge und Companion
 
-### 6.1 Bridge-Transport
+### 6.1 Bridge-Übertragung
 
-IR wird über eine lokale TCP-Brücke an den Engine-Editor gesendet:
-- Die Brücken-Schicht ist für die zuverlässige Zustellung der IR an die Engine-Seite verantwortlich.
-- Bridge ist ForgeMind's lokale Prozesskommunikationsinfrastruktur: Die Host-Seite betreibt den Brückenserver, die Engine-Adapter-Seite betreibt den Brückenclient.
+Die IR wird über eine lokale TCP-Bridge an den Engine-Editor gesendet:
+- Die Bridge-Schicht stellt die zuverlässige Zustellung der IR an die Engine-Seite sicher
+- Die Bridge ist die lokale Interprozess-Infrastruktur von ForgeMind; die Host-Seite betreibt den Bridge-Server, die Engine-Adapter-Seite den Bridge-Client
 
-### 6.2 Zuständigkeiten von Companion
+### 6.2 Aufgaben des Companion
 
-Companion ist das Adapter-Plugin im Inneren der Engine (z. B. ForgeMindForUE). Seine Zuständigkeiten umfassen:
+Der Companion ist das Adapter-Plugin in der Engine (etwa ForgeMindForUE). Seine Aufgaben:
 
-1. **IR-JSON empfangen** → gemäß `assetType` an den Engine-Domain-Handler dispatchen
-2. **Create**: Aus `Definition` die vollständige Ressource erstellen → in der Ressourcenregustrierung anmelden → optional kompilieren → optional auf Festplatte speichern
-3. **Update**: Memberbezogene Änderungen aus `Patches` anwenden (add / replace / delete durch Companion abgeleitet)
-4. **Delete**: Das Ressourcenpaket entladen → aus der Ressourcenregustrierung entfernen → Festplattendateien löschen
-5. **Ergebnisberichterstattung**: Pro Asset success / error zurückgeben; Schreibrückrichtung gibt `patchResults[].actualOp` zurück.
+1. **IR-JSON empfangen** → nach `assetType` an den Domänen-Handler der Engine verteilen
+2. **Create**: vollständiges Asset nach `definition` aufbauen → in der Asset-Registry registrieren → optional kompilieren → optional auf Festplatte speichern
+3. **Update**: mit `patches` Änderungen auf Mitgliedsebene anwenden (add / replace / delete leitet der Companion ab)
+4. **Delete**: Asset-Paket entladen → aus der Asset-Registry entfernen → Datei von der Festplatte löschen
+5. **Ergebnisrückmeldung**: Asset für Asset success / error zurückgeben, in Schreibrichtung `patchResults[].actualOp`
 
-> Ein Fehler eines Assets hat keine Auswirkung auf andere Assets im selben Batch (kein Transaktions-Rollback). Dies ist eine bewusste Designentscheidung in ForgeMind — der Zustandsraum von Editor-Ressourcen ist groß, die Transaktionskosten sind hoch, und ein Teilerfolg ist dem Alles-oder-Nichts-Prinzip vorzuziehen.
+> Der Fehler eines Assets beeinträchtigt andere Assets derselben Charge nicht (kein transaktionales Rollback); das ist eine bewusste Designentscheidung von ForgeMind – der Zustandsraum von Editor-Assets ist groß und Transaktionen sind teuer, Teilerfolg ist besser als vollständiger Verzicht.
 
 ---
 
-## 7. Diagnose- und Fehlerbehandlung
+## 7. Diagnose und Fehlerbehandlung
 
-Die DSL-Fehlerbehandlung besteht aus zwei Phasen:
+Die Fehlerbehandlung der DSL erfolgt in zwei Phasen:
 
-| Phase | Fehlerarten | Behandlung |
-|-------|------------|------------|
-| Übersetzungsphase (MCP-Seite) | Syntaxfehler, nicht erkannte Attribute, fehlende erforderliche Parameter usw. | Jeder Fehler → Batch wird beendet, IR wird nicht an Bridge gesendet |
-| Anwendungsphase (Companion-Seite) | Ressource nicht gefunden, Typenübereinstimmung nicht vorhanden, Kompilierungsfehler usw. | Einzelfehler wirken sich nicht auf andere Ressourcen im Batch aus |
+| Phase | Fehlertyp | Behandlung |
+|------|----------|----------|
+| Übersetzungsphase (MCP-Seite) | Syntaxfehler, unbekannte Attribute, fehlende Pflichtparameter usw. | jeder Error → gesamte Charge wird beendet, IR geht nicht auf die Bridge |
+| Anwendungsphase (Companion-Seite) | Asset nicht vorhanden, Typkonflikt, Kompilierungsfehler usw. | einzelnes Asset schlägt fehl, ohne andere Assets der Charge zu beeinträchtigen |
 
-Warnungen (Warn) während der Übersetzungsphase beenden den Batch nicht, werden jedoch als Antworttext an die KI zurückgegeben.
+Warnungen (Warn) in der Übersetzungsphase beeinträchtigen die Charge nicht, werden aber im Antworttext an die KI zurückgegeben.
 
-### 7.1 Häufige Fehlercodes der Übersetzungsphase
+### 7.1 Diagnosecodes der Übersetzungsphase
 
-Einige Beispiel-Fehlercodes (weitere Details siehe Domänendokumentation):
+Die Diagnosecodes der Übersetzungsphase gliedern sich in `FM1xxx` (Rahmen / Batch-Montageebene) und `FM11xx` (Ebene der Mitglieds- und Aufrufvalidierung). Bei der Stufe **Error** wird die gesamte Charge beendet und die IR geht nicht auf die Bridge; **Warning** wird nur protokolliert, ohne zu unterbrechen (siehe `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`).
+
+| Fehlercode | Stufe | Bedeutung | Auslöseort |
+|--------|------|------|----------|
+| `FM1000` | Error | DSL-Code ist leer | `BatchIRAssembler` |
+| `FM1001` | Error | unbekannte Domäne: kein Attribut des Blocks steht in der `DomainMap`, oder der Block hat kein Domänenattribut | `ParserFactory.DetectAssetType` → `UnrecognizedDomainException` |
+| `FM1002` | Error | Domänenübersetzung fehlgeschlagen (allgemeiner Rückfallcode, wenn der Translator eine Ausnahme wirft) | `BatchIRAssembler` / Translator der jeweiligen Domäne |
+| `FM1003` | Warning | im Block erscheint ein Mitglied ohne Domänenmarkierung (etwa im AnimBlueprint-Block fehlt `[Variable]` / `[NativeOverride]` / `[BlueprintEvent]` / `[LinkLayer]`); das Mitglied wird übersprungen | Translator der jeweiligen Domäne |
+| `FM1004` | Error | ungültiger Mode-Wert oder an einer Stelle für Bool-Literale steht etwas anderes als `true` / `false` | `DomainTranslatorBase.ResolveMode` / `ParseBoolLiteral` |
+| `FM1005` | Error | fehlender Pflichtparameter: `Mode` (`Create` / `Update` / `Delete`) oder `Path` | `DomainTranslatorBase.ResolveMode` / `ResolvePath` |
+| `FM1006` | Error | in der DSL gibt es keinen Top-Level-Deklarationsblock (class / struct / enum) | `BatchIRAssembler` |
+| `FM1007` | Error | die vom Block erzeugte IR ist kein gültiges JSON oder auf oberster Ebene kein JSON-Objekt | `BatchIRAssembler` |
+| `FM1101` | Warning | der Translator trifft auf ein unbekanntes / nicht unterstütztes Mitglied oder eine solche Syntax, überspringt das Mitglied und fährt fort | `BlueprintTranslator` / `BlueprintInterfaceTranslator` / `UserDefinedEnumTranslator` / `UserDefinedStructTranslator` |
+| `FM1102` | Error | die aufgerufene Funktion existiert im Scan-Index nicht, oder es gibt eine Deklaration, aber keine zum Aufrufpunkt passende Überladung | `DslValidator` |
+| `FM1103` | Error | die Anzahl positioneller Argumente übersteigt die Anzahl der Funktionsparameter | `DslValidator` |
+| `FM1104` | Error | ein benanntes Argument existiert nicht in den Funktionsparametern | `DslValidator` |
+
+> Die obige Tabelle fasst `OpenSource\ForgeMindServer\DSL\DiagnosticReporter.cs`, `OpenSource\ForgeMindServer\DSL\ParserFactory.cs` und `Commercial\ForgeMind.Dsl\` (`BatchIRAssembler.cs`, `DomainTranslatorBase.cs`, `Validation\DslValidator.cs`, `Translators\`) zusammen; der Abschnitt `FM11xx` gehört zur Mitgliedsvalidierung im kommerziellen Plugin.
+
+### 7.2 Wichtige Asset-Fehlercodes (Anwendungsphase)
 
 | Fehlercode | Bedeutung |
-|------------|-----------|
-| `FM1004` | Ungültiger Mode-Wert |
-| `FM1005` | Fehlender Pflichtparameter Path |
-| `FM1002` | Domänenübersetzungsfehler (generischer Fallback-Code) |
-
-### 7.2 Primäre Asset-Level-Fehlercodes (Anwendungsphase)
-
-| Fehlercode | Bedeutung |
-|------------|-----------|
-| `ASSET_NOT_FOUND` | Ressourcenpfad existiert nicht (update / delete-Szenarien) |
-| `ASSET_ALREADY_EXISTS` | Pfad existiert bereits (create-Standardmäßig keine Überschreibung) |
+|--------|------|
+| `ASSET_NOT_FOUND` | Asset-Pfad existiert nicht (Szenario update / delete) |
+| `ASSET_ALREADY_EXISTS` | Pfad existiert bereits (Szenario create, standardmäßig ohne Überschreiben) |
 | `ASSET_TYPE_MISMATCH` | Typ stimmt nicht überein |
-| `ASSET_LOCKED` | Ressource ist im Editor gesperrt |
+| `ASSET_LOCKED` | das Asset ist im Editor gesperrt |
 
 ---
 
-## 8. Erweitern von DSL-Domänen
+## 8. Erweiterung der DSL-Domänen
 
-### 8.1 Komponenten einer Domäne
+### 8.1 Bestandteile einer Domäne
 
-Eine vollständige DSL-Domäne besteht aus folgenden Komponenten:
+Eine vollständige DSL-Domäne besteht aus:
 
-1. **Attribut-Markierungen** — wie `[Blueprint]`, `[Material]`, werden zur Routingerkennung verwendet.
-2. **Domänenübersetzer-Implementierung** — verantwortlich für die Übersetzung der DSL-Deklarationen dieser Domäne in IR-JSON
-3. **DSL-Syntaxdokumentation** — definiert die Deklarationsregeln und Attributparameter der Domäne
-4. **IR-Schema-Konvention** — definiert die JSON-Struktur der `definition` / `patches` der Domäne
-5. **Companion-Domänenprozessor** — die entsprechende Implementierung auf der Engine-Seite, die Ressourcen aus IR im Editor anwendet
+1. **Attributmarkierung** — etwa `[Blueprint]`, `[Material]`, dient der Routing-Erkennung
+2. **Domänen-Translator-Implementierung** — übersetzt die DSL-Deklarationen dieser Domäne in IR-JSON
+3. **DSL-Syntaxdokumentation** — definiert die Deklarationsregeln und Attributparameter dieser Domäne
+4. **IR-Schema-Konvention** — definiert die JSON-Struktur von `definition` / `patches` dieser Domäne
+5. **Companion-Domänen-Handler** — die entsprechende Implementierung auf Engine-Seite, die Assets nach der IR im Editor anwendet
 
-### 8.2 Grundlegende Schritte zum Hinzufügen einer neuen Domäne
+### 8.2 Grundlegende Schritte zum Hinzufügen einer Domäne
 
-1. Definieren Sie den Stamm-Attributnamen der Domäne (z. B. `[NewDomain]`)
-2. Implementieren Sie den Domänenübersetzer (vom Übersetzer-Basis erben, Syntaxbaum-Besuchermethoden überschreiben, um Domänensemantik zu extrahieren, IR-JSON ausgeben)
-3. Bei der Registrierung beim Framework, damit der Parser den Übersetzer über `assetType` finden kann
-4. DSL-Syntaxdokumentation und IR-Schema-Konventionen schreiben
-5. Den entsprechenden Domänenprozessor auf der Engine-Seite implementieren
+1. Den Namen des Wurzel-Attributs der Domäne definieren (etwa `[NewDomain]`)
+2. Den Domänen-Translator implementieren (von der Translator-Basisklasse erben, die Methoden zum Besuch des Syntaxbaums überschreiben, um die Domänensemantik zu extrahieren und IR-JSON zu erzeugen)
+3. Im Rahmenwerk registrieren, damit der Parser den Translator über `assetType` findet
+4. DSL-Syntaxdokumentation und IR-Schema-Konvention verfassen
+5. Auf der Companion-Seite der Engine den entsprechenden Domänen-Handler implementieren
 
-Das Hinzufügen einer neuen Domäne **erfordert keine Änderungen am Host-Code** — Das Framework entdeckt neue Domänenübersetzer über den Registrierungsmechanismus.
+Das Hinzufügen einer neuen Domäne **erfordert keine Änderung am Host-Code** – das Rahmenwerk findet neue Domänen-Translator über den Registrierungsmechanismus.
 
-### 8.3 Umsetzungsprinzipien für Übersetzer
+### 8.3 Implementierungsprinzipien der Translator
 
-Übersetzer halten sich an folgende Vertragsregeln, die zum Erweitern von DSL-Domänen befolgt werden sollten:
+Translator folgen dem folgenden Verhaltensvertrag; bei der Erweiterung von DSL-Domänen ist er einzuhalten:
 
-- **Reine Funktion**: Der Übersetzer erhält einen DSL-String als Eingabe und gibt IR-JSON aus, ohne Seiteneffekte und ohne bleibende Zustandsinformationen. Dieselbe DSL erzeugt stets dieselbe IR.
-- **Nur Syntaxanalyse**: Übersetzer führen keine C#-Kompilierung aus, greifen nicht auf die Festplatte zu und lösen keine externe Assets auf; sie übersetzen lediglich die syntaktische Form von DSL in IR. Semantische Validierung liegt in der Verantwortung der Engine-Seite.
-- **Fehlerwiederherstellung**: Kann nicht-standardisierte DSL-Syntax tolerieren (z. B. String-Zuweisung an `using`-Aliase), ohne die Übersetzung zu unterbrechen.
-- **Unbekannte Syntax-Abwertung**: Wenn Syntax, die nicht genau übersetzt werden kann, wird eine Warnung anstatt eines Fehlers gemeldet, und es wird der Anwendungsphase der Engine überlassen.
-
----
-
-## 9. Open-Source- und kommerzielle Grenze
-
-ForgeMind's DSL-Fähigkeiten sind in zwei Teile gegliedert:
-
-### 9.1 Open-Source (Öffentlicher Kern)
-
-Der Open-Source-Kern stellt das DSL-Host-Framework bereit:
-
-- **DSL-Framework-Ebene**: Verantwortlich für das Parsen von DSL-Strings (Aufteilung nach Top-Level-Deklarationsblöcken, Erkennen von Attributen und Routen zu Übersetzern), Übersetzer-Schnittstellen und Registrierungsmechanismen, Diagnoseberichterstattung und sonstige Infrastruktur.
-- **Plugin-Vertrag und Registrierungsmechanismus**: Neue Domänenübersetzer werden über registrierung entdeckt; das Host-Framework benötigt keine domänenspezifische Verzweigungslogik.
-- **Open-Source enthält keine Domänenübersetzer**: Die Domänen-spezifische Übersetzungslogik (Blueprints, Materialien, Behavior Trees usw.) ist nicht Teil des Open-Source-Kerns.
-
-### 9.2 Kommerziell (Bezahlte Erweiterung)
-
-Das kommerzielle Erweiterungsmodul baut auf dem Open-Source-Framework auf und bietet:
-
-- Alle spezifischen Domänenübersetzer (Blueprint, Material, Behavior Tree, AnimBlueprint, Niagara, MetaSound, Chaos, Groom, Landscape, Foliage, Physics, Paper2D, Sequenzer, …)
-- Den MCP-`dsl`-Tool-Einstiegspunkt als Ausführungspunkt für DSL-Übersetzung und -Versand
-- Domänen-spezifische IR-Konverter, die domänenspezifische Verarbeitung durchführen, bevor IR an die Engine gesendet wird
-
-> Der Open-Source-Kern definiert das Framework und den Erweiterungsmechanismus; spezifische Domänenfähigkeiten (DSL-Syntax und Übersetzer für Blueprints, Materialien, Behavior Trees usw.) werden vom kommerziellen Erweiterungsmodul bereitgestellt. Open-Source-Nutzer können benutzerdefinierte Domänenübersetzer registrieren, basierend auf dem Framework, um ihre eigenen DSL-Fähigkeiten zu erweitern.
+- **Reine Funktion**: Eingabe des Translators ist der DSL-String, Ausgabe IR-JSON, ohne Nebenwirkungen und ohne Zustandsreste. Derselbe DSL-Abschnitt erzeugt stets dieselbe IR.
+- **Nur Syntaxanalyse**: Der Translator führt keine C#-Kompilierung aus, greift nicht auf die Festplatte zu und löst keine externen Assets auf; er übersetzt nur die syntaktische Form der DSL in IR. Die semantische Prüfung liegt bei der Engine-Seite.
+- **Fehlerrobustheit**: Nicht standardkonforme Schreibweisen in der DSL (etwa ein String, der einem using-Alias zugewiesen wird) werden toleriert und unterbrechen die Übersetzung nicht.
+- **Rückfall bei unbekannter Syntax**: Bei Syntax, die sich nicht exakt übersetzen lässt, wird eine Warnung statt eines Fehlers gemeldet und der Engine-Anwendungsphase überlassen.
 
 ---
 
-## 10. Verhaltensbeschränkungen und Designprinzipien
+## 9. Grenze zwischen Open Source und kommerziell
 
-| Tag | DSL-Verhalten | Bedeutung |
-|-----|-------------|---------|
-| Syntaxstil | Inspiriert von C# | C# ist die Sprache mit den meisten KI-Schulungsdaten, reduziert kognitive Belastung |
-| Node-Koordinaten | Nicht in DSL ausdrücken | Behandelt nur „was existiert und wie sie verbunden sind" — Topologie-Semantik; Layout wird von der Engine automatisch generiert |
-| Pfad erforderlich | Ja | Namenskonvenzen und Modulzugehörigkeit werden explizit von der KI entschieden |
-| Versionsabgleich | Exakte Hauptversion | IR `version` muss zur Engine-Hauptversion passen |
-| Transaktionsrichtlinie | Kein Rollback | Ein Teilfehler eines Batches wirkt sich nicht auf andere Ressourcen aus |
-| Dochtlauf | Existiert nicht | IR wird nur an die Engine gesendet und nicht an den Aufrufer zurückgemeldet |
-| Nicht erkanntes Attribut | Beendet den Batch | Stille Rückführung würde dazu führen, dass KI unwissentlich den falschen Ressourcentyp erstellt |
-| Update Patch | Drückt den Zielzustand aus | Patch hat kein `op`-Feld; Operationen werden von Companion basierend auf der Memberexistenz abgeleitet |
+Die DSL-Fähigkeiten von ForgeMind bestehen aus zwei Teilen:
+
+### 9.1 OpenSource (öffentlicher Kern)
+
+Der Open-Source-Kern stellt das Host-Rahmenwerk der DSL bereit, der Code liegt unter `OpenSource\ForgeMindServer\DSL\`:
+
+- **Parsing-Rahmenwerk**: `ParserFactory.cs` (einmaliges `ParseText` von Roslyn → Aufteilen nach Top-Level-Deklarationen → Erkennen des `assetType` über Kopfattribute, inklusive 28 Einträgen der `DomainMap`), `UnrecognizedDomainException.cs`
+- **Erweiterungsverträge und Registries**: `ITranslator.cs` / `TranslatorRegistry.cs` (Registrierung und Suche von Domänen-Translator), `IIrConverter.cs` / `IrConverterRegistry.cs` (Registrierung der IR-Konverter je Domäne)
+- **Diagnosekanal**: `DiagnosticReporter.cs` (`DiagnosticEntry` / `DiagnosticSeverity`; Diagnosen und IR sind zwei getrennte Kanäle, Diagnosen gelangen nicht in die Bridge-Nutzlast)
+- **Mitgliedskatalog**: `Catalog\ParentAssetMemberIndex.cs` (Mitgliedsindex des Eltern-Assets)
+- **Open Source enthält keine Domänen-Translator**: Die konkrete Übersetzungslogik der Domänen (Blueprint, Material, Behavior Tree usw.) liegt nicht im Open-Source-Kern
+
+### 9.2 Commercial (kommerzielle Erweiterung)
+
+Das kommerzielle Erweiterungsmodul `Commercial\ForgeMind.Dsl\` bietet auf dem Open-Source-Rahmenwerk:
+
+- **alle konkreten Domänen-Translator**: `Translators\` (Blueprint, WidgetBlueprint, AnimBlueprint, BlueprintFunctionLibrary, BlueprintInterface, MacroLibrary, LevelBlueprint, Material, MaterialInstance, MaterialFunction, BehaviorTree, Blackboard, InputAction, InputMappingContext, NiagaraEmitter, NiagaraSystem, MetaSoundSource, ChaosSolver, GroomBinding, Landscape, FoliageType, PhysicsAsset, PaperFlipbook, PaperTileMap, PaperSprite, LevelSequence, UserDefinedEnum, UserDefinedStruct, dazu das gemeinsame `TranslatorKit.cs` und `GraphCallLowering.cs`)
+- **Batch-Montage und Basisklassen**: `BatchIRAssembler.cs` (Aufteilen → Übersetzen → Montage der Batch-IR, erzeugt die Diagnosen `FM1000`–`FM1007`), `DomainTranslatorBase.cs` (Basislinie für Path-/Mode-Auflösung und -Prüfung)
+- **Mitglieds- / Aufrufvalidierung**: `Validation\DslValidator.cs` (`FM1102`–`FM1104`)
+- **Eingang des MCP-Tools `dsl`**: `DslTool.cs` + Plugin-Montage `DslPlugin.cs` / `DslRegistrar.cs` / `ForgeMind.Dsl.manifest.json`
+- **IR-Konverter**: `PluginIrConverter.cs` (domänenspezifische IR-Verarbeitung) zusammen mit `ParentAssetPrefetcher.cs` (Vorabholen des Eltern-Assets)
+
+> Der Open-Source-Kern definiert Rahmenwerk und Erweiterungsmechanismus; die konkreten Domänenfähigkeiten (DSL-Syntax und Translator für Blueprint, Material, Behavior Tree usw.) liefert das kommerzielle Erweiterungsmodul. Open-Source-Nutzer können auf Basis des Rahmenwerks eigene Domänen-Translator registrieren und ihre DSL-Fähigkeiten erweitern.
 
 ---
 
-## 11. Schnellreferenz
+## 10. Verhaltensvorgaben und Designprinzipien
 
-### DSL-Deklarationsblock-Vorlage
+| Etikett | DSL-Verhalten | Bedeutung |
+|------|----------|------|
+| Syntaxstil | imitiert C# | C# ist in den Trainingsdaten der KI am häufigsten vertreten und senkt die kognitive Last |
+| Knotenkoordinaten | von der DSL nicht ausgedrückt | nur die topologische Semantik „was existiert, wie es verbunden ist"; das Layout erzeugt die Engine automatisch |
+| Path erforderlich | ja | Namenskonvention und Modulzugehörigkeit legt die KI explizit fest |
+| Versionsabgleich | exakte Hauptversion | die `version` der IR muss zur Hauptversion der Engine passen |
+| Transaktionsstrategie | kein Rollback | ein Teilfehler innerhalb einer Charge beeinträchtigt andere Assets nicht |
+| Probelauf | nicht vorhanden | die IR wird nur an die Engine gesendet, nicht an den Aufrufer zurückgegeben |
+| unbekanntes Attribute | gesamte Charge beenden | ein stiller Rückfall würde dazu führen, dass die KI unbemerkt Assets falschen Typs erzeugt |
+| Update-Patch | Zielzustand ausdrücken | ein Patch führt kein op-Feld mit; die Operation leitet der Companion aus der Existenz des Mitglieds ab |
+
+---
+
+## 11. Kurzreferenz
+
+### Vorlage eines DSL-Deklarationsblocks
 
 ```csharp
-using SomeAsset = "/Game/Pfad/SomeAsset.uasset";
+using SomeAsset = "/Game/Path/SomeAsset.uasset";
 
-[DomainAttr(Path = "/Game/Pfad/DeinAsset", Mode = Create)]
-[WeiteresAttribut]
-public class DeinAsset
+[DomainAttr(Path = "/Game/Path/YourAsset", Mode = Create)]
+[AdditionalAttribute]
+public class YourAsset
 {
-    using BlockAlias = "/Game/Pfad/AnderesAsset.uasset";
-    [Variable] float DeineVariable = 1f;
+    using BlockAlias = "/Game/Path/AnotherAsset.uasset";
+    [Variable] float YourVariable = 1f;
     [Function(Pure = true)]
-    bool DeineFunktion() => DeineVariable > 0;
+    bool YourFunction() => YourVariable > 0;
 }
 ```
 
-### Einzel-Asset-IR-Vorlage
+### Vorlage einer Einzelasset-IR
 
 ```json
 {
-  "version": "<Major>.<Minor>",
+  "version": "<major.minor>",
   "assetType": "<snake_case_type>",
-  "path": "/Game/Pfad/Asset",
+  "path": "/Game/Path/Asset",
   "mode": "create",
   "compile": true,
   "save": false,
@@ -463,17 +486,17 @@ public class DeinAsset
 }
 ```
 
-### Pipeline-Übersicht
+### Pipeline in Kürze
 
 ```
-KI-Client
-  → DSL (Text mit einem oder mehreren Domänendeklarationsblöcken)
-  → MCP dsl (Übersetzungsphase)
-    → Parser routet zum Domänenübersetzer basierend auf Attribut
-    → Übersetzer erzeugen IR-JSON
-  → Batch-IR ({ version, batch, assets })
-  → Bridge (lokales TCP)
-  → Companion (Anwendungsphase)
-    → Erstellen / Aktualisieren / Löschen / Kompilieren / Speichern der Ressource
-  → Engine-Ressource
+AI 客户端
+  → DSL（含一个或多个域的声明块文本）
+  → MCP dsl 工具（翻译期）
+    → 解析器按 Attribute 路由到域翻译器
+    → 各翻译器产出 IR JSON
+  → Batch IR（{ version, batch, assets })
+  → Bridge（本地 TCP）
+  → Companion（应用期）
+    → 逐资产 Create / Update / Delete / Compile / Save
+  → Engine Asset
 ```

@@ -1,15 +1,15 @@
 # Feuille de route de développement ForgeMind
 
-Cette feuille de route présente l'avancement des capacités de génération d'assets de ForgeMind, regroupé par domaine et par statut, et mise à jour au fil du développement. Source des données : instantané des matériaux de l'étape 3 (exécuté le 2026-11-16).
+Cette feuille de route présente l'avancement des capacités de génération d'assets de ForgeMind, regroupé par domaine et par statut, et mise à jour au fil du développement. Source des données : instantané des matériaux de l'étape 3 (exécuté le 2026-11-23).
 
 ## Vue d'ensemble
 
 | Statut | Nombre |
 | --- | ---: |
 | Terminé | 127 |
-| En cours | 2 |
+| En cours | 12 |
 | Planifié | 56 |
-| Total | 185 |
+| Total | 195 |
 
 ## Par domaine
 
@@ -20,7 +20,7 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 | UMG | 0 | 0 | 19 |
 | Modélisation de personnages | 0 | 0 | 19 |
 | Modélisation hard surface | 0 | 0 | 18 |
-| Infrastructure | 0 | 1 | 0 |
+| Infrastructure | 0 | 11 | 0 |
 
 ## Blueprint
 
@@ -236,8 +236,18 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 
 ## Infrastructure
 
-### En cours (1)
+### En cours (11)
 
 - Fondations du moteur Engine List
+- UMG BoxContainer
+- UMG ButtonCheckBoxSlider
+- UMG CanvasAnchorLayout
+- UMG EventsDelegateBinding
+- UMG LayerBoundaryGeneratedClass
+- UMG ListViewTreeViewTileView
+- UMG ProgressSpinCombo
+- UMG SizeScaleCached
+- UMG SwitcherNamedSlotReference
+- UMG WrapScrollContainer
 
 > Cette feuille de route ne liste que les noms d'affichage des projets ; les données de progression exactes suivent le dernier instantané de collecte.

@@ -190,6 +190,8 @@ public:
 	 * engine UPROPERTY names.
 	 */
 	TSharedPtr<FJsonObject> HandleSetWidgetSlotProperty(const TSharedPtr<FJsonObject>& Payload);
+	/** Function binding on a widget property; the UMG IR patch path uses the same shared helper. */
+	TSharedPtr<FJsonObject> HandleAddWidgetBinding(const TSharedPtr<FJsonObject>& Payload);
 
 	// Material step commands (requirement docs 'one command per step' A side) - they build
 	// the same expression graph as the Asset IR material handler, see Private/IR.

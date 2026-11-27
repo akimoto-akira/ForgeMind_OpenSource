@@ -1,92 +1,99 @@
-﻿# ForgeMind-Mitwirkungsleitfaden
+﻿# ForgeMind-Beitragsleitfaden
 
-Vielen Dank für Ihr Interesse an ForgeMind. Das öffentliche Repository entspricht dem OpenSource-Veröffentlichungsslice von ForgeMind und enthält nur die veröffentlichten Open-Source-Projekte, Tests und Beispielprojekte. Kommerzielle Module (DSL-Domänenübersetzer, Autorisierungssystem usw.) sind nicht im öffentlichen Repository enthalten. Bitte verschaffen Sie sich vor einem Beitrag einen Überblick über die Aufgabenteilung.
+Danke für Ihr Interesse an ForgeMind. Das öffentliche Repository entspricht dem OpenSource-Auslieferungsausschnitt von ForgeMind und enthält ausschließlich die öffentlich veröffentlichten Open-Source-Projekte, Tests und das Beispielprojekt. Kommerzielle Module (DSL-Domänenübersetzer, Lizenzierungssystem usw.) sind nicht im öffentlichen Repository enthalten; bitte machen Sie sich vor einem Beitrag mit der Abgrenzung vertraut.
 
-## 1. Aufbau des öffentlichen Repositorys
+## 1. Struktur des öffentlichen Repositorys
 
-Die oberste Struktur des Open-Source-Slices (das von Ihnen geklonte Repository):
+Der Open-Source-Ausschnitt (das von Ihnen geklonte Repository) hat folgende Top-Level-Struktur:
 
 ```
-ForgeMind.sln                          # Lösung (enthält Verweise auf kommerzielle Projekte, siehe unten)
-OpenSource\                            # Open-Source-Projekte
-  ForgeMindServer\                     # MCP-Server (Host)
-  ForgeMind.OfflineEngineKit\          # Engine-Offline-Tool-Plugin (engine/project/launch/build/editor usw.)
-  ForgeMind.Assets\                    # Asset-Lese-Plugin (asset)
-  ForgeMind.Knowledge\                 # Wissensabruf-Plugin (knowledge)
-  ForgeMind.EngineScanner\             # Engine-Scanner (Kommandozeile)
-  ForgeMind.Scan\                      # Scan-Paketierung
-  ForgeMind.Scan.Abstractions\         # Scan-Abstraktion
-  ForgeMind.Scan.Unreal\               # UE-Scan-Implementierung (DocumentEngine)
-  ForgeMind.Speedy\                    # SPK-Paketformat
+ForgeMind.sln                          # 解决方案（含对商业项目的引用，见下）
+OpenSource\                            # 开源项目
+  ForgeMindServer\                     # MCP 服务端（宿主）
+  ForgeMind.OfflineEngineKit\          # 引擎离线工具插件（engine/project/launch/build/editor 等）
+  ForgeMind.Assets\                    # 资产读取插件（asset）
+  ForgeMind.Knowledge\                 # 知识检索插件（knowledge）
+  ForgeMind.Candela\                   # Candela 本地翻译模型插件（candela，仅 CPU）
+  ForgeMind.Candela.Core\              # Candela 共享类库（BPE 分词器 / 语料存储 / 模型包格式 / CPU 特性探测）
+  ForgeMind.EngineScanner\             # 引擎扫描器（命令行）
+  ForgeMind.Scan\                      # 扫描打包
+  ForgeMind.Scan.Abstractions\         # 扫描抽象
+  ForgeMind.Scan.Unreal\               # UE 扫描实现（DocumentEngine）
+  ForgeMind.Speedy\                    # SPK 打包格式
 UEProject\
-  ForgeMind_5_0\                       # Beispiel-UE-Projekt (5.0–5.8 kompatibel)
+  ForgeMind_5_0\                       # 示例 UE 工程（5.0–5.8 兼容）
 tests\
-  ForgeMind.PublicTests\               # Öffentliche Unit-Tests (SPK / Scandaten)
-  ForgeMindServerTest\                 # Server-Integrationstests (benötigen UE-Editor)
+  ForgeMind.PublicTests\               # 公共单元测试（SPK / 扫描数据）
+  ForgeMind.SpkTool\                   # SPK 读取 / 名称解析仲裁命令行（引用 Commercial\ForgeMind.Dsl，公开切片中无法独立构建）
+  ForgeMindServerTest\                 # 服务端集成测试（需 UE 编辑器）
 ```
 
-> Hinweis: Die Lösungsdatei des aktuellen Entwicklungsrepositorys (`ForgeMind.sln`) enthält Verweise auf Commercial-Projekte (z. B. `Commercial\ForgeMindLicenseGenerator`, `Commercial\ForgeMindLicenseServer`); die öffentliche Veröffentlichung **enthält das `Commercial/`-Verzeichnis nicht**. OpenSource-Nutzer sollten daher die öffentlichen Projekte einzeln bauen (siehe §3) und nicht direkt `dotnet build ForgeMind.sln` ausführen.
+> Hinweis: Die Lösungsdatei des aktuellen Entwicklungs-Repositorys (`ForgeMind.sln`) enthält Verweise auf Commercial-Projekte (z. B. `Commercial\ForgeMindLicenseGenerator`, `Commercial\ForgeMindLicenseServer`); die öffentliche Auslieferung **enthält kein Verzeichnis `Commercial/`**, daher sollten OpenSource-Nutzer die öffentlichen Projekte einzeln erstellen (siehe §3) und nicht direkt `dotnet build ForgeMind.sln` ausführen.
 
 ## 2. Open-Source-Grenzen
 
-- **OpenSource\**: vollständig Open Source (Apache-2.0), Hauptbereich für Beiträge.
-- **UEProject\**: Beispielprojekt ist Open Source, aber beim Slice-Export werden binäre `*.uasset`-Assets ausgeschlossen (unter Content bleiben nur textuelle Assets wie Karten und das Verzeichnisgerüst).
-- **tests\**: Open Source, Beiträge benötigen begleitende Tests.
-- **Commercial ist nicht im öffentlichen Repository**: DSL-Domänenübersetzer, kommerzielle Lizenzierung usw. erscheinen nicht im Slice; Open-Source-Code darf keine kommerziellen Modultypen referenzieren.
-- Beim Export werden automatisch `bin` / `obj` / `Binaries` / `Intermediate` / `Saved` / `DerivedDataCache` usw. (Build-Artefakte und temporäre Verzeichnisse) ausgeschlossen; die Lizenzkennzeichnung im Dateikopf wird beim Export einheitlich durch Apache-2.0 ersetzt.
+- **OpenSource\**: vollständig Open Source (Apache-2.0) und der Hauptbereich für Beiträge.
+- **UEProject\**: Das Beispielprojekt ist Open Source, beim Export des Ausschnitts werden jedoch `*.uasset`-Binärassets ausgeschlossen (unter Content bleiben nur Textassets wie Maps und die Verzeichnisstruktur erhalten).
+- **tests\**: Open Source; Beiträge müssen mit Tests einhergehen.
+- **Commercial ist nicht im öffentlichen Repository**: DSL-Domänenübersetzer, kommerzielle Lizenzierung usw. kommen im Ausschnitt nicht vor; Open-Source-Code darf keine Typen kommerzieller Module referenzieren.
+- Beim Export werden Build-Artefakte und temporäre Verzeichnisse wie `bin` / `obj` / `Binaries` / `Intermediate` / `Saved` / `DerivedDataCache` automatisch ausgeschlossen; Lizenzkennungen in Dateiköpfen werden beim Export einheitlich durch Apache-2.0 ersetzt.
 
-## 3. Build
+## 3. Erstellen
 
 ```powershell
-# Einzeln bauen (nicht die gesamte sln direkt bauen, siehe oben)
+# Einzeln erstellen (die gesamte sln nicht direkt erstellen, siehe oben)
 dotnet build OpenSource\ForgeMindServer\ForgeMindServer.csproj
 dotnet build OpenSource\ForgeMind.Scan.Abstractions\ForgeMind.Scan.Abstractions.csproj
 dotnet build OpenSource\ForgeMind.Scan\ForgeMind.Scan.csproj
 dotnet build OpenSource\ForgeMind.Scan.Unreal\ForgeMind.Scan.Unreal.csproj
 dotnet build OpenSource\ForgeMind.Speedy\ForgeMind.Speedy.csproj
-# Plugin-Projekte (nach dem Build Artefakte + gleichnamige .manifest.json in das plugins-Verzeichnis des Hosts legen)
+# Plugin-Projekte (nach dem Build die Artefakte + die gleichnamige .manifest.json in das plugins-Verzeichnis des Hosts legen)
 dotnet build OpenSource\ForgeMind.OfflineEngineKit\ForgeMind.OfflineEngineKit.csproj
 dotnet build OpenSource\ForgeMind.Assets\ForgeMind.Assets.csproj
 dotnet build OpenSource\ForgeMind.Knowledge\ForgeMind.Knowledge.csproj
+dotnet build OpenSource\ForgeMind.Candela\ForgeMind.Candela.csproj
+# Kommandozeilenwerkzeuge (keine Plugins, nicht in das plugins-Verzeichnis legen)
 dotnet build OpenSource\ForgeMind.EngineScanner\ForgeMind.EngineScanner.csproj
 ```
 
-Der Host lädt Plugins aus `<Host-Verzeichnis>\plugins\` (mit der Umgebungsvariable `FORGEMIND_PLUGINS_DIR` überschreibbar); ein Plugin-Paket = Haupt-DLL + gleichnamige `.manifest.json` + Abhängigkeiten (siehe `development-guide.md` §3).
+`ForgeMind.Candela` hängt von `ForgeMind.Candela.Core` ab (wird beim Erstellen automatisch als Projektverweis mitkompiliert); `tests\ForgeMind.SpkTool` referenziert `Commercial\ForgeMind.Dsl`; da dieses kommerzielle Projekt im öffentlichen Ausschnitt fehlt, **darf** es **nicht** als Build-Ziel für öffentliche Beiträge verwendet werden.
 
-## 4. Codierungsstandards
+Der Host lädt Plugins aus `<Host-Verzeichnis>\plugins\` (überschreibbar über die Umgebungsvariable `FORGEMIND_PLUGINS_DIR`); ein Plugin-Paket = Haupt-DLL + gleichnamige `.manifest.json` + Abhängigkeiten (siehe `development-guide.md` §3).
 
-- Alle Quelldateien behalten im Kopf die SPDX-Lizenzkennzeichnung und den Copyright-Hinweis (derzeit Apache-2.0).
-- Namespaces sind nach Modulen organisiert (`ForgeMindServer.*` / `ForgeMind.*`), öffentliche Verträge laufen über abstrakte Schnittstellen wie `ITool` / `IPlugin`.
-- Service-Tool-Klassen müssen vollständige `Description` und Parameter-Schema bereitstellen (diese Texte werden direkt AI-Clients ausgesetzt).
-- Engine-Adapter-Code befolgt die Codierungsstandards der jeweiligen Engine (derzeit UE-seitig: Typ-Präfixe F / U / T, `TEXT()`-Makro, Game-Thread-Sicherheitsbeschränkungen).
-- Neuer Code darf keine kommerziellen Module referenzieren oder von ihnen abhängen.
+## 4. Code-Richtlinien
 
-## 5. PR-Prozess
+- Alle Quelldateien behalten im Kopf die SPDX-Lizenzkennung und den Copyright-Hinweis (derzeit Apache-2.0).
+- Namespaces werden nach Modulen organisiert (`ForgeMindServer.*` / `ForgeMind.*`); öffentliche Verträge laufen über Abstraktionen wie `ITool` / `IPlugin`.
+- Tool-Klassen des Servers müssen eine vollständige `Description` und ein Parameterschema bereitstellen (diese Texte werden direkt an KI-Clients ausgeliefert).
+- Engine-Adapter-Code folgt den Kodierungsrichtlinien der jeweiligen Engine (aktuell für UE: Typpräfixe F / U / T, `TEXT()`-Makro, Einschränkungen zur Game-Thread-Sicherheit).
+- Neu hinzugefügter Code darf keine kommerziellen Module referenzieren oder von ihnen abhängen.
 
-1. Von `main` einen Branch ziehen, Namensvorschlag `feat/<Beschreibung>` oder `fix/<Beschreibung>`.
-2. Commit-Nachricht: `<Typ>: <Satzweise Beschreibung>`.
+## 5. PR-Ablauf
+
+1. Einen Branch von `main` abzweigen; Namensvorschlag `feat/<Beschreibung>` oder `fix/<Beschreibung>`.
+2. Commit-Nachricht: `<Typ>: <einzeilige Beschreibung>`.
 3. Selbstprüfung vor dem Commit:
-   - Einzeln nach §3 bauen, alle erfolgreich;
-   - Bei Änderungen an Bridge-Befehlen / Tool-Verhalten: die zugehörigen `ForgeMindServerTest`-Gruppen bestehen (Ausführungsweise siehe `development-guide.md` §6);
-   - Bei Änderungen an SPK / Scandaten: `ForgeMind.PublicTests` bestehen;
-   - Keine Verweise auf kommerzielle Module eingeführt;
-   - Die entsprechende Seite unter `docs\zh-CN\` synchron aktualisieren.
-4. Beim Eröffnen der PR angeben: Änderungsumfang, Testergebnis-Zusammenfassung, ob ein bestimmtes Modul vom Maintainer erneut geprüft werden muss.
-5. Prüfpunkte des Maintainers: Open-Source-Grenzen, API-Kompatibilität, Testabdeckung.
+   - gemäß §3 einzeln erstellen, alle Builds erfolgreich;
+   - bei Änderungen an Bridge-Kommandos / Tool-Verhalten: die betroffenen Groups in `ForgeMindServerTest` laufen durch (Ausführung siehe `development-guide.md` §6);
+   - bei Änderungen an SPK / Scan-Daten: `ForgeMind.PublicTests` läuft durch;
+   - keine Verweise auf kommerzielle Module eingeführt;
+   - die entsprechenden Dokumente unter `docs\zh-CN\` wurden mit aktualisiert.
+4. Beim PR angeben: Inhalt der Änderung, Zusammenfassung der Testergebnisse, ob Maintainer bestimmte Module prüfen müssen.
+5. Prüfpunkte der Maintainer: Open-Source-Grenzen, API-Kompatibilität, Testabdeckung.
 
 ## 6. Testanforderungen
 
-- Änderungen an Bridge-Befehlen / Tool-Verhalten / Adapter-Logik müssen Testfälle mitbringen (unter `tests\ForgeMindServerTest\Task\` neue `*_Tests.cs` hinzufügen).
-- Server-Integrationstests benötigen eine UE-Editor-Umgebung; reine Datenverarbeitungstests (SPK, Scan) liegen in `tests\ForgeMind.PublicTests\`, ohne Engine-Abhängigkeit.
-- Testfälle müssen unter der Standard-Reihenfolge stabil bestehen (fail-fast, Stopp beim ersten Fehler).
+- Änderungen an Bridge-Kommandos / Tool-Verhalten / Adapterlogik müssen mit Testfällen einhergehen (neue `*_Tests.cs` unter `tests\ForgeMindServerTest\Task\`).
+- Integrierte Servertests benötigen eine UE-Editor-Umgebung; Tests für reine Datenverarbeitung (SPK, Scan) liegen unter `tests\ForgeMind.PublicTests\` und haben keine Engine-Abhängigkeit.
+- Testfälle müssen in der Standardreihenfolge stabil durchlaufen (fail-fast, Abbruch beim ersten Fehler).
 
 ## 7. Dokumentationsbeiträge
 
-- Chinesische Dokumentation liegt unter `docs\zh-CN\`; der Inhalt muss mit den Quellcode-Fakten übereinstimmen, unsichere Punkte mit „noch zu bestätigen“ markieren.
-- Beim Ändern der externen Tool-Liste `tools-reference.md` synchron aktualisieren.
-- Kommerzielle Fähigkeiten (DSL-Syntax, Lizenzierungsmechanismus) werden in der Dokumentation nur überblicksweise beschrieben, ohne interne Details.
+- Die chinesischen Dokumente liegen unter `docs\zh-CN\`; Inhalte müssen mit den Fakten im Quellcode übereinstimmen, Unklares ist mit „zu bestätigen" zu markieren.
+- Bei Änderungen an der Liste der externen Tools ist `tools-reference.md` mit zu aktualisieren.
+- Kommerzielle Funktionen (DSL-Syntax, Lizenzmechanismen) werden in der Dokumentation nur überblicksartig beschrieben, interne Details werden nicht ausgeführt.
 
 ## 8. Verhaltenskodex
 
-- Bestehende Designentscheidungen respektieren (Bridge-Protokoll, Tool-Verträge, SPK-Format); bei größeren Änderungen zuerst eine Diskussion anstoßen.
-- Konkurrenzprodukte nicht öffentlich herabwürdigen; werblicher Inhalt folgt der externen Disziplin in `promo.md`.
+- Bestehende Designentscheidungen respektieren (Bridge-Protokoll, Tool-Verträge, SPK-Format); bei wesentlichen Änderungen zuerst eine Diskussion anstoßen.
+- Keine Herabsetzung von Wettbewerbern nach außen; zu werblichen Inhalten siehe die Kommunikationsregeln in `promo.md`.
