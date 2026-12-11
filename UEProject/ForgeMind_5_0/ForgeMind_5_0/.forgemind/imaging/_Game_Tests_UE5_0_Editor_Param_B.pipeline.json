@@ -1,0 +1,31 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Editor_Param_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"compression": "Masks",
+		"mip_gen": true
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 17,
+			"scale": 0.12,
+			"octaves": 4,
+			"name": "Grain",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "08a5d40cab4c91c7223962c03a4bec5c",
+	"executor": "forgemind-image-executor-1"
+}

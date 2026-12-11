@@ -1,0 +1,31 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Source_External_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "source",
+			"path": "/Game/Tests/UE5_0/T_Base",
+			"source_hash": "sha256:d579bea3252cc592244ef9b8c8f9e52f58d2f4005bc5a49e13de8fcad5e32cd1",
+			"position": [ 64, 64 ],
+			"scale": 2,
+			"name": "Base",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "729e385c3d064438a724e27aca90e601",
+	"executor": "forgemind-image-executor-1"
+}

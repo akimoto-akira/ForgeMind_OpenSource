@@ -1,30 +1,31 @@
 # Hoja de ruta de desarrollo de ForgeMind
 
-Esta hoja de ruta muestra el progreso de las capacidades de generación de assets de ForgeMind, agrupado por dominio y estado, y se actualiza conforme avanza el desarrollo. Fuente de datos: instantánea de materiales del paso 3 (ejecutada el 2026-11-23).
+Esta hoja de ruta muestra el progreso de las capacidades de generación de assets de ForgeMind, agrupado por dominio y estado, y se actualiza conforme avanza el desarrollo. Fuente de datos: instantánea de materiales del paso 3 (ejecutada el 2026-12-07).
 
 ## Resumen
 
 | Estado | Cantidad |
 | --- | ---: |
-| Completado | 127 |
-| En desarrollo | 12 |
-| Planificado | 56 |
-| Total | 195 |
+| Completado | 173 |
+| En desarrollo | 6 |
+| Planificado | 72 |
+| Total | 251 |
 
 ## Por dominio
 
 | Dominio | Completado | En desarrollo | Planificado |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Material | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Modelado de personajes | 0 | 0 | 19 |
-| Modelado de superficies duras | 0 | 0 | 18 |
-| Infraestructura | 0 | 11 | 0 |
+| Modelado de superficies duras | 0 | 0 | 19 |
+| Creación de imágenes | 0 | 0 | 22 |
+| Infraestructura | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Completado (72)
+### Completado (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 - Blueprint vinculación de evento de instancia
 - Blueprint dibujo de depuración
 - Blueprint nodo de selección
-
-### En desarrollo (1)
-
 - Blueprint RuntimeComponent
 
 ## Material
@@ -165,7 +163,7 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 
 ## UMG
 
-### Planificado (19)
+### Completado (19)
 
 - UMG tipos de patch y semántica de errores
 - UMG animación de widgets
@@ -213,12 +211,14 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 
 ## Modelado de superficies duras
 
-### Planificado (18)
+### Planificado (19)
 
+- Superficies duras modo de edición de UE
 - Superficies duras array
 - Superficies duras bevel
 - Superficies duras boolean
 - Superficies duras bridge
+- Superficies duras IR canónico y convención A/B
 - Superficies duras create
 - Superficies duras deform
 - Superficies duras extrude
@@ -229,25 +229,90 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 - Superficies duras solidify
 - Superficies duras subdivide
 - Superficies duras transform
-- Superficies duras colocación en nivel / colocación masiva
-- Superficies duras creación de primitivas y salida StaticMesh
-- Superficies duras canalización de operaciones combinadas
+- Superficies duras primitivas y StaticMesh
 - Superficies duras declaración de canalización
+- Superficies duras canalización combinada
+
+## Creación de imágenes
+
+### Planificado (22)
+
+- Creación de imágenes Blend
+- Creación de imágenes ChannelPack
+- Creación de imágenes DrawEllipse
+- Creación de imágenes DrawLine
+- Creación de imágenes DrawPolygon
+- Creación de imágenes DrawRect
+- Creación de imágenes DrawTriangle
+- Creación de imágenes FillRect
+- Creación de imágenes Gradient
+- Creación de imágenes HeightField
+- Creación de imágenes HeightToNormal
+- Creación de imágenes Map
+- Creación de imágenes Noise
+- Creación de imágenes PoissonScatter
+- Creación de imágenes Source
+- Creación de imágenes Text
+- Creación de imágenes modo de edición de UE
+- Creación de imágenes Voronoi
+- Creación de imágenes IR canónico y convención A/B
+- Creación de imágenes texture2d y texture_set
+- Creación de imágenes lienzo y ajustes de salida
+- Creación de imágenes canalización combinada
 
 ## Infraestructura
 
-### En desarrollo (11)
+### Completado (26)
 
 - Fundamentos del motor Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Operaciones básicas ActorSelectionTransform
+- Operaciones básicas ActorSpawnDestroyDuplicate
+- Operaciones básicas AssetDuplicateDeleteRename
+- Operaciones básicas AssetImportExport
+- Operaciones básicas AssetMetadataReferencers
+- Operaciones básicas AssetQueryAndLoad
+- Operaciones básicas AssetSave
+- Operaciones básicas AutomationDriver
+- Operaciones básicas AutomationTestEntry
+- Operaciones básicas ConfigProjectSettings
+- Operaciones básicas ConsoleExec
+- Operaciones básicas HotReload
+- Operaciones básicas LevelCreateLoadSave
+- Operaciones básicas LiveCoding
+- Operaciones básicas LogMessageLog
+- Operaciones básicas Overview
+- Operaciones básicas PIE NewProcessLauncher
+- Operaciones básicas PIE ParamsNetMode
+- Operaciones básicas PIE PauseResumeLateJoin
+- Operaciones básicas PIE PlayFromHere
+- Operaciones básicas PIE SIE
+- Operaciones básicas PIE StartStop
+- Operaciones básicas PIE WorldLifecycle
+- Operaciones básicas ScreenshotHighRes
+- Operaciones básicas WorldSettings
+
+### En desarrollo (6)
+
+- Operaciones básicas SourceControl
+- Operaciones básicas PIE PlayMenuNetMode
+- Operaciones básicas PIE PlayMenuPlayerLocation
+- Operaciones básicas PIE PlayMenuPreview
+- Operaciones básicas PIE PlayMenuQuickLaunch
+- Operaciones básicas PIE PlayMenuViewport
+
+### Planificado (12)
+
+- Operaciones básicas ShaderCompile
+- Operaciones básicas Toolchain Archive
+- Operaciones básicas Toolchain BuildCookRun
+- Operaciones básicas Toolchain BuildGraphCook
+- Operaciones básicas Toolchain CookCommandLine
+- Operaciones básicas Toolchain CookOnTheFly
+- Operaciones básicas Toolchain CookParamsManifest
+- Operaciones básicas Toolchain DeployRun
+- Operaciones básicas Toolchain GlobalShaderCook
+- Operaciones básicas Toolchain Package
+- Operaciones básicas Toolchain RunUAT
+- Operaciones básicas Toolchain Stage
 
 > Esta hoja de ruta solo enumera los nombres visibles de los proyectos; los datos exactos de progreso siguen la última instantánea de recopilación.

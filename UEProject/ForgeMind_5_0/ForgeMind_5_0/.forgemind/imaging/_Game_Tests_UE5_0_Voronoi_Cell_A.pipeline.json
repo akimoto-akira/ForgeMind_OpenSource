@@ -1,0 +1,30 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Voronoi_Cell_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "voronoi",
+			"seed": 43,
+			"scale": 0.059999999999999998,
+			"feature": "CellId",
+			"name": "Cells",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "e04876e7e782d55058a9070d9db8af9c",
+	"executor": "forgemind-image-executor-1"
+}

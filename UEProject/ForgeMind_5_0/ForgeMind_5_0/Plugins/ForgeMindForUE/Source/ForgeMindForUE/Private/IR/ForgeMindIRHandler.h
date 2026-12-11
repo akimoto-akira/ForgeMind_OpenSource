@@ -19,6 +19,7 @@
 
 class UObject;
 class UClass;
+class UTexture2D;
 
 // ---------------------------------------------------------------------------
 // Context / result carrier
@@ -205,6 +206,7 @@ TSharedRef<IIRHandler> MakeFoliageIRHandler();        // foliage_type*
 TSharedRef<IIRHandler> MakeGroomIRHandler();          // groom_asset / groom_binding_asset / groom_cache
 TSharedRef<IIRHandler> MakePaper2DIRHandler();        // paper_sprite / paper_flipbook / paper_tile_map
 TSharedRef<IIRHandler> MakeSequencerIRHandler();      // level_sequence / movie_scene_sequence
+TSharedRef<IIRHandler> MakeImageIRHandler();          // texture2d / texture_set (image authoring)
 
 // ---------------------------------------------------------------------------
 // Shared helpers used by every handler
@@ -212,6 +214,9 @@ TSharedRef<IIRHandler> MakeSequencerIRHandler();      // level_sequence / movie_
 
 namespace ForgeMindIR
 {
+	/** Runtime major.minor of the engine this Companion bridge runs in (IR rules.md sections 1.4 and 2.1). Fatal on an invalid extraction. */
+	FString BridgeVersion();
+
 	/** "5.6" vs engine 5.6 -- IR rules.md section 2.1. */
 	bool CheckVersion(const FString& Version, FString& OutError);
 
@@ -249,6 +254,13 @@ namespace ForgeMindIR
 
 	/** Loads an asset from a path that may omit the ".ObjectName" suffix. */
 	UObject* ResolveObjectPath(const FString& Path, UClass* ExpectedClass = nullptr);
+
+	/**
+	 * sha256 of a UTexture2D's mip0 BGRA8 pixels, lowercase hex.
+	 * Shared by the image executor's Source step validation and the editor
+	 * panel's default parameters so an appended Source step executes as-is.
+	 */
+	FString ComputeTextureSourceHash(UTexture2D* Texture);
 
 	bool SaveAssetObject(UObject* Asset);
 	bool DeleteAssetObject(const FString& Path, FString& OutError);

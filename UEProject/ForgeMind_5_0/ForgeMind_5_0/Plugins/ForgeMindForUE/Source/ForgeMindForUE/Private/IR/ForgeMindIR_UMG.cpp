@@ -928,10 +928,16 @@ namespace
 				TEXT("INVALID_VALUE"), FString::Printf(TEXT("negative animation length %f clamped to 0"), Length));
 			Length = 0.0;
 		}
-		// FFrameRate::AsFrameNumber takes a double in 5.0 - it is not the templated member later
-		// versions have, so no explicit type argument may follow the name.
-		const FFrameNumber Duration = Rate.AsFrameNumber(Length);
+		// Playback range frames are in the MovieScene's tick resolution, not its display rate:
+		// AnimationTabSummoner.cpp L573-577 converts seconds with GetTickResolution() and then
+		// mirrors the same span into the editor's WorkStart/WorkEnd, which is what the UMG
+		// animation editor displays as the start/end points.
+		const FFrameRate TickRate = Scene->GetTickResolution();
+		const FFrameNumber Duration = TickRate.AsFrameNumber(Length);
 		Scene->SetPlaybackRange(TRange<FFrameNumber>(FFrameNumber(0), Duration));
+		FMovieSceneEditorData& EditorData = Scene->GetEditorData();
+		EditorData.WorkStart = 0.0;
+		EditorData.WorkEnd = Length;
 		return true;
 	}
 
@@ -1090,12 +1096,12 @@ UObject* FWidgetIRHandler::Create(FIRApplyContext& Ctx)
 		}
 	}
 
-	ApplyGraphs(Ctx);
-
 	// Animations authored from inside this blueprint (the UMG DSL's [WidgetAnimation] members that
 	// carry length / frameRate) are created in the blueprint itself: a widget animation is UMG data
 	// and has no package of its own. The same funnel answers assetType=widget_animation, so the two
-	// doors cannot drift.
+	// doors cannot drift. They are created BEFORE the graphs: a function graph may address an
+	// animation through its same-named generated variable (PlayAnimation(FadeIn), the designer's
+	// own order - animation first, then the graph that uses it).
 	int32 AnimationCount = 0;
 	const TArray<TSharedPtr<FJsonValue>>* Authored = nullptr;
 	if (Ctx.Definition.IsValid() && Ctx.Definition->TryGetArrayField(TEXT("animations"), Authored))
@@ -1116,6 +1122,8 @@ UObject* FWidgetIRHandler::Create(FIRApplyContext& Ctx)
 			}
 		}
 	}
+
+	ApplyGraphs(Ctx);
 
 	const TArray<TSharedPtr<FJsonValue>>* Refs = nullptr;
 	if (Ctx.Definition.IsValid() && Ctx.Definition->TryGetArrayField(TEXT("animationReferences"), Refs))
@@ -1903,14 +1911,18 @@ bool FWidgetIRHandler::Update(UObject* Asset, FIRApplyContext& Ctx)
 			{
 				const FFrameRate Rate = AnimationRate(Ctx.Definition.IsValid() ? Ctx.Definition : Patch);
 				double Length = 0.0;
-				if (ReadJsonNumber(Patch, TEXT("value"), Length) || ReadJsonNumber(Patch, TEXT("length"), Length))
-				{
-					Scene->SetDisplayRate(Rate);
-					const FFrameNumber Duration = Rate.AsFrameNumber(FMath::Max(0.0, Length));
-					Scene->SetPlaybackRange(FFrameNumber(0), Duration.Value);
-					ActualOp = TEXT("replace");
-					bOk = true;
-				}
+			if (ReadJsonNumber(Patch, TEXT("value"), Length) || ReadJsonNumber(Patch, TEXT("length"), Length))
+			{
+				Scene->SetDisplayRate(Rate);
+				const FFrameRate TickRate = Scene->GetTickResolution();
+				const double SafeLength = FMath::Max(0.0, Length);
+				const FFrameNumber Duration = TickRate.AsFrameNumber(SafeLength);
+				Scene->SetPlaybackRange(FFrameNumber(0), Duration.Value);
+				Scene->GetEditorData().WorkStart = 0.0;
+				Scene->GetEditorData().WorkEnd = SafeLength;
+				ActualOp = TEXT("replace");
+				bOk = true;
+			}
 				else
 				{
 					Ctx.Warn(TEXT("INVALID_VALUE"), TEXT("a length patch on widget_animation needs a numeric value"));
@@ -2283,6 +2295,7 @@ TSharedPtr<FJsonObject> FWidgetIRHandler::Read(UObject* Asset, FIRApplyContext& 
 		if (Scene != nullptr)
 		{
 			const FFrameRate Rate = Scene->GetDisplayRate();
+			const FFrameRate TickRate = Scene->GetTickResolution();
 			const TRange<FFrameNumber> Range = Scene->GetPlaybackRange();
 			// TRange in 5.0 offers neither IsInfinite() nor a usable Size() for FFrameNumber (its
 			// Size() is a template on the range's DifferenceType, which frame numbers do not provide),
@@ -2292,7 +2305,7 @@ TSharedPtr<FJsonObject> FWidgetIRHandler::Read(UObject* Asset, FIRApplyContext& 
 			if (Range.HasLowerBound() && Range.HasUpperBound())
 			{
 				const int32 Frames = (Range.GetUpperBoundValue() - Range.GetLowerBoundValue()).Value;
-				Length = static_cast<double>(Frames) * Rate.Denominator / Rate.Numerator;
+				Length = static_cast<double>(Frames) * TickRate.Denominator / TickRate.Numerator;
 			}
 			Definition->SetNumberField(TEXT("length"), Length);
 			TSharedRef<FJsonObject> RateJson = MakeShared<FJsonObject>();

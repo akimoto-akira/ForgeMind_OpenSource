@@ -866,6 +866,12 @@ public static class BlueprintTestHelper
             var def = clone["definition"];
             if (def == null) return clone;
 
+            // cacheHash is cache-consistency evidence, not canonical IR semantics
+            // (image IR rules doc section 4): any legal pixel change alters it. Keeping it in
+            // a mis-touch baseline makes every legitimate rasterizer edit look like
+            // a mismatch. The image-domain A/B helper strips it for the same reason.
+            (def as JsonObject)?.Remove("cacheHash");
+
             foreach (var fn in def["functions"]?.AsArray() ?? new JsonArray())
                 NormalizeIrGraph(fn?["graph"]);
             foreach (var g in def["eventGraphs"]?.AsArray() ?? new JsonArray())
@@ -1123,6 +1129,12 @@ public static class BlueprintTestHelper
             return nodes.Count;
         if (definition["widgetTree"] is JsonArray widgets)
             return widgets.Count;
+        // Pipeline domain (image authoring): the content unit is one pipeline
+        // step. Without this branch every image definition counts 0 and the
+        // cross-channel gate below refuses to compare two assets that are in
+        // fact both fully specified.
+        if (definition["pipeline"] is JsonArray steps)
+            return steps.Count;
         return 0;
     }
 
@@ -1567,9 +1579,13 @@ public static class BlueprintTestHelper
     /// embedded in a property value (a ListView whose entry template is its own blueprint, say)
     /// names its own asset on each side; those self-references are normalised to one token, while
     /// references to any other asset stay compared so a shared-template drift still fails.
+    /// Callers may declare dependency pairs: each pair names the A-side and B-side asset that stand
+    /// for the same dependency. Only the corresponding side's path is canonicalised, so a reference
+    /// to the wrong asset (including the other side's path) still fails the comparison.
     /// </summary>
     public static void ExpectSameWidgetIr(TestContext ctx, string assetPathA, string assetPathB,
-        string widgetName, bool slot = false)
+        string widgetName, bool slot = false,
+        IEnumerable<(string A, string B)>? pairedReferences = null)
     {
         JsonNode? Pick(string path) => slot
             ? FindSlotHolding(ReadWidgetTree(ctx, path), widgetName)
@@ -1582,21 +1598,25 @@ public static class BlueprintTestHelper
             $"one channel: {assetPathA}={(nodeA is not null ? "present" : "absent")}, " +
             $"{assetPathB}={(nodeB is not null ? "present" : "absent")}");
 
-        string jsonA = StripIrChild(nodeA!, assetPathA);
-        string jsonB = StripIrChild(nodeB!, assetPathB);
+        string jsonA = StripIrChild(nodeA!, assetPathA, pairedReferences, sideA: true);
+        string jsonB = StripIrChild(nodeB!, assetPathB, pairedReferences, sideA: false);
         ctx.AssertTrue(jsonA == jsonB,
             $"cross-method IR mismatch for '{widgetName}'{(slot ? " slot" : "")} " +
             $"({assetPathA} vs {assetPathB}):\n  A: {jsonA}\n  B: {jsonB}");
     }
 
     /// <summary>Keeps the attributes only - a nested child widget carries its own asset path.</summary>
-    private static string StripIrChild(JsonNode node, string assetPath)
+    private static string StripIrChild(JsonNode node, string assetPath,
+        IEnumerable<(string A, string B)>? pairedReferences = null, bool sideA = true)
     {
         var clone = JsonNode.Parse(node.ToJsonString())!.AsObject();
         clone.Remove("widget");
         clone.Remove("assetPath");
         clone.Remove("path");
         NormalizeSelfReferences(clone, assetPath);
+        if (pairedReferences is not null)
+            foreach (var pair in pairedReferences)
+                NormalizePairedReferences(clone, sideA ? pair.A : pair.B);
         return clone.ToJsonString();
     }
 
@@ -1628,6 +1648,40 @@ public static class BlueprintTestHelper
                         arr[i] = "<self>";
                     else
                         NormalizeSelfReferences(arr[i], assetPath);
+                }
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Replaces strings that point at one declared dependency asset with a stable token. Cross-method
+    /// pairs build their dependencies under different A/B names; from the widget's point of view those
+    /// two assets are one input. Normalising only the current side's declared path keeps a reference to
+    /// the other side (or to any unrelated asset) as a visible mismatch.
+    /// </summary>
+    private static void NormalizePairedReferences(JsonNode? node, string referencePath)
+    {
+        if (string.IsNullOrEmpty(referencePath)) return;
+
+        bool IsPaired(string? s) => s is not null && s.Contains(referencePath, StringComparison.Ordinal);
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var kvp in obj.ToList())
+                {
+                    if (kvp.Value is JsonValue value && value.TryGetValue(out string? text) && IsPaired(text))
+                        obj[kvp.Key] = "<paired>";
+                    else
+                        NormalizePairedReferences(kvp.Value, referencePath);
+                }
+                break;
+            case JsonArray arr:
+                for (int i = 0; i < arr.Count; i++)
+                {
+                    if (arr[i] is JsonValue value && value.TryGetValue(out string? text) && IsPaired(text))
+                        arr[i] = "<paired>";
+                    else
+                        NormalizePairedReferences(arr[i], referencePath);
                 }
                 break;
         }

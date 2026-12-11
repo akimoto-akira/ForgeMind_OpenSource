@@ -1,30 +1,31 @@
 # Roadmap di sviluppo di ForgeMind
 
-Questa roadmap mostra l'avanzamento delle capacità di generazione asset di ForgeMind, raggruppate per dominio e stato, e viene aggiornata con il procedere dello sviluppo. Fonte dei dati: snapshot dei materiali dello Step 3 (eseguito il 2026-11-23).
+Questa roadmap mostra l'avanzamento delle capacità di generazione asset di ForgeMind, raggruppate per dominio e stato, e viene aggiornata con il procedere dello sviluppo. Fonte dei dati: snapshot dei materiali dello Step 3 (eseguito il 2026-12-07).
 
 ## Panoramica
 
 | Stato | Quantità |
 | --- | ---: |
-| Completato | 127 |
-| In sviluppo | 12 |
-| Pianificato | 56 |
-| Totale | 195 |
+| Completato | 173 |
+| In sviluppo | 6 |
+| Pianificato | 72 |
+| Totale | 251 |
 
 ## Per dominio
 
 | Dominio | Completato | In sviluppo | Pianificato |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Materiale | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Modellazione personaggi | 0 | 0 | 19 |
-| Modellazione hard surface | 0 | 0 | 18 |
-| Infrastruttura | 0 | 11 | 0 |
+| Modellazione hard surface | 0 | 0 | 19 |
+| Creazione di immagini | 0 | 0 | 22 |
+| Infrastruttura | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Completato (72)
+### Completato (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 - Blueprint binding evento di istanza
 - Blueprint disegno di debug
 - Blueprint nodo di selezione
-
-### In sviluppo (1)
-
 - Blueprint RuntimeComponent
 
 ## Materiale
@@ -165,7 +163,7 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 
 ## UMG
 
-### Pianificato (19)
+### Completato (19)
 
 - UMG tipi di patch e semantica degli errori
 - UMG animazione dei widget
@@ -213,12 +211,14 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 
 ## Modellazione hard surface
 
-### Pianificato (18)
+### Pianificato (19)
 
+- Hard Surface modalità editor UE
 - Hard Surface array
 - Hard Surface bevel
 - Hard Surface boolean
 - Hard Surface bridge
+- Hard Surface IR canonico e convenzione A/B
 - Hard Surface create
 - Hard Surface deform
 - Hard Surface extrude
@@ -229,25 +229,90 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 - Hard Surface solidify
 - Hard Surface subdivide
 - Hard Surface transform
-- Hard Surface posizionamento nel livello / posizionamento massivo
-- Hard Surface creazione di primitive e output StaticMesh
-- Hard Surface pipeline di operazioni combinate
+- Hard Surface primitive e StaticMesh
 - Hard Surface dichiarazione della pipeline
+- Hard Surface pipeline combinata
+
+## Creazione di immagini
+
+### Pianificato (22)
+
+- Creazione di immagini Blend
+- Creazione di immagini ChannelPack
+- Creazione di immagini DrawEllipse
+- Creazione di immagini DrawLine
+- Creazione di immagini DrawPolygon
+- Creazione di immagini DrawRect
+- Creazione di immagini DrawTriangle
+- Creazione di immagini FillRect
+- Creazione di immagini Gradient
+- Creazione di immagini HeightField
+- Creazione di immagini HeightToNormal
+- Creazione di immagini Map
+- Creazione di immagini Noise
+- Creazione di immagini PoissonScatter
+- Creazione di immagini Source
+- Creazione di immagini Text
+- Creazione di immagini modalità editor UE
+- Creazione di immagini Voronoi
+- Creazione di immagini IR canonico e convenzione A/B
+- Creazione di immagini texture2d e texture_set
+- Creazione di immagini tela e impostazioni di output
+- Creazione di immagini pipeline combinata
 
 ## Infrastruttura
 
-### In sviluppo (11)
+### Completato (26)
 
 - Fondamenti del motore Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Operazioni di base ActorSelectionTransform
+- Operazioni di base ActorSpawnDestroyDuplicate
+- Operazioni di base AssetDuplicateDeleteRename
+- Operazioni di base AssetImportExport
+- Operazioni di base AssetMetadataReferencers
+- Operazioni di base AssetQueryAndLoad
+- Operazioni di base AssetSave
+- Operazioni di base AutomationDriver
+- Operazioni di base AutomationTestEntry
+- Operazioni di base ConfigProjectSettings
+- Operazioni di base ConsoleExec
+- Operazioni di base HotReload
+- Operazioni di base LevelCreateLoadSave
+- Operazioni di base LiveCoding
+- Operazioni di base LogMessageLog
+- Operazioni di base Overview
+- Operazioni di base PIE NewProcessLauncher
+- Operazioni di base PIE ParamsNetMode
+- Operazioni di base PIE PauseResumeLateJoin
+- Operazioni di base PIE PlayFromHere
+- Operazioni di base PIE SIE
+- Operazioni di base PIE StartStop
+- Operazioni di base PIE WorldLifecycle
+- Operazioni di base ScreenshotHighRes
+- Operazioni di base WorldSettings
+
+### In sviluppo (6)
+
+- Operazioni di base SourceControl
+- Operazioni di base PIE PlayMenuNetMode
+- Operazioni di base PIE PlayMenuPlayerLocation
+- Operazioni di base PIE PlayMenuPreview
+- Operazioni di base PIE PlayMenuQuickLaunch
+- Operazioni di base PIE PlayMenuViewport
+
+### Pianificato (12)
+
+- Operazioni di base ShaderCompile
+- Operazioni di base Toolchain Archive
+- Operazioni di base Toolchain BuildCookRun
+- Operazioni di base Toolchain BuildGraphCook
+- Operazioni di base Toolchain CookCommandLine
+- Operazioni di base Toolchain CookOnTheFly
+- Operazioni di base Toolchain CookParamsManifest
+- Operazioni di base Toolchain DeployRun
+- Operazioni di base Toolchain GlobalShaderCook
+- Operazioni di base Toolchain Package
+- Operazioni di base Toolchain RunUAT
+- Operazioni di base Toolchain Stage
 
 > Questa roadmap elenca solo i nomi visualizzati dei progetti; i dati esatti di avanzamento seguono l'ultimo snapshot di raccolta.

@@ -9,6 +9,7 @@ using Task = System.Threading.Tasks.Task;
 // =========================================================================
 // No. 1 - Engine List (Base) - list all locally installed Unreal engines
 // =========================================================================
+// [VISUAL-PASS] 2026-11-29 no IR to diff; ran Base group by hand and checked every engine visually
 
 public sealed class Engine_List : ITestCase
 {

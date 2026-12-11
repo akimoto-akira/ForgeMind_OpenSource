@@ -25,18 +25,6 @@
 
 namespace
 {
-	FString EngineMajorMinor()
-	{
-		static FString Cached;
-		if (Cached.IsEmpty())
-		{
-			Cached = FString::Printf(TEXT("%d.%d"),
-				FEngineVersion::Current().GetMajor(),
-				FEngineVersion::Current().GetMinor());
-		}
-		return Cached;
-	}
-
 	// Writing a package to disk moved to ForgeMindBlueprintUtils::SaveLoadedPackage. It used to live
 	// here as a file-local copy while the save_asset command carried a second one, and the two had
 	// drifted: the named failure text added here never reached the path the tests actually call.
@@ -64,6 +52,22 @@ bool IIRHandler::CompileAsset(UObject* Asset, FIRApplyContext& Ctx)
 // Shell validation (IR rules.md section 2)
 // ---------------------------------------------------------------------------
 
+FString ForgeMindIR::BridgeVersion()
+{
+	static FString Cached;
+	if (Cached.IsEmpty())
+	{
+		const uint32 Major = FEngineVersion::Current().GetMajor();
+		const uint32 Minor = FEngineVersion::Current().GetMinor();
+		if (Major == 0)
+		{
+			UE_LOG(LogTemp, Fatal, TEXT("ForgeMind IR version extraction failed: invalid engine version %u.%u"), Major, Minor);
+		}
+		Cached = FString::Printf(TEXT("%u.%u"), Major, Minor);
+	}
+	return Cached;
+}
+
 bool ForgeMindIR::CheckVersion(const FString& Version, FString& OutError)
 {
 	if (Version.IsEmpty())
@@ -71,7 +75,7 @@ bool ForgeMindIR::CheckVersion(const FString& Version, FString& OutError)
 		OutError = TEXT("missing version");
 		return false;
 	}
-	const FString EngineVersion = EngineMajorMinor();
+	const FString EngineVersion = BridgeVersion();
 	if (!Version.Equals(EngineVersion, ESearchCase::IgnoreCase))
 	{
 		OutError = FString::Printf(TEXT("IR version %s incompatible with engine %s"), *Version, *EngineVersion);

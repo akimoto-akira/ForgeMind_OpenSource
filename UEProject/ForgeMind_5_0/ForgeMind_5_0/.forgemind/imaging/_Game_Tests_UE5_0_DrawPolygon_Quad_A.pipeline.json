@@ -1,0 +1,35 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawPolygon_Quad_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_polygon",
+			"points": [
+				[ 64, 64 ],
+				[ 448, 64 ],
+				[ 448, 448 ],
+				[ 64, 448 ]
+			],
+			"color": [ 0.80000000000000004, 0.20000000000000001, 0.20000000000000001, 1 ],
+			"fill": true,
+			"name": "Quad",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "a0a6749f2e58d2e2a8003702504955ca",
+	"executor": "forgemind-image-executor-1"
+}

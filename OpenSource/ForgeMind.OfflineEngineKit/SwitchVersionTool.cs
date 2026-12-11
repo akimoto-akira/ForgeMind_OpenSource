@@ -37,12 +37,6 @@ public class SwitchVersionTool : ITool
     private const string UnrealVersionSelectorPath =
         @"C:\Program Files (x86)\Epic Games\Launcher\Engine\Binaries\Win64\UnrealVersionSelector.exe";
 
-    /// <summary>
-    /// Wait limit for the switch process. The official dialog is interactive
-    /// and the following conversion may run several minutes.
-    /// </summary>
-    private static readonly TimeSpan SwitchVersionTimeout = TimeSpan.FromMinutes(10);
-
     public string Description =>
         "Launch the official Unreal version switch dialog to change the engine version of an Unreal Engine project. " +
         "Requires the 'path' parameter — either the .uproject file or the folder containing it. " +
@@ -136,9 +130,7 @@ public class SwitchVersionTool : ITool
             if (process == null)
                 return ToolResult.Failed("Failed to start UnrealVersionSelector.exe");
 
-            if (!process.WaitForExit(SwitchVersionTimeout))
-                return ToolResult.Failed(
-                    $"UnrealVersionSelector.exe did not finish within {SwitchVersionTimeout.TotalMinutes:0} minutes");
+            process.WaitForExit();
 
             if (process.ExitCode != 0)
                 return ToolResult.Failed(

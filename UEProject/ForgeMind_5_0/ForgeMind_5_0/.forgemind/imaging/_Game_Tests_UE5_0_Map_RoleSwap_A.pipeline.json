@@ -1,0 +1,40 @@
+{
+	"assetType": "texture_set",
+	"path": "/Game/Tests/UE5_0/Map_RoleSwap_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 4,
+			"scale": 0.10000000000000001,
+			"octaves": 3,
+			"name": "Data",
+			"stepId": "step-1"
+		}
+	],
+	"maps": [
+		{
+			"role": "AO",
+			"source": "Data",
+			"srgb": false,
+			"compression": "Masks",
+			"suffix": "_AO"
+		}
+	],
+	"cacheHash": "0fe7a589c7af123ef0a87042f29f27c4",
+	"executor": "forgemind-image-executor-1"
+}

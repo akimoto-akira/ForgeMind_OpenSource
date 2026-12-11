@@ -1,0 +1,32 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/IR_Seed_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"compression": "Masks",
+		"mip_gen": true
+	},
+	"pipeline": [
+		{
+			"op": "poisson_scatter",
+			"count": 64,
+			"seed": 23,
+			"radius_range": [ 8, 16 ],
+			"aspect_range": [ 0.80000000000000004, 1.2 ],
+			"shape": "Ellipse",
+			"name": "Cells",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "c4ece1908a38d42e4b80ea95bd8a7c0a",
+	"executor": "forgemind-image-executor-1"
+}

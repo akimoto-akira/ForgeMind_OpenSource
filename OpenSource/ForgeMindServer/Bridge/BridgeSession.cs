@@ -5,7 +5,9 @@ using ForgeMind.Scan.Abstractions;
 using ForgeMindServer.Abstractions;
 
 using System.Collections.Concurrent;
+using System.Management;
 using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using ForgeMindServer.Compat;
 
@@ -88,6 +90,11 @@ public sealed class BridgeSession : IDisposable
             ProjectFile = payload.TryGetProperty("projectFile", out JsonElement pf) ? pf.GetString() ?? "" : "";
             EngineVersion = payload.TryGetProperty("engineVersion", out JsonElement ev) ? ev.GetString() ?? "" : "";
             EditorPid = payload.TryGetProperty("pid", out JsonElement pid) && pid.TryGetInt32(out int pidValue) ? pidValue : 0;
+
+            // The companion reports FPaths::GetProjectFilePath(), which is relative to the
+            // editor process working directory. Store the absolute path instead so every
+            // consumer (project lookup, scan queue, UAT/build tools) sees a stable path.
+            ProjectFile = ResolveAbsoluteProjectPath(ProjectFile, EditorPid);
             Commands = payload.TryGetProperty("commands", out JsonElement commands) && commands.ValueKind == JsonValueKind.Array
                 ? commands.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).ToArray()
                 : [];
@@ -206,6 +213,79 @@ public sealed class BridgeSession : IDisposable
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(timeout);
         return await FrameCodec.ReadFrameAsync(_stream, timeoutCts.Token);
+    }
+
+    /// <summary>
+    /// Resolves the companion-reported project path to an absolute path. The companion
+    /// reports FPaths::GetProjectFilePath(), which is relative to the editor process
+    /// working directory, so Path.GetFullPath on the host would resolve against the
+    /// wrong base. The editor command line carries the .uproject as an absolute path,
+    /// which is authoritative; fall back to the reported value when it cannot be read.
+    /// </summary>
+    private string ResolveAbsoluteProjectPath(string reported, int editorPid)
+    {
+        if (string.IsNullOrWhiteSpace(reported))
+            return reported;
+
+        if (Path.IsPathRooted(reported))
+            return Path.GetFullPath(reported);
+
+        if (editorPid <= 0 || !OperatingSystem.IsWindows())
+            return reported;
+
+        string? executablePath = null;
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                $"SELECT CommandLine, ExecutablePath FROM Win32_Process WHERE ProcessId = {editorPid}");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                executablePath = obj["ExecutablePath"]?.ToString();
+                string? commandLine = obj["CommandLine"]?.ToString();
+                if (string.IsNullOrEmpty(commandLine))
+                    continue;
+
+                // Editor mode passes the .uproject absolute path as a quoted argument.
+                foreach (Match match in Regex.Matches(commandLine, "\"([^\"]+\\.uproject)\"", RegexOptions.IgnoreCase))
+                {
+                    string candidate = match.Groups[1].Value;
+                    if (File.Exists(candidate))
+                        return Path.GetFullPath(candidate);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn(null, "[Bridge] Could not read editor process info for PID {0}: {1}",
+                editorPid, ex.Message);
+        }
+
+        // Fallback: the reported path is relative to the editor process working directory,
+        // which the launcher sets to the engine installation root. Derive that root from
+        // UnrealEditor.exe's location (<Engine>/Engine/Binaries/Win64) and resolve there.
+        if (!string.IsNullOrEmpty(executablePath))
+        {
+            try
+            {
+                var exe = new FileInfo(executablePath);
+                DirectoryInfo? engineRoot = exe.Directory?.Parent?.Parent?.Parent;
+                if (engineRoot != null)
+                {
+                    string resolved = Path.GetFullPath(reported, engineRoot.FullName);
+                    if (File.Exists(resolved))
+                        return resolved;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn(null, "[Bridge] Could not resolve project path from editor executable '{0}': {1}",
+                    executablePath, ex.Message);
+            }
+        }
+
+        _logger.Warn(null, "[Bridge] Could not resolve an absolute project path for PID {0}; keeping reported path '{1}'",
+            editorPid, reported);
+        return reported;
     }
 
     public void Dispose()

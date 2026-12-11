@@ -1,0 +1,33 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Text_Hash_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 256,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "text",
+			"text": "FORGEMIND",
+			"font_path": "/Engine/EngineFonts/Roboto",
+			"font_hash": "sha256:8bf6b2a94e06b44a8e775d0c5cd88f80fababc45c7b69d2b4e7348e22a32d349",
+			"size": 48,
+			"color": [ 1, 1, 1, 1 ],
+			"position": [ 32, 48 ],
+			"name": "Label",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "6b3594fec1bfee9075a1872607257adb",
+	"executor": "forgemind-image-executor-1"
+}

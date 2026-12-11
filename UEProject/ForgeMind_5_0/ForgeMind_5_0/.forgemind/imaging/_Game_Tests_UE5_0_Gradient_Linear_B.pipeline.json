@@ -1,0 +1,38 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Gradient_Linear_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "gradient",
+			"type": "Linear",
+			"from": [ 0, 1 ],
+			"to": [ 1, 0 ],
+			"stops": [
+				[ 0,
+					[ 0.10000000000000001, 0.10000000000000001, 0.10000000000000001, 1 ]
+				],
+				[ 1,
+					[ 0.80000000000000004, 0.69999999999999996, 0.5, 1 ]
+				]
+			],
+			"name": "Sand",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "ec015d18affb3f3e98ceb3ede8657f7e",
+	"executor": "forgemind-image-executor-1"
+}

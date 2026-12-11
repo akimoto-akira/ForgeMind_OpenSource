@@ -108,14 +108,59 @@ public:
 	TSharedPtr<FJsonObject> HandleGetStatus(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleOpenAsset(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleExecConsole(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleHotReload(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleLiveCoding(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleQuitEditor(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleListClassHierarchy(const TSharedPtr<FJsonObject>& Payload);
+	/** Read-only: enumerates DSL-visible UENUMs and their members (image domain + shared). */
+	TSharedPtr<FJsonObject> HandleListEnums(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleGetCurrentLevel(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleCreateLevel(const TSharedPtr<FJsonObject>& Payload);
+	// Level load / save vocabulary (No. 163): open one map as the editor world,
+	// save the current editor world, and save every dirty editor level package.
+	TSharedPtr<FJsonObject> HandleLoadLevel(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSaveCurrentLevel(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSaveAllDirtyLevels(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleSetPie(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandlePiePause(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandlePieResume(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandlePieLateJoin(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandlePieGetWorlds(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandlePieLifecycleSubscribe(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleGetPieProcesses(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleListLevelActors(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleGetActorDetails(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleDeleteActor(const TSharedPtr<FJsonObject>& Payload);
+	/** Duplicates one actor in the current level via UEditorActorSubsystem. */
+	TSharedPtr<FJsonObject> HandleDuplicateActor(const TSharedPtr<FJsonObject>& Payload);
+	// Level actor selection / transform vocabulary (No. 165): read and set the
+	// editor's actor selection, clear it, and set actor / component transforms.
+	TSharedPtr<FJsonObject> HandleGetSelectedLevelActors(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSetSelectedLevelActors(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleClearActorSelection(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSetActorTransform(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSetComponentTransform(const TSharedPtr<FJsonObject>& Payload);
+	// World settings vocabulary (No. 166): read the current level's
+	// AWorldSettings and write one of its reflected properties.
+	TSharedPtr<FJsonObject> HandleGetWorldSettings(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSetWorldSettingsProperty(const TSharedPtr<FJsonObject>& Payload);
+	// Automation framework entry vocabulary (No. 169): enumerate registered
+	// automation tests with a filter and run them on this editor instance.
+	TSharedPtr<FJsonObject> HandleAutomationListTests(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleAutomationRunTests(const TSharedPtr<FJsonObject>& Payload);
+	// Automation driver vocabulary (No. 170): enable + create the Slate input
+	// driver, locate widgets by locator string, destroy to restore input.
+	TSharedPtr<FJsonObject> HandleAutomationDriverCreate(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleAutomationDriverFind(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleAutomationDriverDestroy(const TSharedPtr<FJsonObject>& Payload);
+	// Editor session commands (common ground contract section 4): stepId-addressed pipeline edits
+	// over the .forgemind/ editor-state snapshots, shared across IR domains.
+	TSharedPtr<FJsonObject> HandleIrListSteps(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleIrSetStepParam(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleIrAddStep(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleIrRemoveStep(const TSharedPtr<FJsonObject>& Payload);
+	/** Reorders one step to a 0-based position (editor panel context menu). */
+	TSharedPtr<FJsonObject> HandleIrMoveStep(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleSpawnActor(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleSetActorProperty(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleCreateBlueprint(const TSharedPtr<FJsonObject>& Payload);
@@ -138,6 +183,26 @@ public:
 	TSharedPtr<FJsonObject> HandleScanAssets(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleListAssets(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleGetAssetInfo(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleLoadAsset(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleAssetDuplicate(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleAssetRename(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleAssetImportTasks(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleAssetImportFormats(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleMessageLogWrite(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleMessageLogOpen(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleOutputLogFocus(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleConfigGet(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleConfigSet(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSourceControlIsEnabled(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSourceControlQueryState(const TSharedPtr<FJsonObject>& Payload);
+	// Asset metadata and referencer inspection vocabulary (No. 162): tag read /
+	// write on a package's UMetaData, hard+soft referencer listing, and a
+	// content browser sync to make created assets visible.
+	TSharedPtr<FJsonObject> HandleSetAssetMetadata(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleGetAssetMetadata(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleRemoveAssetMetadata(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleFindAssetReferencers(const TSharedPtr<FJsonObject>& Payload);
+	TSharedPtr<FJsonObject> HandleSyncBrowserToAssets(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleAddBlueprintVariable(const TSharedPtr<FJsonObject>& Payload);
 	// Event dispatcher management (add / bind / unbind / broadcast)
 	TSharedPtr<FJsonObject> HandleAddEventDispatcher(const TSharedPtr<FJsonObject>& Payload);
@@ -213,6 +278,8 @@ public:
 
 	// Screenshot capture
 	TSharedPtr<FJsonObject> HandleTakeScreenshot(const TSharedPtr<FJsonObject>& Payload);
+	/** High-resolution viewport capture via the editor's HighResShot config. */
+	TSharedPtr<FJsonObject> HandleHighResShot(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleListWindows(const TSharedPtr<FJsonObject>& Payload);
 
 	/**

@@ -1,30 +1,31 @@
 # ForgeMind 開発ロードマップ
 
-このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-11-23 実行）。
+このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-12-07 実行）。
 
 ## 概要
 
 | ステータス | 件数 |
 | --- | ---: |
-| 完了 | 127 |
-| 開発中 | 12 |
-| 計画中 | 56 |
-| 合計 | 195 |
+| 完了 | 173 |
+| 開発中 | 6 |
+| 計画中 | 72 |
+| 合計 | 251 |
 
 ## 分野別
 
 | 分野 | 完了 | 開発中 | 計画中 |
 | --- | ---: | ---: | ---: |
-| ブループリント | 72 | 1 | 0 |
+| ブループリント | 73 | 0 | 0 |
 | マテリアル | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | キャラクターモデリング | 0 | 0 | 19 |
-| ハードサーフェスモデリング | 0 | 0 | 18 |
-| インフラストラクチャ | 0 | 11 | 0 |
+| ハードサーフェスモデリング | 0 | 0 | 19 |
+| 画像制作 | 0 | 0 | 22 |
+| インフラストラクチャ | 26 | 6 | 12 |
 
 ## ブループリント
 
-### 完了（72）
+### 完了（73）
 
 - ブループリント ArrayOps
 - ブループリント AsyncLoad
@@ -98,9 +99,6 @@
 - ブループリント インスタンスイベントのバインド
 - ブループリント デバッグ描画
 - ブループリント セレクトノード
-
-### 開発中（1）
-
 - ブループリント RuntimeComponent
 
 ## マテリアル
@@ -165,7 +163,7 @@
 
 ## UMG
 
-### 計画中（19）
+### 完了（19）
 
 - UMG パッチ型とエラーセマンティクス
 - UMG Widget アニメーション
@@ -213,12 +211,14 @@
 
 ## ハードサーフェスモデリング
 
-### 計画中（18）
+### 計画中（19）
 
+- ハードサーフェス UE エディットモード
 - ハードサーフェス array
 - ハードサーフェス bevel
 - ハードサーフェス boolean
 - ハードサーフェス bridge
+- ハードサーフェス canonical IR と A/B 口径
 - ハードサーフェス create
 - ハードサーフェス deform
 - ハードサーフェス extrude
@@ -229,25 +229,90 @@
 - ハードサーフェス solidify
 - ハードサーフェス subdivide
 - ハードサーフェス transform
-- ハードサーフェス レベル配置 / 一括配置
-- ハードサーフェス プリミティブ作成と StaticMesh 出力
-- ハードサーフェス 複数操作の組み合わせパイプライン
+- ハードサーフェス プリミティブと StaticMesh
 - ハードサーフェス パイプライン宣言
+- ハードサーフェス 組み合わせパイプライン
+
+## 画像制作
+
+### 計画中（22）
+
+- 画像制作 Blend
+- 画像制作 ChannelPack
+- 画像制作 DrawEllipse
+- 画像制作 DrawLine
+- 画像制作 DrawPolygon
+- 画像制作 DrawRect
+- 画像制作 DrawTriangle
+- 画像制作 FillRect
+- 画像制作 Gradient
+- 画像制作 HeightField
+- 画像制作 HeightToNormal
+- 画像制作 Map
+- 画像制作 Noise
+- 画像制作 PoissonScatter
+- 画像制作 Source
+- 画像制作 Text
+- 画像制作 UE エディットモード
+- 画像制作 Voronoi
+- 画像制作 canonical IR と A/B 口径
+- 画像制作 texture2d と texture_set
+- 画像制作 キャンバスと出力設定
+- 画像制作 組み合わせパイプライン
 
 ## インフラストラクチャ
 
-### 開発中（11）
+### 完了（26）
 
 - エンジン基礎 Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- 基本操作 ActorSelectionTransform
+- 基本操作 ActorSpawnDestroyDuplicate
+- 基本操作 AssetDuplicateDeleteRename
+- 基本操作 AssetImportExport
+- 基本操作 AssetMetadataReferencers
+- 基本操作 AssetQueryAndLoad
+- 基本操作 AssetSave
+- 基本操作 AutomationDriver
+- 基本操作 AutomationTestEntry
+- 基本操作 ConfigProjectSettings
+- 基本操作 ConsoleExec
+- 基本操作 HotReload
+- 基本操作 LevelCreateLoadSave
+- 基本操作 LiveCoding
+- 基本操作 LogMessageLog
+- 基本操作 Overview
+- 基本操作 PIE NewProcessLauncher
+- 基本操作 PIE ParamsNetMode
+- 基本操作 PIE PauseResumeLateJoin
+- 基本操作 PIE PlayFromHere
+- 基本操作 PIE SIE
+- 基本操作 PIE StartStop
+- 基本操作 PIE WorldLifecycle
+- 基本操作 ScreenshotHighRes
+- 基本操作 WorldSettings
+
+### 開発中（6）
+
+- 基本操作 SourceControl
+- 基本操作 PIE PlayMenuNetMode
+- 基本操作 PIE PlayMenuPlayerLocation
+- 基本操作 PIE PlayMenuPreview
+- 基本操作 PIE PlayMenuQuickLaunch
+- 基本操作 PIE PlayMenuViewport
+
+### 計画中（12）
+
+- 基本操作 ShaderCompile
+- 基本操作 Toolchain Archive
+- 基本操作 Toolchain BuildCookRun
+- 基本操作 Toolchain BuildGraphCook
+- 基本操作 Toolchain CookCommandLine
+- 基本操作 Toolchain CookOnTheFly
+- 基本操作 Toolchain CookParamsManifest
+- 基本操作 Toolchain DeployRun
+- 基本操作 Toolchain GlobalShaderCook
+- 基本操作 Toolchain Package
+- 基本操作 Toolchain RunUAT
+- 基本操作 Toolchain Stage
 
 > このロードマップはプロジェクトの表示名のみを記載しており、詳細な進捗データは最新の素材収集スナップショットに従います。

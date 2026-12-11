@@ -1,0 +1,40 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawLine_Multi_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_line",
+			"from": [ 0, 0 ],
+			"to": [ 512, 0 ],
+			"color": [ 1, 0, 0, 1 ],
+			"thickness": 2,
+			"name": "Top",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_line",
+			"from": [ 0, 512 ],
+			"to": [ 512, 512 ],
+			"color": [ 0, 0, 1, 1 ],
+			"thickness": 2,
+			"name": "Bottom",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "1e5c492d1af096816d569210d6ec68dd",
+	"executor": "forgemind-image-executor-1"
+}

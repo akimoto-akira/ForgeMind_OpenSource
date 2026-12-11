@@ -36,9 +36,6 @@ public class BuildTool : ITool
 
     /// <summary>Engine-agnostic tool name.</summary>
     public string Name => "build";
-    /// <summary>Hard wait limit — a full rebuild of a large project can be long, but never unbounded.</summary>
-    private static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(30);
-
     /// <summary>Maximum error lines echoed back into a failed result.</summary>
     private const int MaxErrorLines = 30;
 
@@ -232,12 +229,9 @@ public class BuildTool : ITool
             Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
             Task<string> stderrTask = process.StandardError.ReadToEndAsync();
 
-            if (!process.WaitForExit(BuildTimeout))
-            {
-                try { process.Kill(entireProcessTree: true); } catch { /* already gone */ }
-                return ToolResult.Failed(
-                    $"Build of '{targetName}' did not finish within {BuildTimeout.TotalMinutes:0} minutes and was terminated");
-            }
+            // No tool-level timeout: the host's MCP layer moves slow tools into
+            // the long-task background automatically.
+            process.WaitForExit();
 
             string stdout = stdoutTask.GetAwaiter().GetResult();
             string stderr = stderrTask.GetAwaiter().GetResult();

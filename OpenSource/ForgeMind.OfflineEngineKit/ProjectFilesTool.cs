@@ -124,12 +124,6 @@ public sealed class ProjectFilesTool : ITool
     private const string UnrealVersionSelectorPath =
         @"C:\Program Files (x86)\Epic Games\Launcher\Engine\Binaries\Win64\UnrealVersionSelector.exe";
 
-    /// <summary>
-    /// Generous wait limit for the regeneration, which normally runs tens of seconds to
-    /// several minutes.
-    /// </summary>
-    private static readonly TimeSpan RegenerationTimeout = TimeSpan.FromMinutes(10);
-
     private static ToolResult Regenerate(FileInfo projectFile)
     {
         if (!File.Exists(UnrealVersionSelectorPath))
@@ -148,9 +142,7 @@ public sealed class ProjectFilesTool : ITool
             if (process == null)
                 return ToolResult.Failed("Failed to start UnrealVersionSelector.exe");
 
-            if (!process.WaitForExit(RegenerationTimeout))
-                return ToolResult.Failed(
-                    $"UnrealVersionSelector.exe did not finish within {RegenerationTimeout.TotalMinutes:0} minutes");
+            process.WaitForExit();
 
             if (process.ExitCode != 0)
                 return ToolResult.Failed(

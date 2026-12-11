@@ -1,0 +1,38 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/HeightNormal_Strength_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Normalmap"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 12,
+			"scale": 0.10000000000000001,
+			"octaves": 3,
+			"name": "Height",
+			"stepId": "step-1"
+		},
+		{
+			"op": "height_to_normal",
+			"source": "Height",
+			"strength": 1.2,
+			"name": "Normal",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "e3f9117fa9a9c85d44826125e592d643",
+	"executor": "forgemind-image-executor-1"
+}

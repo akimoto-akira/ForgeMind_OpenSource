@@ -1,0 +1,32 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawEllipse_Segments_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_ellipse",
+			"center": [ 256, 256 ],
+			"radius": [ 160, 96 ],
+			"segments": 32,
+			"color": [ 1, 1, 0, 1 ],
+			"fill": false,
+			"name": "Ring",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "aba1e6f1da22ec888cabba7492ca1b5d",
+	"executor": "forgemind-image-executor-1"
+}

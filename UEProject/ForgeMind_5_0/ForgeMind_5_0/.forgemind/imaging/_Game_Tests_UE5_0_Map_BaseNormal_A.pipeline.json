@@ -1,0 +1,60 @@
+{
+	"assetType": "texture_set",
+	"path": "/Game/Tests/UE5_0/Map_BaseNormal_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 512, 512 ],
+			"color": [ 0.40000000000000002, 0.29999999999999999, 0.20000000000000001, 1 ],
+			"name": "Color",
+			"stepId": "step-1"
+		},
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 4,
+			"scale": 0.10000000000000001,
+			"octaves": 3,
+			"name": "Height",
+			"stepId": "step-2"
+		},
+		{
+			"op": "height_to_normal",
+			"source": "Height",
+			"strength": 0.5,
+			"name": "Normal",
+			"stepId": "step-3"
+		}
+	],
+	"maps": [
+		{
+			"role": "BaseColor",
+			"source": "Color",
+			"srgb": true,
+			"suffix": "_D"
+		},
+		{
+			"role": "Normal",
+			"source": "Normal",
+			"srgb": false,
+			"compression": "Normalmap",
+			"suffix": "_N"
+		}
+	],
+	"cacheHash": "ce23d0681a78e9d3e79e580d88e1c45e",
+	"executor": "forgemind-image-executor-1"
+}

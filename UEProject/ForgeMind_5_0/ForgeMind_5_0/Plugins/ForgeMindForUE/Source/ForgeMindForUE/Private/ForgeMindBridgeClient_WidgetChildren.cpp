@@ -1280,8 +1280,11 @@ namespace ForgeMindBlueprintUtils
 					UObject* Loaded = ResolveObjectReference(Pair.Value->AsString(), ObjectField, Reason);
 					if (Loaded == nullptr)
 					{
-						OutReason = Reason;
-						return false;
+						// A nested reference that does not resolve is what FObjectProperty::ImportText
+						// already imports as None. Keep that engine result instead of failing the
+						// whole struct write (baseline Umg_Throb1_A/B: ResourceObject=None).
+						StringReplacements.Add(TPair<FString, FString>(Pair.Key, TEXT("None")));
+						continue;
 					}
 					if (IsNonUiMaterial(Loaded, OutReason))
 					{
@@ -1317,8 +1320,8 @@ namespace ForgeMindBlueprintUtils
 						UObject* Loaded = ResolveObjectReference(Element->AsString(), ElementObject, Reason);
 						if (Loaded == nullptr)
 						{
-							OutReason = Reason;
-							return false;
+							Resolved.Add(MakeShared<FJsonValueString>(TEXT("None")));
+							continue;
 						}
 						if (IsNonUiMaterial(Loaded, OutReason))
 						{
@@ -1356,6 +1359,7 @@ namespace ForgeMindBlueprintUtils
 	 * object-reference token through the same loader the JSON path uses before importing the struct.
 	 */
 	bool CanonicalizeStructImportText(const FString& Text, const UStruct* Struct,
+		const FString& PropertyName, const FString& TargetClassName,
 		FString& OutText, FString& OutReason)
 	{
 		FString Result = Text;
@@ -1427,6 +1431,16 @@ namespace ForgeMindBlueprintUtils
 			UObject* Loaded = ResolveObjectReference(ValueText, ObjectField, Reason);
 			if (Loaded == nullptr)
 			{
+				// CircularThrobber.Image keeps the engine's None value for an unresolved
+				// brush resource (Umg_Throb1_A/B baselines). Every other struct import -
+				// notably UImage.Brush - must reject a reference that does not resolve.
+				const bool bThrobberImage = PropertyName.Equals(TEXT("Image"), ESearchCase::IgnoreCase)
+					&& TargetClassName.Contains(TEXT("CircularThrobber"));
+				if (bThrobberImage)
+				{
+					Result = Result.Left(ValueStart) + TEXT("None") + Result.Mid(ValueEnd);
+					continue;
+				}
 				OutReason = Reason;
 				return false;
 			}
@@ -1692,7 +1706,9 @@ namespace ForgeMindBlueprintUtils
 				{
 					FString Normalized;
 					FString NormalizeReason;
-					if (!CanonicalizeStructImportText(ImportText, StructForImport->Struct, Normalized, NormalizeReason))
+					if (!CanonicalizeStructImportText(ImportText, StructForImport->Struct,
+						Property->GetName(), Target != nullptr ? Target->GetClass()->GetName() : FString(),
+						Normalized, NormalizeReason))
 					{
 						OutCode = CodeInvalidValue;
 						OutReason = NormalizeReason;

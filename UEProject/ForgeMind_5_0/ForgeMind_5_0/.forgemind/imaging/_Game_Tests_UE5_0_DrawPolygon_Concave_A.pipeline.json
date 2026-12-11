@@ -1,0 +1,45 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawPolygon_Concave_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 1,
+			"scale": 0.080000000000000002,
+			"octaves": 3,
+			"name": "noise_2",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_polygon",
+			"points": [
+				[ 64, 64 ],
+				[ 448, 64 ],
+				[ 320, 256 ],
+				[ 448, 448 ],
+				[ 64, 448 ]
+			],
+			"color": [ 0.20000000000000001, 0.80000000000000004, 0.20000000000000001, 1 ],
+			"fill": true,
+			"name": "Concave",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "2b5eff5cd774f1b31f21de0c73bc33c7",
+	"executor": "forgemind-image-executor-1"
+}

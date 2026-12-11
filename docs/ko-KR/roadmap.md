@@ -1,30 +1,31 @@
 # ForgeMind 개발 로드맵
 
-이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-11-23 실행).
+이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-12-07 실행).
 
 ## 개요
 
 | 상태 | 개수 |
 | --- | ---: |
-| 완료 | 127 |
-| 개발 중 | 12 |
-| 계획 중 | 56 |
-| 합계 | 195 |
+| 완료 | 173 |
+| 개발 중 | 6 |
+| 계획 중 | 72 |
+| 합계 | 251 |
 
 ## 분야별
 
 | 분야 | 완료 | 개발 중 | 계획 중 |
 | --- | ---: | ---: | ---: |
-| 블루프린트 | 72 | 1 | 0 |
+| 블루프린트 | 73 | 0 | 0 |
 | 머티리얼 | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | 캐릭터 모델링 | 0 | 0 | 19 |
-| 하드 서피스 모델링 | 0 | 0 | 18 |
-| 인프라 | 0 | 11 | 0 |
+| 하드 서피스 모델링 | 0 | 0 | 19 |
+| 이미지 제작 | 0 | 0 | 22 |
+| 인프라 | 26 | 6 | 12 |
 
 ## 블루프린트
 
-### 완료 (72)
+### 완료 (73)
 
 - 블루프린트 ArrayOps
 - 블루프린트 AsyncLoad
@@ -98,9 +99,6 @@
 - 블루프린트 인스턴스 이벤트 바인딩
 - 블루프린트 디버그 드로잉
 - 블루프린트 선택 노드
-
-### 개발 중 (1)
-
 - 블루프린트 RuntimeComponent
 
 ## 머티리얼
@@ -165,7 +163,7 @@
 
 ## UMG
 
-### 계획 중 (19)
+### 완료 (19)
 
 - UMG 패치 타입과 오류 의미론
 - UMG Widget 애니메이션
@@ -213,12 +211,14 @@
 
 ## 하드 서피스 모델링
 
-### 계획 중 (18)
+### 계획 중 (19)
 
+- 하드 서피스 UE 편집 모드
 - 하드 서피스 array
 - 하드 서피스 bevel
 - 하드 서피스 boolean
 - 하드 서피스 bridge
+- 하드 서피스 표준 IR과 A/B 규약
 - 하드 서피스 create
 - 하드 서피스 deform
 - 하드 서피스 extrude
@@ -229,25 +229,90 @@
 - 하드 서피스 solidify
 - 하드 서피스 subdivide
 - 하드 서피스 transform
-- 하드 서피스 레벨 배치 / 일괄 배치
-- 하드 서피스 기본 도형 생성과 StaticMesh 출력
-- 하드 서피스 다중 조작 조합 파이프라인
+- 하드 서피스 기본 도형과 StaticMesh
 - 하드 서피스 파이프라인 선언
+- 하드 서피스 조합 파이프라인
+
+## 이미지 제작
+
+### 계획 중 (22)
+
+- 이미지 제작 Blend
+- 이미지 제작 ChannelPack
+- 이미지 제작 DrawEllipse
+- 이미지 제작 DrawLine
+- 이미지 제작 DrawPolygon
+- 이미지 제작 DrawRect
+- 이미지 제작 DrawTriangle
+- 이미지 제작 FillRect
+- 이미지 제작 Gradient
+- 이미지 제작 HeightField
+- 이미지 제작 HeightToNormal
+- 이미지 제작 Map
+- 이미지 제작 Noise
+- 이미지 제작 PoissonScatter
+- 이미지 제작 Source
+- 이미지 제작 Text
+- 이미지 제작 UE 편집 모드
+- 이미지 제작 Voronoi
+- 이미지 제작 표준 IR과 A/B 규약
+- 이미지 제작 texture2d와 texture_set
+- 이미지 제작 캔버스와 출력 설정
+- 이미지 제작 조합 파이프라인
 
 ## 인프라
 
-### 개발 중 (11)
+### 완료 (26)
 
 - 엔진 기초 Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- 기초 조작 ActorSelectionTransform
+- 기초 조작 ActorSpawnDestroyDuplicate
+- 기초 조작 AssetDuplicateDeleteRename
+- 기초 조작 AssetImportExport
+- 기초 조작 AssetMetadataReferencers
+- 기초 조작 AssetQueryAndLoad
+- 기초 조작 AssetSave
+- 기초 조작 AutomationDriver
+- 기초 조작 AutomationTestEntry
+- 기초 조작 ConfigProjectSettings
+- 기초 조작 ConsoleExec
+- 기초 조작 HotReload
+- 기초 조작 LevelCreateLoadSave
+- 기초 조작 LiveCoding
+- 기초 조작 LogMessageLog
+- 기초 조작 Overview
+- 기초 조작 PIE NewProcessLauncher
+- 기초 조작 PIE ParamsNetMode
+- 기초 조작 PIE PauseResumeLateJoin
+- 기초 조작 PIE PlayFromHere
+- 기초 조작 PIE SIE
+- 기초 조작 PIE StartStop
+- 기초 조작 PIE WorldLifecycle
+- 기초 조작 ScreenshotHighRes
+- 기초 조작 WorldSettings
+
+### 개발 중 (6)
+
+- 기초 조작 SourceControl
+- 기초 조작 PIE PlayMenuNetMode
+- 기초 조작 PIE PlayMenuPlayerLocation
+- 기초 조작 PIE PlayMenuPreview
+- 기초 조작 PIE PlayMenuQuickLaunch
+- 기초 조작 PIE PlayMenuViewport
+
+### 계획 중 (12)
+
+- 기초 조작 ShaderCompile
+- 기초 조작 Toolchain Archive
+- 기초 조작 Toolchain BuildCookRun
+- 기초 조작 Toolchain BuildGraphCook
+- 기초 조작 Toolchain CookCommandLine
+- 기초 조작 Toolchain CookOnTheFly
+- 기초 조작 Toolchain CookParamsManifest
+- 기초 조작 Toolchain DeployRun
+- 기초 조작 Toolchain GlobalShaderCook
+- 기초 조작 Toolchain Package
+- 기초 조작 Toolchain RunUAT
+- 기초 조작 Toolchain Stage
 
 > 이 로드맵은 프로젝트 표시 이름만 나열하며, 구체적인 진행 데이터는 최신 소재 수집 스냅샷을 따릅니다.

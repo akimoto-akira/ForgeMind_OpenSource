@@ -9,6 +9,7 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Blueprint.h"
+#include "Engine/Texture2D.h"
 #include "Engine/UserDefinedEnum.h"
 #include "HAL/PlatformTime.h"
 #include "Serialization/JsonReader.h"
@@ -112,6 +113,10 @@ namespace
 		if (Class->IsChildOf(UBlueprint::StaticClass()))       return TEXT("blueprint");
 		if (Class->IsChildOf(UUserDefinedStruct::StaticClass())) return TEXT("user_defined_struct");
 		if (Class->IsChildOf(UUserDefinedEnum::StaticClass()))  return TEXT("user_defined_enum");
+		// Imaging domain: a texture_set materializes as UTexture2D assets too
+		// (base path + one per Map suffix), and the shared image handler's
+		// Read answers from the snapshot store, so texture2d routes both.
+		if (Class->IsChildOf(UTexture2D::StaticClass())) return TEXT("texture2d");
 
 		// Everything else: let the handlers claim it by class name so new
 		// domains can be added without touching this table.
@@ -132,6 +137,7 @@ namespace
 			TPair<FString, FString>(TEXT("PaperFlipbook"),           TEXT("paper_flipbook")),
 			TPair<FString, FString>(TEXT("PaperTileMap"),            TEXT("paper_tile_map")),
 			TPair<FString, FString>(TEXT("PaperSprite"),             TEXT("paper_sprite")),
+			TPair<FString, FString>(TEXT("WidgetAnimation"),         TEXT("widget_animation")),
 			TPair<FString, FString>(TEXT("LevelSequence"),           TEXT("level_sequence")),
 			TPair<FString, FString>(TEXT("FoliageType"),             TEXT("foliage_type")),
 			TPair<FString, FString>(TEXT("Landscape"),               TEXT("landscape")),
@@ -190,6 +196,8 @@ void FForgeMindIRRegistry::RegisterBuiltinHandlers()
 	Register(MakeGroomIRHandler());
 	Register(MakePaper2DIRHandler());
 	Register(MakeSequencerIRHandler());
+	// Image authoring: texture2d / texture_set (pipeline executor + .forgemind/imaging snapshots)
+	Register(MakeImageIRHandler());
 
 	UE_LOG(LogForgeMindIR, Log, TEXT("Registered %d asset IR handlers"), Handlers.Num());
 }
@@ -297,7 +305,8 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ApplySingle(const TSharedPtr<FJson
 	FString Version = ReadVersionField(AssetIR);
 	if (Version.IsEmpty())
 	{
-		Version = FallbackVersion;
+		Version = FallbackVersion.IsEmpty() ? ForgeMindIR::BridgeVersion() : FallbackVersion;
+		AssetIR->SetStringField(TEXT("version"), Version);
 	}
 	FString VersionError;
 	if (!ForgeMindIR::CheckVersion(Version, VersionError))
@@ -372,12 +381,18 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ApplySingle(const TSharedPtr<FJson
 		Failure->SetStringField(TEXT("errorCode"), TEXT("INVALID_PAYLOAD"));
 		return Failure;
 	}
-	if (Ctx.Mode == TEXT("update") && Ctx.Patches.Num() == 0)
+	// UPDATE comes in two legal shapes: member-level patches (blueprint /
+	// material domains, Core Syntax.md section 4.2) or a whole-definition
+	// target-state declaration (imaging domain - image IR rules doc section
+	// 3.2: "UPDATE declares the target state, not a member-level patch"; the editor-session
+	// re-apply also re-declares the full definition). An update carrying
+	// neither is a no-op and is refused.
+	if (Ctx.Mode == TEXT("update") && Ctx.Patches.Num() == 0 && !Ctx.Definition.IsValid())
 	{
 		Failure->SetBoolField(TEXT("success"), false);
 		Failure->SetStringField(TEXT("assetType"), Ctx.AssetType);
 		Failure->SetStringField(TEXT("path"), Ctx.Path);
-		Failure->SetStringField(TEXT("error"), TEXT("mode 'update' requires a non-empty patches array"));
+		Failure->SetStringField(TEXT("error"), TEXT("mode 'update' requires a non-empty patches array or a replacement definition"));
 		Failure->SetStringField(TEXT("errorCode"), TEXT("INVALID_PAYLOAD"));
 		return Failure;
 	}
@@ -412,14 +427,17 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ApplySingle(const TSharedPtr<FJson
 		// Level blueprints live inside the level asset (.umap), so after
 		// create_level the target path already exists; "create" means reuse
 		// the level blueprint and apply the definition (handler-owned).
-		const bool bLevelBlueprint = Ctx.AssetType == TEXT("level_blueprint");
-		if (bExists && !Ctx.bOverwrite && !bLevelBlueprint)
+		// Widget animations are likewise UMG data inside a widget blueprint:
+		// the request path may name the host itself, which must already exist.
+		const bool bHostOwnedChild = Ctx.AssetType == TEXT("level_blueprint")
+			|| Ctx.AssetType == TEXT("widget_animation");
+		if (bExists && !Ctx.bOverwrite && !bHostOwnedChild)
 		{
 			Ctx.Fail(TEXT("ASSET_ALREADY_EXISTS"),
 				FString::Printf(TEXT("asset already exists at %s"), *Ctx.Path));
 			return BuildAssetResult(Ctx.AssetType, Ctx.Path, Ctx.Mode, Ctx);
 		}
-		if (bExists && Ctx.bOverwrite)
+		if (bExists && Ctx.bOverwrite && !bHostOwnedChild)
 		{
 			// Recreate from scratch so the definition stays authoritative.
 			FString DeleteError;
@@ -513,7 +531,14 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ApplyBatch(const TSharedPtr<FJsonO
 		return Result;
 	}
 
-	const FString BatchVersion = ReadVersionField(Payload);
+	FString BatchVersion = ReadVersionField(Payload);
+	if (BatchVersion.IsEmpty())
+	{
+		// The bridge owns the version when the caller omits it: derive it from the engine
+		// this Companion is running in, never from a hard-coded document literal.
+		BatchVersion = ForgeMindIR::BridgeVersion();
+		Payload->SetStringField(TEXT("version"), BatchVersion);
+	}
 
 	// Single asset IR (no assets[] wrapper).
 	if (!Payload->HasField(TEXT("assets")))
@@ -643,6 +668,9 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ReadIR(const TSharedPtr<FJsonObjec
 
 	TArray<TSharedPtr<FJsonValue>> Assets;
 	int32 Failed = 0;
+	// Per-path refusal reasons - a batch read must never come back with
+	// failedCount > 0 and an empty error (the host has nothing to report).
+	TArray<FString> FailureReasons;
 
 	for (const FString& Path : Paths)
 	{
@@ -661,10 +689,16 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ReadIR(const TSharedPtr<FJsonObjec
 			Ctx.Level = TEXT("summary");
 		}
 
+		// A widget animation lives as a subobject of its host blueprint, so its IR path
+		// is a full object path ("Package.Asset:Subobject") rather than a long package
+		// name. LoadAsset resolves both forms; only bare package paths need the package
+		// validity check here.
+		const bool bSubobjectPath = Path.Contains(TEXT(":"));
 		FString PathError;
-		if (!ForgeMindIR::IsValidAssetPath(Path, PathError))
+		if (Path.IsEmpty() || (!bSubobjectPath && !ForgeMindIR::IsValidAssetPath(Path, PathError)))
 		{
 			++Failed;
+			FailureReasons.Add(FString::Printf(TEXT("invalid asset path '%s': %s"), *Path, *PathError));
 			continue;
 		}
 
@@ -672,6 +706,7 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ReadIR(const TSharedPtr<FJsonObjec
 		if (Asset == nullptr)
 		{
 			++Failed;
+			FailureReasons.Add(FString::Printf(TEXT("asset not found at %s"), *Path));
 			continue;
 		}
 
@@ -698,6 +733,7 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ReadIR(const TSharedPtr<FJsonObjec
 		if (AssetType.IsEmpty())
 		{
 			++Failed;
+			FailureReasons.Add(FString::Printf(TEXT("unrecognized asset type at %s"), *Path));
 			continue;
 		}
 		Ctx.AssetType = AssetType;
@@ -706,12 +742,12 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ReadIR(const TSharedPtr<FJsonObjec
 		if (Handler == nullptr)
 		{
 			++Failed;
+			FailureReasons.Add(FString::Printf(TEXT("unsupported assetType '%s' for %s"), *AssetType, *Path));
 			continue;
 		}
 
 		TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
-		Entry->SetStringField(TEXT("version"), FString::Printf(TEXT("%d.%d"),
-			FEngineVersion::Current().GetMajor(), FEngineVersion::Current().GetMinor()));
+		Entry->SetStringField(TEXT("version"), ForgeMindIR::BridgeVersion());
 		Entry->SetStringField(TEXT("assetType"), AssetType);
 		Entry->SetStringField(TEXT("path"), Path);
 		Entry->SetStringField(TEXT("mode"), TEXT("read"));
@@ -731,6 +767,10 @@ TSharedPtr<FJsonObject> FForgeMindIRRegistry::ReadIR(const TSharedPtr<FJsonObjec
 		Result->SetArrayField(TEXT("assets"), Assets);
 		Result->SetNumberField(TEXT("completedCount"), Assets.Num());
 		Result->SetNumberField(TEXT("failedCount"), Failed);
+		if (FailureReasons.Num() > 0)
+		{
+			Result->SetStringField(TEXT("error"), FString::Join(FailureReasons, TEXT("; ")));
+		}
 		return Result;
 	}
 

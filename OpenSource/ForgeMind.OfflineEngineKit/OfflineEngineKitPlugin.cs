@@ -21,7 +21,7 @@ public sealed class OfflineEngineKitPlugin : IPlugin
 
     public string Version => "1.0.0";
 
-    public string Description => "UE offline engine tool collection (project/project_files/engine/build/editor/launch/switch_version), migrated from the host as a standalone plugin";
+    public string Description => "UE offline engine tool collection (project/project_files/engine/build/run_uat/editor/launch/switch_version), migrated from the host as a standalone plugin";
 
     public ModuleIdentity Identity => new()
     {
@@ -30,7 +30,7 @@ public sealed class OfflineEngineKitPlugin : IPlugin
         Version = "1.0.0",
         MinCoreVersion = "",
         MaxCoreVersion = "",
-        Capabilities = ["offline-engine-kit", "project", "project_files", "engine", "build", "editor", "launch", "switch_version"]
+        Capabilities = ["offline-engine-kit", "project", "project_files", "engine", "build", "run_uat", "editor", "launch", "switch_version"]
     };
 
     public void OnLoad(IPluginContext context)
@@ -43,6 +43,7 @@ public sealed class OfflineEngineKitPlugin : IPlugin
         context.RegisterTool(new ProjectFilesTool(permChecker));
         context.RegisterTool(new EngineTool(permChecker));
         context.RegisterTool(new BuildTool(permChecker));
+        context.RegisterTool(new RunUatTool(permChecker, context.EditorBridge!));
         context.RegisterTool(new EditorTool(permChecker, context.EditorBridge!));
         context.RegisterTool(new LaunchTool(permChecker, context.EditorBridge!));
         context.RegisterTool(new SwitchVersionTool(permChecker));

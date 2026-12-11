@@ -1,0 +1,44 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawTriangle_Combo_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_triangle",
+			"points": [
+				[ 64, 64 ],
+				[ 256, 64 ],
+				[ 64, 256 ]
+			],
+			"color": [ 1, 0, 0, 1 ],
+			"name": "TL",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_triangle",
+			"points": [
+				[ 448, 448 ],
+				[ 256, 448 ],
+				[ 448, 256 ]
+			],
+			"color": [ 0, 1, 0, 1 ],
+			"name": "BR",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "f2e76fff91bdeab4b242f6c15f2cd169",
+	"executor": "forgemind-image-executor-1"
+}

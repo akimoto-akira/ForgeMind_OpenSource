@@ -1,30 +1,31 @@
 # Feuille de route de développement ForgeMind
 
-Cette feuille de route présente l'avancement des capacités de génération d'assets de ForgeMind, regroupé par domaine et par statut, et mise à jour au fil du développement. Source des données : instantané des matériaux de l'étape 3 (exécuté le 2026-11-23).
+Cette feuille de route présente l'avancement des capacités de génération d'assets de ForgeMind, regroupé par domaine et par statut, et mise à jour au fil du développement. Source des données : instantané des matériaux de l'étape 3 (exécuté le 2026-12-07).
 
 ## Vue d'ensemble
 
 | Statut | Nombre |
 | --- | ---: |
-| Terminé | 127 |
-| En cours | 12 |
-| Planifié | 56 |
-| Total | 195 |
+| Terminé | 173 |
+| En cours | 6 |
+| Planifié | 72 |
+| Total | 251 |
 
 ## Par domaine
 
 | Domaine | Terminé | En cours | Planifié |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Matériau | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Modélisation de personnages | 0 | 0 | 19 |
-| Modélisation hard surface | 0 | 0 | 18 |
-| Infrastructure | 0 | 11 | 0 |
+| Modélisation hard surface | 0 | 0 | 19 |
+| Création d'images | 0 | 0 | 22 |
+| Infrastructure | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Terminé (72)
+### Terminé (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 - Blueprint liaison d'événement d'instance
 - Blueprint dessin de débogage
 - Blueprint nœud de sélection
-
-### En cours (1)
-
 - Blueprint RuntimeComponent
 
 ## Matériau
@@ -165,7 +163,7 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 
 ## UMG
 
-### Planifié (19)
+### Terminé (19)
 
 - UMG types de patch et sémantique des erreurs
 - UMG animation de widget
@@ -213,12 +211,14 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 
 ## Modélisation hard surface
 
-### Planifié (18)
+### Planifié (19)
 
+- Hard Surface mode édition UE
 - Hard Surface array
 - Hard Surface bevel
 - Hard Surface boolean
 - Hard Surface bridge
+- Hard Surface IR canonique et convention A/B
 - Hard Surface create
 - Hard Surface deform
 - Hard Surface extrude
@@ -229,25 +229,90 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 - Hard Surface solidify
 - Hard Surface subdivide
 - Hard Surface transform
-- Hard Surface placement de niveau / placement en lot
-- Hard Surface création de primitives et sortie StaticMesh
-- Hard Surface pipeline d'opérations combinées
+- Hard Surface primitives et StaticMesh
 - Hard Surface déclaration de pipeline
+- Hard Surface pipeline combiné
+
+## Création d'images
+
+### Planifié (22)
+
+- Création d'images Blend
+- Création d'images ChannelPack
+- Création d'images DrawEllipse
+- Création d'images DrawLine
+- Création d'images DrawPolygon
+- Création d'images DrawRect
+- Création d'images DrawTriangle
+- Création d'images FillRect
+- Création d'images Gradient
+- Création d'images HeightField
+- Création d'images HeightToNormal
+- Création d'images Map
+- Création d'images Noise
+- Création d'images PoissonScatter
+- Création d'images Source
+- Création d'images Text
+- Création d'images mode édition UE
+- Création d'images Voronoi
+- Création d'images IR canonique et convention A/B
+- Création d'images texture2d et texture_set
+- Création d'images canevas et réglages de sortie
+- Création d'images pipeline combiné
 
 ## Infrastructure
 
-### En cours (11)
+### Terminé (26)
 
 - Fondations du moteur Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Opérations de base ActorSelectionTransform
+- Opérations de base ActorSpawnDestroyDuplicate
+- Opérations de base AssetDuplicateDeleteRename
+- Opérations de base AssetImportExport
+- Opérations de base AssetMetadataReferencers
+- Opérations de base AssetQueryAndLoad
+- Opérations de base AssetSave
+- Opérations de base AutomationDriver
+- Opérations de base AutomationTestEntry
+- Opérations de base ConfigProjectSettings
+- Opérations de base ConsoleExec
+- Opérations de base HotReload
+- Opérations de base LevelCreateLoadSave
+- Opérations de base LiveCoding
+- Opérations de base LogMessageLog
+- Opérations de base Overview
+- Opérations de base PIE NewProcessLauncher
+- Opérations de base PIE ParamsNetMode
+- Opérations de base PIE PauseResumeLateJoin
+- Opérations de base PIE PlayFromHere
+- Opérations de base PIE SIE
+- Opérations de base PIE StartStop
+- Opérations de base PIE WorldLifecycle
+- Opérations de base ScreenshotHighRes
+- Opérations de base WorldSettings
+
+### En cours (6)
+
+- Opérations de base SourceControl
+- Opérations de base PIE PlayMenuNetMode
+- Opérations de base PIE PlayMenuPlayerLocation
+- Opérations de base PIE PlayMenuPreview
+- Opérations de base PIE PlayMenuQuickLaunch
+- Opérations de base PIE PlayMenuViewport
+
+### Planifié (12)
+
+- Opérations de base ShaderCompile
+- Opérations de base Toolchain Archive
+- Opérations de base Toolchain BuildCookRun
+- Opérations de base Toolchain BuildGraphCook
+- Opérations de base Toolchain CookCommandLine
+- Opérations de base Toolchain CookOnTheFly
+- Opérations de base Toolchain CookParamsManifest
+- Opérations de base Toolchain DeployRun
+- Opérations de base Toolchain GlobalShaderCook
+- Opérations de base Toolchain Package
+- Opérations de base Toolchain RunUAT
+- Opérations de base Toolchain Stage
 
 > Cette feuille de route ne liste que les noms d'affichage des projets ; les données de progression exactes suivent le dernier instantané de collecte.

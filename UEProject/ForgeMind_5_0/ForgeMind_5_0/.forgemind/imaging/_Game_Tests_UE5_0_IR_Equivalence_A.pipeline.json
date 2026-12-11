@@ -1,0 +1,56 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/IR_Equivalence_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": true
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 17,
+			"scale": 0.080000000000000002,
+			"octaves": 4,
+			"name": "Grain",
+			"stepId": "step-1"
+		},
+		{
+			"op": "gradient",
+			"type": "Linear",
+			"from": [ 0, 1 ],
+			"to": [ 1, 0 ],
+			"stops": [
+				[ 0,
+					[ 0.17999999999999999, 0.16, 0.12, 1 ]
+				],
+				[ 1,
+					[ 0.32000000000000001, 0.28000000000000003, 0.20000000000000001, 1 ]
+				]
+			],
+			"name": "Base",
+			"stepId": "step-2"
+		},
+		{
+			"op": "blend",
+			"base": "Base",
+			"layer": "Grain",
+			"mask": "Grain",
+			"blend_mode": "Multiply",
+			"opacity": 0.34999999999999998,
+			"stepId": "step-3"
+		}
+	],
+	"cacheHash": "f3a67734cafa138abcf13f335489e43f",
+	"executor": "forgemind-image-executor-1"
+}

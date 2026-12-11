@@ -1,0 +1,49 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/ChannelPack_ORM_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 31,
+			"scale": 0.12,
+			"octaves": 3,
+			"name": "Roughness",
+			"stepId": "step-1"
+		},
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 32,
+			"scale": 0.12,
+			"octaves": 3,
+			"name": "AO",
+			"stepId": "step-2"
+		},
+		{
+			"op": "channel_pack",
+			"r": "Roughness",
+			"g": "AO",
+			"b": "One",
+			"a": "One",
+			"name": "ORM",
+			"stepId": "step-3"
+		}
+	],
+	"cacheHash": "8ba7d3ca48309c727cd89f75fb9dea4d",
+	"executor": "forgemind-image-executor-1"
+}

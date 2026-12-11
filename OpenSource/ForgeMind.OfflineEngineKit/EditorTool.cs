@@ -3,6 +3,7 @@
 
 
 using System.Text.Json;
+using System.Threading;
 using ForgeMindServer.Bridge;
 using ForgeMindServer.Plugins;
 using ForgeMindServer.Compat;
@@ -18,12 +19,6 @@ namespace ForgeMind.OfflineEngineKit;
 /// </summary>
 public class EditorTool : ITool
 {
-    /// <summary>Per-command response limit (editor operations may be slow).</summary>
-    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(30);
-
-    /// <summary>Extended timeout for batch operations that create/modify many elements at once.</summary>
-    private static readonly TimeSpan BatchCommandTimeout = TimeSpan.FromSeconds(120);
-
     private readonly ServerPermissionChecker _permChecker;
     private readonly IEditorBridge _bridge;
 
@@ -231,13 +226,12 @@ public class EditorTool : ITool
 
         payload = Normalize(payload, action, session?.ProjectFile);
 
-        // Batch operations (e.g. apply_asset_ir, execute_blueprint_dsl) create entire blueprints
-        // in one shot and need a longer timeout than single-node commands.
-        TimeSpan timeout = action == "apply_asset_ir" ? BatchCommandTimeout : CommandTimeout;
-
+        // No tool-level timeout: the host's MCP layer moves slow tools into the
+        // long-task background automatically. A disconnected companion cancels
+        // the pending request, so this wait cannot hang forever on a dead editor.
         try
         {
-            BridgeMessage response = session.CallAsync(action, payload, timeout).GetAwaiter().GetResult();
+            BridgeMessage response = session.CallAsync(action, payload, Timeout.InfiniteTimeSpan).GetAwaiter().GetResult();
 
             if (!string.IsNullOrEmpty(response.Error))
                 return ToolResult.Failed($"Companion reported an error for '{action}': {response.Error}");
@@ -250,10 +244,6 @@ public class EditorTool : ITool
                     action,
                     response = response.Payload
                 });
-        }
-        catch (TimeoutException)
-        {
-            return ToolResult.Failed($"Editor did not respond to '{action}' within {timeout.TotalSeconds:0}s");
         }
         catch (Exception ex)
         {

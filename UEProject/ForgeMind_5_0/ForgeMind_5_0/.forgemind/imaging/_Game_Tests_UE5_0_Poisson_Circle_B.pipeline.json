@@ -1,0 +1,32 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Poisson_Circle_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "poisson_scatter",
+			"count": 80,
+			"seed": 24,
+			"radius_range": [ 12, 18 ],
+			"aspect_range": [ 1, 1 ],
+			"shape": "Circle",
+			"name": "Dots",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "ec3787e740bc67cd9a7d898eead5123a",
+	"executor": "forgemind-image-executor-1"
+}

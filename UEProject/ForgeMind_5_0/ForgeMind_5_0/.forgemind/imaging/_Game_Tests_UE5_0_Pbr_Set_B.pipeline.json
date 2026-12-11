@@ -1,0 +1,69 @@
+{
+	"assetType": "texture_set",
+	"path": "/Game/Tests/UE5_0/Pbr_Set_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 7,
+			"scale": 0.12,
+			"octaves": 3,
+			"name": "Roughness",
+			"stepId": "step-1"
+		},
+		{
+			"op": "height_field",
+			"source": "Roughness",
+			"profile": "Dome",
+			"edge_falloff": 0.20000000000000001,
+			"name": "Height",
+			"stepId": "step-2"
+		},
+		{
+			"op": "height_to_normal",
+			"source": "Height",
+			"strength": 0.5,
+			"name": "Normal",
+			"stepId": "step-3"
+		}
+	],
+	"maps": [
+		{
+			"role": "Roughness",
+			"source": "Roughness",
+			"srgb": false,
+			"compression": "Masks",
+			"suffix": "_R"
+		},
+		{
+			"role": "Normal",
+			"source": "Normal",
+			"srgb": false,
+			"compression": "Normalmap",
+			"suffix": "_N"
+		},
+		{
+			"role": "Height",
+			"source": "Height",
+			"srgb": false,
+			"compression": "Grayscale",
+			"suffix": "_H"
+		}
+	],
+	"cacheHash": "dd283640d4e7c399de0ce61956fc573e",
+	"executor": "forgemind-image-executor-1"
+}

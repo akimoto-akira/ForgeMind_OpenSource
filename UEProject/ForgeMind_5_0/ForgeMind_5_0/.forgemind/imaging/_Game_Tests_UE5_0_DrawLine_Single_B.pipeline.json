@@ -1,0 +1,31 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawLine_Single_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_line",
+			"from": [ 32, 32 ],
+			"to": [ 480, 480 ],
+			"color": [ 1, 0, 0, 1 ],
+			"thickness": 4,
+			"name": "Diagonal",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "b5c367476f6727beffc4f7c96068cc06",
+	"executor": "forgemind-image-executor-1"
+}

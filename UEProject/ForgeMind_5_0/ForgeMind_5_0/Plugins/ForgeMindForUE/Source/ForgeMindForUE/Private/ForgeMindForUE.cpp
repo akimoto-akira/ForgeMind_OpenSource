@@ -103,6 +103,13 @@ void FForgeMindForUEModule::OnPostEngineInit()
 	// LevelEditor main menu exists by the time we extend it.
 	RegisterMenuExtension();
 
+	// Content-browser asset context menu: only assets whose import source sits
+	// under .forgemind/<domain-root>/ get the entry (contract 7.2/7.3).
+	if (!IsRunningGame())
+	{
+		AssetMenu.Register();
+	}
+
 	FCoreDelegates::OnPostEngineInit.Remove(EngineInitHandle);
 	EngineInitHandle.Reset();
 	}
@@ -125,6 +132,8 @@ void FForgeMindForUEModule::OnPostEngineInit()
 
 void FForgeMindForUEModule::ShutdownModule()
 {
+	AssetMenu.Unregister();
+
 	UToolMenus::UnregisterOwner(this);
 
 	FTSTicker::GetCoreTicker().RemoveTicker(TickerHandle);

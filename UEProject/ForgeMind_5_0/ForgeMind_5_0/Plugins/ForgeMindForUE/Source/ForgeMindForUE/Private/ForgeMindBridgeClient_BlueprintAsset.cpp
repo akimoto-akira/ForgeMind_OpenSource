@@ -11,6 +11,16 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/ARFilter.h"
+// Asset metadata commands: UMetaData tag storage on a package
+#include "UObject/MetaData.h"
+// sync_browser_to_assets: FContentBrowserModule::SyncBrowserToAssets
+#include "ContentBrowserModule.h"
+// IContentBrowserSingleton - ContentBrowserModule.h only declares the module,
+// Get()'s return type lives here.
+#include "IContentBrowserSingleton.h"
+#include "AssetToolsModule.h"
+#include "IAssetTools.h"
+#include "Factories/Factory.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/Blueprint.h"
@@ -2052,8 +2062,9 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleListAssets(const TSharedPt
 //
 // Returns full metadata for a single asset: class, tags, package-level
 // co-assets (other exports in the same .uasset), and package dependencies.
-// Uses GetAssetByObjectPath with bIncludeOnlyOnDiskAssets=true so the asset
-// is NOT loaded into memory — all data comes from the registry cache.
+// Registry queries use bIncludeOnlyOnDiskAssets=false so newly created assets
+// that are still in memory (not saved yet) are visible, matching list_assets.
+// The asset itself is still not loaded — all data comes from the registry cache.
 //
 // Payload keys:
 //   path           — asset path, e.g. /Game/Blueprints/BP_Thing or
@@ -2084,7 +2095,7 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleGetAssetInfo(const TShared
 
 	IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
 
-	FAssetData AssetData = AssetRegistry.GetAssetByObjectPath(FName(*ObjectPath), /*bIncludeOnlyOnDiskAssets=*/true);
+	FAssetData AssetData = AssetRegistry.GetAssetByObjectPath(FName(*ObjectPath), /*bIncludeOnlyOnDiskAssets=*/false);
 	if (!AssetData.IsValid())
 	{
 		Result->SetBoolField(TEXT("found"), false);
@@ -2118,7 +2129,7 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleGetAssetInfo(const TShared
 	}
 
 	TArray<FAssetData> PackageAssets;
-	AssetRegistry.GetAssetsByPackageName(AssetData.PackageName, PackageAssets, /*bIncludeOnlyOnDiskAssets=*/true);
+	AssetRegistry.GetAssetsByPackageName(AssetData.PackageName, PackageAssets, /*bIncludeOnlyOnDiskAssets=*/false);
 	if (PackageAssets.Num() > 1)
 	{
 		TArray<TSharedPtr<FJsonValue>> CoAssetEntries;
@@ -2179,5 +2190,605 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleGetAssetInfo(const TShared
 		}
 	}
 
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// load_asset (L1 — load a single asset into memory)
+//
+// Resolves the asset through ResolveAsset, which uses LoadObject and therefore
+// sees objects created earlier in this session even when they are not saved to
+// disk yet. An asset that was deleted but not yet collected is still findable by
+// LoadObject, so objects in a destruction state are explicitly rejected here —
+// a deleted asset must report loaded=false, while an unsaved live asset succeeds.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleLoadAsset(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString AssetPath;
+	if (!Payload.IsValid()
+		|| (!Payload->TryGetStringField(TEXT("path"), AssetPath)
+			&& !Payload->TryGetStringField(TEXT("assetPath"), AssetPath)) || AssetPath.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("loaded"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path (asset path, e.g. /Game/Blueprints/BP_Thing)"));
+		return Result;
+	}
+
+	UObject* Asset = ResolveAsset(AssetPath);
+	const bool bUnavailable = Asset == nullptr
+		|| !IsValid(Asset)
+		|| Asset->HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed)
+		|| Asset->IsA<UPackage>();
+
+	if (bUnavailable)
+	{
+		Result->SetBoolField(TEXT("loaded"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No live asset found at '%s'"), *AssetPath));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("loaded"), true);
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("objectPath"), Asset->GetPathName());
+	Result->SetStringField(TEXT("class"), Asset->GetClass()->GetName());
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// asset_duplicate / asset_rename (asset lifecycle)
+//
+// Both operate on live UObjects via ResolveAsset, so a source asset created
+// earlier in this session but not saved yet is a valid input. Destination is
+// a /Game package path; its last segment is the new asset name.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAssetDuplicate(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString SourcePath;
+	FString DestinationPath;
+	if (!Payload.IsValid()
+		|| !Payload->TryGetStringField(TEXT("source"), SourcePath)
+		|| !Payload->TryGetStringField(TEXT("destination"), DestinationPath)
+		|| SourcePath.IsEmpty() || DestinationPath.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("duplicated"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: source, destination"));
+		return Result;
+	}
+
+	if (!SourcePath.StartsWith(TEXT("/Game/")) || !DestinationPath.StartsWith(TEXT("/Game/")))
+	{
+		Result->SetBoolField(TEXT("duplicated"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Only assets under /Game/ can be duplicated"));
+		return Result;
+	}
+
+	UObject* Source = ResolveAsset(SourcePath);
+	if (Source == nullptr || !IsValid(Source))
+	{
+		Result->SetBoolField(TEXT("duplicated"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No live asset found at '%s'"), *SourcePath));
+		return Result;
+	}
+
+	const FString DestinationPackage = DestinationPath.Contains(TEXT("."))
+		? DestinationPath.Left(DestinationPath.Find(TEXT(".")))
+		: DestinationPath;
+	const FString DestinationName = FPaths::GetCleanFilename(DestinationPackage);
+	const FString DestinationFolder = DestinationPackage.Left(DestinationPackage.Len() - DestinationName.Len());
+
+	IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get();
+	UObject* Duplicate = AssetTools.DuplicateAsset(DestinationName, DestinationFolder, Source);
+	if (Duplicate == nullptr || !IsValid(Duplicate))
+	{
+		Result->SetBoolField(TEXT("duplicated"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Failed to duplicate '%s' to '%s'"), *SourcePath, *DestinationPath));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("duplicated"), true);
+	Result->SetStringField(TEXT("source"), SourcePath);
+	Result->SetStringField(TEXT("destination"), Duplicate->GetPathName());
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAssetRename(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString SourcePath;
+	FString DestinationPath;
+	if (!Payload.IsValid()
+		|| !Payload->TryGetStringField(TEXT("source"), SourcePath)
+		|| !Payload->TryGetStringField(TEXT("destination"), DestinationPath)
+		|| SourcePath.IsEmpty() || DestinationPath.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("renamed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: source, destination"));
+		return Result;
+	}
+
+	if (!SourcePath.StartsWith(TEXT("/Game/")) || !DestinationPath.StartsWith(TEXT("/Game/")))
+	{
+		Result->SetBoolField(TEXT("renamed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Only assets under /Game/ can be renamed"));
+		return Result;
+	}
+
+	UObject* Source = ResolveAsset(SourcePath);
+	if (Source == nullptr || !IsValid(Source))
+	{
+		Result->SetBoolField(TEXT("renamed"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No live asset found at '%s'"), *SourcePath));
+		return Result;
+	}
+
+	const FString DestinationPackage = DestinationPath.Contains(TEXT("."))
+		? DestinationPath.Left(DestinationPath.Find(TEXT(".")))
+		: DestinationPath;
+	const FString DestinationName = FPaths::GetCleanFilename(DestinationPackage);
+	const FString DestinationFolder = DestinationPackage.Left(DestinationPackage.Len() - DestinationName.Len());
+
+	FAssetRenameData RenameData(Source, DestinationFolder, DestinationName);
+	TArray<FAssetRenameData> RenameList;
+	RenameList.Add(RenameData);
+	IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get();
+	if (!AssetTools.RenameAssets(RenameList))
+	{
+		Result->SetBoolField(TEXT("renamed"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Failed to rename '%s' to '%s'"), *SourcePath, *DestinationPath));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("renamed"), true);
+	Result->SetStringField(TEXT("source"), SourcePath);
+	Result->SetStringField(TEXT("destination"), DestinationPackage);
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// asset_import_tasks (L1 — import files into a /Game folder)
+//
+// Uses IAssetTools::ImportAssets with bSyncToBrowser=false so the call is
+// headless-safe. Each source file must exist on disk; a missing file fails the
+// whole command rather than silently importing nothing.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAssetImportTasks(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	TArray<FString> Files;
+	if (Payload.IsValid())
+	{
+		const TArray<TSharedPtr<FJsonValue>>* FileValues = nullptr;
+		if (Payload->TryGetArrayField(TEXT("files"), FileValues) && FileValues != nullptr)
+		{
+			for (const TSharedPtr<FJsonValue>& Value : *FileValues)
+			{
+				if (Value.IsValid() && Value->Type == EJson::String)
+				{
+					Files.Add(Value->AsString());
+				}
+			}
+		}
+	}
+
+	FString DestinationPath;
+	Payload->TryGetStringField(TEXT("destinationPath"), DestinationPath);
+
+	if (Files.Num() == 0 || DestinationPath.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("imported"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: files (array), destinationPath"));
+		return Result;
+	}
+
+	if (!DestinationPath.StartsWith(TEXT("/Game/")))
+	{
+		Result->SetBoolField(TEXT("imported"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Only /Game/ destinations are supported"));
+		return Result;
+	}
+
+	for (const FString& File : Files)
+	{
+		if (!FPaths::FileExists(File))
+		{
+			Result->SetBoolField(TEXT("imported"), false);
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Import file does not exist: '%s'"), *File));
+			return Result;
+		}
+	}
+
+	IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get();
+	TArray<UObject*> Imported = AssetTools.ImportAssets(Files, DestinationPath, nullptr, /*bSyncToBrowser=*/false);
+
+	TArray<TSharedPtr<FJsonValue>> ImportedPaths;
+	TArray<FString> SaveFailures;
+	for (UObject* Object : Imported)
+	{
+		if (!IsValid(Object))
+		{
+			continue;
+		}
+		ImportedPaths.Add(MakeShared<FJsonValueString>(Object->GetPathName()));
+
+		// ImportAssets only creates the in-memory objects; persist each package
+		// so the imported asset survives the editor session.
+		UPackage* Package = Object->GetOutermost();
+		if (Package != nullptr && !Package->HasAnyFlags(RF_Transient))
+		{
+			FString SaveError;
+			if (!SaveLoadedPackage(Package, SaveError))
+			{
+				SaveFailures.Add(FString::Printf(TEXT("%s: %s"), *Package->GetName(), *SaveError));
+			}
+		}
+	}
+
+	Result->SetBoolField(TEXT("imported"), ImportedPaths.Num() > 0 && SaveFailures.Num() == 0);
+	Result->SetStringField(TEXT("destinationPath"), DestinationPath);
+	Result->SetNumberField(TEXT("count"), ImportedPaths.Num());
+	Result->SetArrayField(TEXT("assets"), ImportedPaths);
+	if (SaveFailures.Num() > 0)
+	{
+		TArray<TSharedPtr<FJsonValue>> FailureValues;
+		for (const FString& Failure : SaveFailures)
+		{
+			FailureValues.Add(MakeShared<FJsonValueString>(Failure));
+		}
+		Result->SetArrayField(TEXT("saveFailures"), FailureValues);
+	}
+	if (ImportedPaths.Num() == 0)
+	{
+		Result->SetStringField(TEXT("reason"), TEXT("Import produced no assets - check the Output Log for the factory error"));
+	}
+	else if (SaveFailures.Num() > 0)
+	{
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Import succeeded but %d package(s) failed to save - see saveFailures"), SaveFailures.Num()));
+	}
+
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// asset_import_formats (L1 — enumerate supported import formats)
+//
+// Lists every UFactory subclass whose class default object has bEditorImport
+// enabled, together with the file extensions it accepts and the asset class it
+// produces. Lets callers decide which formats the editor can actually import
+// before handing a file to asset_import_tasks.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAssetImportFormats(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	TArray<TSharedPtr<FJsonValue>> FactoryEntries;
+	TSet<FString> SeenExtensions;
+
+	for (TObjectIterator<UClass> It; It; ++It)
+	{
+		if (!It->IsChildOf(UFactory::StaticClass()) || It->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated))
+		{
+			continue;
+		}
+
+		UFactory* Default = It->GetDefaultObject<UFactory>();
+		if (Default == nullptr || !Default->bEditorImport)
+		{
+			continue;
+		}
+
+		TArray<FString> Extensions;
+		Default->GetSupportedFileExtensions(Extensions);
+		for (const FString& Extension : Extensions)
+		{
+			SeenExtensions.Add(Extension.ToLower());
+		}
+
+		TArray<TSharedPtr<FJsonValue>> ExtensionValues;
+		for (const FString& Extension : Extensions)
+		{
+			ExtensionValues.Add(MakeShared<FJsonValueString>(Extension));
+		}
+
+		TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+		Entry->SetStringField(TEXT("factory"), It->GetName());
+		Entry->SetStringField(TEXT("supportedClass"),
+			Default->SupportedClass != nullptr ? Default->SupportedClass->GetName() : TEXT(""));
+		Entry->SetNumberField(TEXT("priority"), Default->ImportPriority);
+		Entry->SetArrayField(TEXT("extensions"), ExtensionValues);
+		FactoryEntries.Add(MakeShared<FJsonValueObject>(Entry));
+	}
+
+	TArray<TSharedPtr<FJsonValue>> ExtensionList;
+	for (const FString& Extension : SeenExtensions)
+	{
+		ExtensionList.Add(MakeShared<FJsonValueString>(Extension));
+	}
+
+	Result->SetBoolField(TEXT("listed"), FactoryEntries.Num() > 0);
+	Result->SetNumberField(TEXT("factoryCount"), FactoryEntries.Num());
+	Result->SetArrayField(TEXT("extensions"), ExtensionList);
+	Result->SetArrayField(TEXT("factories"), FactoryEntries);
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// asset metadata commands (set / get / remove)
+//
+// Tags live on the asset package's UMetaData object. All three resolve the
+// asset through ResolveAsset, so an asset created earlier in this session but
+// not saved yet is a valid target. Every write marks the package dirty; the
+// change reaches disk only when save_asset (or save_asset all) runs, which is
+// the same persistence contract the graph commands follow.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetAssetMetadata(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString AssetPath;
+	FString Key;
+	FString Value;
+	bool bHasPath = false;
+	if (Payload.IsValid())
+	{
+		bHasPath = Payload->TryGetStringField(TEXT("path"), AssetPath)
+			|| Payload->TryGetStringField(TEXT("assetPath"), AssetPath);
+		Payload->TryGetStringField(TEXT("key"), Key);
+		Payload->TryGetStringField(TEXT("value"), Value);
+	}
+	if (!bHasPath || AssetPath.IsEmpty() || Key.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path (asset path), key, value"));
+		return Result;
+	}
+
+	UObject* Asset = ResolveAsset(AssetPath);
+	if (Asset == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No asset found at '%s'"), *AssetPath));
+		return Result;
+	}
+
+	UPackage* Package = Asset->GetPackage();
+	if (Package == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("The asset has no package to hold metadata"));
+		return Result;
+	}
+
+	Package->GetMetaData()->SetValue(Asset, FName(*Key), *Value);
+	Package->MarkPackageDirty();
+
+	Result->SetBoolField(TEXT("set"), true);
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("key"), Key);
+	Result->SetStringField(TEXT("value"), Value);
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleGetAssetMetadata(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString AssetPath;
+	FString Key;
+	bool bHasPath = false;
+	if (Payload.IsValid())
+	{
+		bHasPath = Payload->TryGetStringField(TEXT("path"), AssetPath)
+			|| Payload->TryGetStringField(TEXT("assetPath"), AssetPath);
+		Payload->TryGetStringField(TEXT("key"), Key);
+	}
+	if (!bHasPath || AssetPath.IsEmpty() || Key.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path (asset path), key"));
+		return Result;
+	}
+
+	UObject* Asset = ResolveAsset(AssetPath);
+	if (Asset == nullptr)
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No asset found at '%s'"), *AssetPath));
+		return Result;
+	}
+
+	const FString& Value = Asset->GetPackage()->GetMetaData()->GetValue(Asset, FName(*Key));
+	if (Value.IsEmpty())
+	{
+		// An absent tag and a tag set to an empty string both read back empty,
+		// so the honest answer for either is found=false with the key named.
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No metadata value for key '%s' on '%s'"), *Key, *AssetPath));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("key"), Key);
+	Result->SetStringField(TEXT("value"), Value);
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleRemoveAssetMetadata(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString AssetPath;
+	FString Key;
+	bool bHasPath = false;
+	if (Payload.IsValid())
+	{
+		bHasPath = Payload->TryGetStringField(TEXT("path"), AssetPath)
+			|| Payload->TryGetStringField(TEXT("assetPath"), AssetPath);
+		Payload->TryGetStringField(TEXT("key"), Key);
+	}
+	if (!bHasPath || AssetPath.IsEmpty() || Key.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("removed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path (asset path), key"));
+		return Result;
+	}
+
+	UObject* Asset = ResolveAsset(AssetPath);
+	if (Asset == nullptr)
+	{
+		Result->SetBoolField(TEXT("removed"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No asset found at '%s'"), *AssetPath));
+		return Result;
+	}
+
+	UPackage* Package = Asset->GetPackage();
+	UMetaData* MetaData = Package != nullptr ? Package->GetMetaData() : nullptr;
+	if (MetaData == nullptr)
+	{
+		Result->SetBoolField(TEXT("removed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("The asset has no package to hold metadata"));
+		return Result;
+	}
+
+	// Removing a key that was never set is reported rather than silently
+	// succeeding - a caller that thinks it is deleting a real tag should learn
+	// otherwise.
+	const FString& Existing = MetaData->GetValue(Asset, FName(*Key));
+	if (Existing.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("removed"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No metadata value for key '%s' on '%s'"), *Key, *AssetPath));
+		return Result;
+	}
+
+	MetaData->RemoveValue(Asset, FName(*Key));
+	Package->MarkPackageDirty();
+
+	Result->SetBoolField(TEXT("removed"), true);
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("key"), Key);
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// find_asset_referencers
+//
+// Lists every package the asset registry knows points at this asset. Unlike
+// delete_asset's safety check, no Hard filter is applied: the inspection view
+// wants soft references (string asset fields, redirectors) too, since those
+// still break when the target disappears. An asset with no referencers is a
+// valid answer, not an error.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleFindAssetReferencers(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString AssetPath;
+	bool bHasPath = false;
+	if (Payload.IsValid())
+	{
+		bHasPath = Payload->TryGetStringField(TEXT("path"), AssetPath)
+			|| Payload->TryGetStringField(TEXT("assetPath"), AssetPath);
+	}
+	if (!bHasPath || AssetPath.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: path (asset path)"));
+		return Result;
+	}
+
+	UObject* Asset = ResolveAsset(AssetPath);
+	if (Asset == nullptr)
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No asset found at '%s'"), *AssetPath));
+		return Result;
+	}
+
+	UPackage* Package = Asset->GetPackage();
+	const FString PackageName = Package != nullptr ? Package->GetName() : AssetPath;
+
+	IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+	TArray<FName> Referencers;
+	AssetRegistry.GetReferencers(FName(*PackageName), Referencers, UE::AssetRegistry::EDependencyCategory::Package);
+
+	TArray<TSharedPtr<FJsonValue>> ReferencerValues;
+	for (const FName& Referencer : Referencers)
+	{
+		ReferencerValues.Add(MakeShared<FJsonValueString>(Referencer.ToString()));
+	}
+
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetNumberField(TEXT("count"), ReferencerValues.Num());
+	Result->SetField(TEXT("referencers"), MakeShared<FJsonValueArray>(ReferencerValues));
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// sync_browser_to_assets
+//
+// Forces the content browser to reveal the given assets. The browser only
+// knows about assets registered with the asset registry, which covers assets
+// created this session (create_blueprint registers them on creation) and
+// assets already on disk. One unresolvable path fails the whole command so a
+// typo in a list is not half-applied.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSyncBrowserToAssets(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	TArray<FString> Paths;
+	if (Payload.IsValid())
+	{
+		const TArray<TSharedPtr<FJsonValue>>* PathValues = nullptr;
+		if (Payload->TryGetArrayField(TEXT("paths"), PathValues) && PathValues != nullptr)
+		{
+			for (const TSharedPtr<FJsonValue>& PathValue : *PathValues)
+			{
+				if (PathValue.IsValid() && PathValue->Type == EJson::String)
+				{
+					Paths.Add(PathValue->AsString());
+				}
+			}
+		}
+	}
+	if (Paths.Num() == 0)
+	{
+		Result->SetBoolField(TEXT("synced"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: paths (array of asset paths)"));
+		return Result;
+	}
+
+	TArray<FAssetData> AssetsToSync;
+	for (const FString& Path : Paths)
+	{
+		UObject* Asset = ResolveAsset(Path);
+		if (Asset == nullptr)
+		{
+			Result->SetBoolField(TEXT("synced"), false);
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No asset found at '%s'"), *Path));
+			return Result;
+		}
+		AssetsToSync.Add(FAssetData(Asset));
+	}
+
+	FContentBrowserModule& ContentBrowserModule = FModuleManager::LoadModuleChecked<FContentBrowserModule>(TEXT("ContentBrowser"));
+	ContentBrowserModule.Get().SyncBrowserToAssets(AssetsToSync);
+
+	Result->SetBoolField(TEXT("synced"), true);
+	Result->SetNumberField(TEXT("count"), AssetsToSync.Num());
+	TArray<TSharedPtr<FJsonValue>> SyncedPaths;
+	for (const FString& Path : Paths)
+	{
+		SyncedPaths.Add(MakeShared<FJsonValueString>(Path));
+	}
+	Result->SetField(TEXT("paths"), MakeShared<FJsonValueArray>(SyncedPaths));
 	return Result;
 }

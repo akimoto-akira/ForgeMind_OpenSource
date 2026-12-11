@@ -1,30 +1,31 @@
 # Plan rozwoju ForgeMind
 
-Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeMind, pogrupowany według dziedzin i statusów, i jest aktualizowany wraz z rozwojem projektu. Źródło danych: migawka materiałów z kroku 3 (wykonano 2026-11-23).
+Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeMind, pogrupowany według dziedzin i statusów, i jest aktualizowany wraz z rozwojem projektu. Źródło danych: migawka materiałów z kroku 3 (wykonano 2026-12-07).
 
 ## Przegląd
 
 | Status | Liczba |
 | --- | ---: |
-| Ukończone | 127 |
-| W toku | 12 |
-| Planowane | 56 |
-| Razem | 195 |
+| Ukończone | 173 |
+| W toku | 6 |
+| Planowane | 72 |
+| Razem | 251 |
 
 ## Według dziedzin
 
 | Dziedzina | Ukończone | W toku | Planowane |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Materiał | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Modelowanie postaci | 0 | 0 | 19 |
-| Modelowanie hard surface | 0 | 0 | 18 |
-| Infrastruktura | 0 | 11 | 0 |
+| Modelowanie hard surface | 0 | 0 | 19 |
+| Tworzenie obrazów | 0 | 0 | 22 |
+| Infrastruktura | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Ukończone (72)
+### Ukończone (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 - Blueprint wiązanie zdarzenia instancji
 - Blueprint rysowanie debugowe
 - Blueprint węzeł wyboru
-
-### W toku (1)
-
 - Blueprint RuntimeComponent
 
 ## Materiał
@@ -165,7 +163,7 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 
 ## UMG
 
-### Planowane (19)
+### Ukończone (19)
 
 - UMG typy patchy i semantyka błędów
 - UMG animacja widgetów
@@ -213,12 +211,14 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 
 ## Modelowanie hard surface
 
-### Planowane (18)
+### Planowane (19)
 
+- Hard Surface tryb edycji UE
 - Hard Surface array
 - Hard Surface bevel
 - Hard Surface boolean
 - Hard Surface bridge
+- Hard Surface kanoniczny IR i konwencja A/B
 - Hard Surface create
 - Hard Surface deform
 - Hard Surface extrude
@@ -229,25 +229,90 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 - Hard Surface solidify
 - Hard Surface subdivide
 - Hard Surface transform
-- Hard Surface rozmieszczanie w poziomie / rozmieszczanie masowe
-- Hard Surface tworzenie prymitywów i wyjście StaticMesh
-- Hard Surface potok operacji łączonych
+- Hard Surface prymitywy i StaticMesh
 - Hard Surface deklaracja potoku
+- Hard Surface potok łączony
+
+## Tworzenie obrazów
+
+### Planowane (22)
+
+- Tworzenie obrazów Blend
+- Tworzenie obrazów ChannelPack
+- Tworzenie obrazów DrawEllipse
+- Tworzenie obrazów DrawLine
+- Tworzenie obrazów DrawPolygon
+- Tworzenie obrazów DrawRect
+- Tworzenie obrazów DrawTriangle
+- Tworzenie obrazów FillRect
+- Tworzenie obrazów Gradient
+- Tworzenie obrazów HeightField
+- Tworzenie obrazów HeightToNormal
+- Tworzenie obrazów Map
+- Tworzenie obrazów Noise
+- Tworzenie obrazów PoissonScatter
+- Tworzenie obrazów Source
+- Tworzenie obrazów Text
+- Tworzenie obrazów tryb edycji UE
+- Tworzenie obrazów Voronoi
+- Tworzenie obrazów kanoniczny IR i konwencja A/B
+- Tworzenie obrazów texture2d i texture_set
+- Tworzenie obrazów kanwa i ustawienia wyjścia
+- Tworzenie obrazów potok łączony
 
 ## Infrastruktura
 
-### W toku (11)
+### Ukończone (26)
 
 - Podstawy silnika Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Podstawowe operacje ActorSelectionTransform
+- Podstawowe operacje ActorSpawnDestroyDuplicate
+- Podstawowe operacje AssetDuplicateDeleteRename
+- Podstawowe operacje AssetImportExport
+- Podstawowe operacje AssetMetadataReferencers
+- Podstawowe operacje AssetQueryAndLoad
+- Podstawowe operacje AssetSave
+- Podstawowe operacje AutomationDriver
+- Podstawowe operacje AutomationTestEntry
+- Podstawowe operacje ConfigProjectSettings
+- Podstawowe operacje ConsoleExec
+- Podstawowe operacje HotReload
+- Podstawowe operacje LevelCreateLoadSave
+- Podstawowe operacje LiveCoding
+- Podstawowe operacje LogMessageLog
+- Podstawowe operacje Overview
+- Podstawowe operacje PIE NewProcessLauncher
+- Podstawowe operacje PIE ParamsNetMode
+- Podstawowe operacje PIE PauseResumeLateJoin
+- Podstawowe operacje PIE PlayFromHere
+- Podstawowe operacje PIE SIE
+- Podstawowe operacje PIE StartStop
+- Podstawowe operacje PIE WorldLifecycle
+- Podstawowe operacje ScreenshotHighRes
+- Podstawowe operacje WorldSettings
+
+### W toku (6)
+
+- Podstawowe operacje SourceControl
+- Podstawowe operacje PIE PlayMenuNetMode
+- Podstawowe operacje PIE PlayMenuPlayerLocation
+- Podstawowe operacje PIE PlayMenuPreview
+- Podstawowe operacje PIE PlayMenuQuickLaunch
+- Podstawowe operacje PIE PlayMenuViewport
+
+### Planowane (12)
+
+- Podstawowe operacje ShaderCompile
+- Podstawowe operacje Toolchain Archive
+- Podstawowe operacje Toolchain BuildCookRun
+- Podstawowe operacje Toolchain BuildGraphCook
+- Podstawowe operacje Toolchain CookCommandLine
+- Podstawowe operacje Toolchain CookOnTheFly
+- Podstawowe operacje Toolchain CookParamsManifest
+- Podstawowe operacje Toolchain DeployRun
+- Podstawowe operacje Toolchain GlobalShaderCook
+- Podstawowe operacje Toolchain Package
+- Podstawowe operacje Toolchain RunUAT
+- Podstawowe operacje Toolchain Stage
 
 > Ten plan wymienia wyłącznie nazwy wyświetlane projektów; dokładne dane o postępie pochodzą z najnowszej migawki zbierania materiałów.

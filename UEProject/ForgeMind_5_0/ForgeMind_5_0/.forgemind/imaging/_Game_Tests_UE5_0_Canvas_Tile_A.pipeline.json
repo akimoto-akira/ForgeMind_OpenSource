@@ -1,0 +1,40 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Canvas_Tile_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Default",
+		"address_x": "Wrap",
+		"address_y": "Wrap"
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 512, 512 ],
+			"color": [ 0.20000000000000001, 0.29999999999999999, 0.40000000000000002, 1 ],
+			"name": "Base",
+			"stepId": "step-1"
+		},
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 3,
+			"scale": 0.050000000000000003,
+			"octaves": 2,
+			"name": "Detail",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "d0c892188972e8d558e6f6c3c8f3d0a4",
+	"executor": "forgemind-image-executor-1"
+}

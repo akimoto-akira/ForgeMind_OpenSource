@@ -1,0 +1,21 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Source_NoHash_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [],
+	"cacheHash": "a9083e998c6557f9eb8c372e4fc61644",
+	"executor": "forgemind-image-executor-1"
+}

@@ -1,0 +1,29 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/FillRect_Background_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 512, 512 ],
+			"color": [ 0.14999999999999999, 0.25, 0.34999999999999998, 1 ],
+			"name": "Base",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "da791a447753a98325b4dc12aed277c3",
+	"executor": "forgemind-image-executor-1"
+}

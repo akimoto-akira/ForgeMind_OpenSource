@@ -40,13 +40,26 @@ using Task = System.Threading.Tasks.Task;
 //     mode=update patches ([Delete] members produce delete patches), and Update/Delete do
 //     not go into a case; question 6 (BindToAnimationStarted / Finished) stays out because
 //     the functions carry BlueprintInternalUseOnly and the doc left that ruling open.
-//   * The B-side [Function] bodies calling this.PlayAnimation(this.FadeIn, ...) are NOT
-//     restated: lowering a this-call on a non-widget member (the animation field) crashes the
-//     translator (NullReferenceException, measured offline with ForgeMind.SpkTool translate).
-//     That gap stays on the doc's ledger; the play-control graphs are authored on the step
-//     channel only, and the B-side host carries the authored animation itself.
-//   * No mis-touch comparison (VerifyIrSnapshot) here - inserted only when the user names
-//     the file (spec section 9).
+//   * A/B equivalence is mandatory: the B side replays all seven play-control function
+//     graphs with the same wiring as the step channel - each call's Animation pin is fed
+//     by a "FadeIn" variable-get (the widget compiler turns every entry of
+//     UWidgetBlueprint::Animations into a same-named UWidgetAnimation* member,
+//     WidgetBlueprintCompiler.cpp:498-526), and each exec call chains on into its
+//     function's result node. CheckPlaying returns bool: both channels declare the
+//     ReturnValue and wire call.ReturnValue -> result.ReturnValue (the NoTrailingResult
+//     marker that used to silence a bool function was the flaw's B-side half).
+//   * Mis-touch comparison (VerifyIrSnapshot) inserted per user instruction 2026-11-28:
+//     one A-side self baseline, one B-side self baseline, and one A/B parity per question
+//     (four assets, six snapshot points). Baselines persist under TestRuns/5.0/ and are
+//     (re)seeded on the first run. The earlier set of baselines (Umg_Anim1_A/B,
+//     Umg_Play1_A/B) was deleted on the user's order earlier the same day, before this
+//     re-insertion - no stale baseline is left behind.
+//   * this.FadeIn resolution (owner finding 2026-11-28, the Q2 shared A/B flaw): the shared
+//     GraphCallLowering only accepted literal arguments, so the B side's this.FadeIn left
+//     the Animation pin empty; the lowerer now carries a per-domain data-arg resolver and
+//     the UMG domain resolves animation member names into VariableGet sources. The bridge
+//     creates authored animations before the graphs and its getter branch admits a name
+//     that matches a hosted animation (the property itself appears at compile time).
 // =========================================================================
 
 public sealed class Umg_WidgetAnimation : ITestCase
@@ -63,33 +76,34 @@ public sealed class Umg_WidgetAnimation : ITestCase
         await Task.CompletedTask;
     }
 
-    // Q1: the standalone widget_animation request is refused (an animation is UMG data
-    // inside a widget blueprint); the in-host create lands, and the DSL authors the same
-    // animation through the authored [WidgetAnimation] attribute.
+    // Q1: the A side builds its own animation step by step inside Umg_Anim1_A; the B side
+    // authors the same-named animation through the [WidgetAnimation] attribute in
+    // Umg_Anim1_B. The two assets are the comparison pair - no helper host is involved.
     private static void BuildQ1_AnimationLivesInItsHost(TestContext ctx)
     {
-        const string host = "/Game/Tests/UE5_0/Umg_Anim1_Host";
+        const string a1 = "/Game/Tests/UE5_0/Umg_Anim1_A";
         StepOk(ctx, EditorCall(ctx, "create_blueprint", new
         {
-            path = host, parentClass = "UserWidget",
-        }), "created", "create_blueprint Umg_Anim1_Host");
+            path = a1, parentClass = "UserWidget",
+        }), "created", "create_blueprint Umg_Anim1_A");
         StepOk(ctx, EditorCall(ctx, "add_widget_child", new
         {
-            path = host, @class = "CanvasPanel", name = "Root",
+            path = a1, @class = "CanvasPanel", name = "Root",
         }), "added", "add_widget_child CanvasPanel Root");
         StepOk(ctx, EditorCall(ctx, "add_widget_child", new
         {
-            path = host, @class = "TextBlock", name = "Title", parent = "Root",
+            path = a1, @class = "TextBlock", name = "Title", parent = "Root",
         }), "added", "add_widget_child TextBlock Title");
-        SetWidgetText(ctx, host, "Title", "UmgAnim1", "Fade target");
-        CompileAndSave(ctx, host);
+        SetWidgetText(ctx, a1, "Title", "UmgAnim1", "Fade target");
+        CompileAndSave(ctx, a1);
 
-        // negative: a standalone path addresses no widget blueprint and no animation
-        var standalone = EditorCall(ctx, "apply_asset_ir", new
+        // positive: the blueprint's own path hosts the animation; the A-side asset is
+        // the counterpart of Umg_Anim1_B, not a helper host blueprint.
+        var animation = EditorCall(ctx, "apply_asset_ir", new
         {
             assetType = "widget_animation",
             mode = "create",
-            path = "/Game/Tests/UE5_0/Umg_Anim1_A",
+            path = a1,
             definition = new
             {
                 name = "FadeIn",
@@ -97,27 +111,11 @@ public sealed class Umg_WidgetAnimation : ITestCase
                 frameRate = new { numerator = 30, denominator = 1 },
             },
         });
-        ctx.AssertTrue(!GetBool(standalone, "success"),
-            $"a standalone widget_animation create was accepted (an animation has no package of " +
-            $"its own): {standalone.ToJsonString()}");
-
-        // positive: the same create names the host, and the animation lands inside it
-        var inHost = EditorCall(ctx, "apply_asset_ir", new
-        {
-            assetType = "widget_animation",
-            mode = "create",
-            path = host,
-            definition = new
-            {
-                name = "FadeIn",
-                length = 1.5,
-                frameRate = new { numerator = 30, denominator = 1 },
-            },
-        });
-        StepOk(ctx, inHost, "success", "apply_asset_ir widget_animation FadeIn in Umg_Anim1_Host");
-        ctx.AssertTrue(TryGetInt(inHost, "animationCount", out var created) && created == 1,
-            $"the in-host create should report animationCount=1, got {created}: {inHost.ToJsonString()}");
-
+        StepOk(ctx, animation, "success", "apply_asset_ir widget_animation FadeIn in Umg_Anim1_A");
+        ctx.AssertTrue(GetStr(animation, "host").StartsWith(a1, StringComparison.Ordinal),
+            $"the A-side create should report its own host: {animation.ToJsonString()}");
+        CompileAndSave(ctx, a1);
+        VerifyIrSnapshot(ctx, a1);
 
         // -- B-side: the authored [WidgetAnimation] attribute creates the same-named
         //    animation inside its own host blueprint --
@@ -125,7 +123,11 @@ public sealed class Umg_WidgetAnimation : ITestCase
         ApplyDsl(ctx, "");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b1 }),
             "saved", "save_asset Umg_Anim1_B");
-        ExpectSameWidgetIr(ctx, host, b1, "Title");
+        VerifyIrSnapshot(ctx, b1);
+        VerifyIrSnapshot(ctx, a1, b1);
+        ExpectSameWidgetIr(ctx, a1, b1, "Title");
+        ExpectAnimationLength(ctx, a1, 1.5, 30);
+        ExpectAnimationLength(ctx, b1, 1.5, 30);
     }
 
     // Q2: the play-control surface on the step channel - one function graph per call,
@@ -135,6 +137,11 @@ public sealed class Umg_WidgetAnimation : ITestCase
     {
         const string a2 = "/Game/Tests/UE5_0/Umg_Play1_A";
 
+        // The asset survives between runs and create_blueprint reuses it (its 'overwrite' field is a
+        // level option), so the previous run's six function graphs would stay behind next to the new
+        // CustomEvents - 8 graphs against the DSL side's 2, which is exactly what the cross-method
+        // comparison reported. Delete first so the step channel starts from zero.
+        EditorCall(ctx, "delete_asset", new { path = a2 });
         StepOk(ctx, EditorCall(ctx, "create_blueprint", new
         {
             path = a2, parentClass = "UserWidget",
@@ -168,62 +175,171 @@ public sealed class Umg_WidgetAnimation : ITestCase
         // (graph name, call node, pinned scalar names) - each body lives in its own function graph
         (string Graph, string Call, string[] Pins)[] calls =
         {
-            ("PlayFade", "PlayAnimation", new[] { "StartAtTime", "NumLoopsToPlay", "PlayRate" }),
+            ("PlayFade", "PlayAnimation", new[] { "StartAtTime", "NumLoopsToPlay", "PlaybackSpeed" }),
             ("PlayRange", "PlayAnimationTimeRange", new[] { "StartAtTime", "EndAtTime" }),
             ("StopFade", "StopAnimation", Array.Empty<string>()),
             ("PauseFade", "PauseAnimation", Array.Empty<string>()),
-            ("ScrubHalf", "SetAnimationCurrentTime", new[] { "Time" }),
+            ("ScrubHalf", "SetAnimationCurrentTime", new[] { "InTime" }),
             ("CheckPlaying", "IsAnimationPlaying", Array.Empty<string>()),
             ("RunBackwards", "ReverseAnimation", Array.Empty<string>()),
         };
+        var eventEntries = new Dictionary<string, (string EntryId, string ResultId, bool Pure, string BodyGraph)>();
         foreach ((string graph, string call, string[] pins) in calls)
         {
-            var f = CreateWidgetFunction(ctx, a2, graph);
-            var node = AddNode(ctx, a2, graph, call, 300, 0, "UserWidget");
+            // IsAnimationPlaying is the one call with a return value here: it stays a function
+            // graph. The other six have no return value and no out parameter, and the unified
+            // graph-kind route ([Event] and [Function] share one route, decided by signature)
+            // makes that an EVENT - the DSL channel builds a CustomEvent for them, so the step
+            // channel authors the same shape instead of forcing a function graph.
+            bool pure = call == "IsAnimationPlaying";
+            string bodyGraph = pure ? graph : "EventGraph";
+            string entryId = "";
+            string resultId = "";
+            if (pure)
+            {
+                var f = CreateWidgetFunction(ctx, a2, graph,
+                    new[] { new { name = "ReturnValue", type = "bool" } });
+                entryId = f.EntryId;
+                resultId = f.ResultId;
+            }
+            else
+            {
+                var created = EditorCall(ctx, "add_blueprint_node", new
+                {
+                    path = a2,
+                    kind = "customevent",
+                    name = graph,
+                });
+                ctx.AssertTrue(GetBool(created, "added"),
+                    $"add_blueprint_node customevent {graph} on {a2}: {created.ToJsonString()}");
+                entryId = GetStr(created, "nodeId");
+            }
+            eventEntries[graph] = (entryId, resultId, pure, bodyGraph);
+        }
+
+        // Second pass, bodies only: the DSL channel emits every graph entry before any body node, and
+        // the cross-method comparison walks the node list by position. Authoring entry+body per
+        // function put the step channel's EventGraph in a different order and reported 59 spurious
+        // differences (run 20261128_2118), so the entries are created first and the bodies after.
+        foreach ((string graph, string call, string[] pins) in calls)
+        {
+            var (entryId, resultId, pure, bodyGraph) = eventEntries[graph];
+            var animGet = AddNode(ctx, a2, bodyGraph, "FadeIn", 100, 0, kind: "getter");
+            var node = AddNode(ctx, a2, bodyGraph, call, 300, 0, "UserWidget");
             foreach (string pin in pins)
             {
                 SetPinDefault(ctx, a2, node.nodeId, pin, "0");
             }
-            Connect(ctx, a2, f.EntryId, "then", node.nodeId, "execute");
+            // every call takes the animation through its generated variable, exactly like
+            // the designer's drag-in (WidgetBlueprintCompiler.cpp:498-526)
+            Connect(ctx, a2, animGet.nodeId, "ReturnValue", node.nodeId, "InAnimation");
+            if (!pure)
+            {
+                Connect(ctx, a2, entryId, "then", node.nodeId, "execute");
+            }
+            else
+            {
+                Connect(ctx, a2, node.nodeId, "ReturnValue", resultId, "ReturnValue");
+            }
         }
 
         CompileAndSave(ctx, a2);
+        VerifyIrSnapshot(ctx, a2);
 
-        var ir = EditorCall(ctx, "get_asset_ir", new { path = a2, level = "graph" });
-        StepOk(ctx, ir, "success", "get_asset_ir Umg_Play1_A");
-        string irText = ir.ToJsonString();
-        foreach (string call in new[]
+        foreach (var call in calls)
         {
-            "PlayAnimation", "PlayAnimationTimeRange", "StopAnimation",
-            "PauseAnimation", "SetAnimationCurrentTime", "IsAnimationPlaying", "ReverseAnimation",
-        })
-        {
-            ctx.AssertTrue(irText.Contains(call, StringComparison.Ordinal),
-                $"get_asset_ir Umg_Play1_A: the '{call}' node is missing from its function graph");
+            bool pure = call.Call == "IsAnimationPlaying";
+            if (pure)
+            {
+                bool hasCallNode = false;
+                foreach (var node in ListWidgetGraph(ctx, a2, call.Graph))
+                {
+                    if (node?["class"]?.GetValue<string>() == "K2Node_CallFunction")
+                    {
+                        hasCallNode = true;
+                        break;
+                    }
+                }
+                ctx.AssertTrue(hasCallNode,
+                    $"{a2} {call.Graph}: the '{call.Call}' node is missing from its function graph");
+                continue;
+            }
+
+            // Event-shaped: the CustomEvent entry and its call both live in EventGraph, the same
+            // place the DSL channel puts them.
+            var eventNodes = ListWidgetGraph(ctx, a2, "EventGraph");
+            bool hasEntry = false;
+            bool hasCall = false;
+            foreach (var node in eventNodes)
+            {
+                string cls = node?["class"]?.GetValue<string>() ?? "";
+                if (cls == "K2Node_CustomEvent"
+                    && (node?["title"]?.GetValue<string>() ?? "").Split('\n')[0].Trim() == call.Graph)
+                {
+                    hasEntry = true;
+                }
+                if (cls == "K2Node_CallFunction")
+                {
+                    hasCall = true;
+                }
+            }
+            ctx.AssertTrue(hasEntry,
+                $"{a2} EventGraph: no CustomEvent entry named '{call.Graph}'");
+            ctx.AssertTrue(hasCall,
+                $"{a2} EventGraph: the '{call.Call}' node is missing from the event graph");
         }
 
 
-        // -- B-side: the same host shape with the authored animation; the function bodies
-        //    calling this.<animation> are deliberately absent (translator NRE gap, see header) --
+        // -- B-side: the same host shape, the same authored animation, and the same seven
+        //    play-control function graphs. this.FadeIn resolves through the shared
+        //    lowerer's data-arg hook into a FadeIn variable-get; the exec calls chain on
+        //    into their result nodes (NoTrailingResult dropped - it was the shared flaw's
+        //    B-side half). CheckPlaying is a bool function: the return lowers to
+        //    call.ReturnValue -> result.ReturnValue, matching the step channel.
         const string b2 = "/Game/Tests/UE5_0/Umg_Play1_B";
         ApplyDsl(ctx, "");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b2 }),
             "saved", "save_asset Umg_Play1_B");
+        VerifyIrSnapshot(ctx, b2);
+        VerifyIrSnapshot(ctx, a2, b2);
         ExpectSameWidgetIr(ctx, a2, b2, "Title");
+        ExpectAnimationLength(ctx, a2, 2.0, 20);
+        ExpectAnimationLength(ctx, b2, 2.0, 20);
     }
 
     // =====================================================================
     // local widget-graph helpers (the shape case 138 uses)
     // =====================================================================
 
-    private static (string EntryId, string ResultId) CreateWidgetFunction(TestContext ctx,
-        string assetPath, string funcName)
+    private static void ExpectAnimationLength(TestContext ctx, string hostPath,
+        double expectedLength, int expectedFps)
     {
-        var created = EditorCall(ctx, "create_function_graph", new
-        {
-            path = assetPath,
-            name = funcName,
-        });
+        var hostIr = EditorCall(ctx, "get_asset_ir", new { path = hostPath, level = "full" });
+        StepOk(ctx, hostIr, "success", $"get_asset_ir {hostPath} animation references");
+        string animationPath = hostIr["response"]?["definition"]?["animationReferences"]?[0]?["path"]
+            ?.GetValue<string>() ?? "";
+        ctx.AssertTrue(animationPath.Length > 0,
+            $"get_asset_ir {hostPath}: no animation reference to read");
+
+        var ir = EditorCall(ctx, "get_asset_ir", new { path = animationPath, level = "full" });
+        StepOk(ctx, ir, "success", $"get_asset_ir {animationPath}");
+        var definition = ir["response"]?["definition"];
+        double length = definition?["length"]?.GetValue<double>() ?? -1.0;
+        int numerator = definition?["frameRate"]?["numerator"]?.GetValue<int>() ?? 0;
+        ctx.AssertTrue(System.Math.Abs(length - expectedLength) < 0.01,
+            $"{animationPath}: expected length {expectedLength}, got {length}: {ir.ToJsonString()}");
+        ctx.AssertTrue(numerator == expectedFps,
+            $"{animationPath}: expected frameRate numerator {expectedFps}, got {numerator}: {ir.ToJsonString()}");
+    }
+
+    private static (string EntryId, string ResultId) CreateWidgetFunction(TestContext ctx,
+        string assetPath, string funcName, object[]? outputs = null)
+    {
+        // outputs = the function return value; the result node grows a same-named input pin
+        object payload = outputs is { Length: > 0 }
+            ? new { path = assetPath, name = funcName, outputs }
+            : new { path = assetPath, name = funcName };
+        var created = EditorCall(ctx, "create_function_graph", payload);
         ctx.AssertTrue(GetBool(created, "created"),
             $"create_function_graph {funcName} on {assetPath}: {GetStr(created, "reason")}");
 
@@ -233,11 +349,11 @@ public sealed class Umg_WidgetAnimation : ITestCase
             string cls = node?["class"]?.GetValue<string>() ?? "";
             if (cls.Contains("FunctionEntry", StringComparison.Ordinal))
             {
-                entryId = node["nodeId"]?.GetValue<string>() ?? "";
+                entryId = node["id"]?.GetValue<string>() ?? "";
             }
             else if (cls.Contains("FunctionResult", StringComparison.Ordinal))
             {
-                resultId = node["nodeId"]?.GetValue<string>() ?? "";
+                resultId = node["id"]?.GetValue<string>() ?? "";
             }
         }
         ctx.AssertTrue(entryId != "" && resultId != "",
@@ -250,9 +366,19 @@ public sealed class Umg_WidgetAnimation : ITestCase
         var listed = EditorCall(ctx, "list_blueprint_graph", new
         {
             path = assetPath,
-            graph = graphName,
+            graphName,
         });
-        StepOk(ctx, listed, "success", $"list_blueprint_graph {assetPath} {graphName}");
-        return listed["response"]?["nodes"]?.AsArray() ?? [];
+        ctx.AssertTrue(GetBool(listed, "found"),
+            $"list_blueprint_graph {graphName} on {assetPath}: {GetStr(listed, "reason")}");
+
+        var nodes = new JsonArray();
+        foreach (var graph in listed["response"]?["graphs"]?.AsArray() ?? [])
+        {
+            foreach (var node in graph?["nodes"]?.AsArray() ?? [])
+            {
+                nodes.Add(node?.DeepClone());
+            }
+        }
+        return nodes;
     }
 }

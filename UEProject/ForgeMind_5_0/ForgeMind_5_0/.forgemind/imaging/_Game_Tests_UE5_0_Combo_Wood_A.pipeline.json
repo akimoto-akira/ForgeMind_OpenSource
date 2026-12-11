@@ -1,0 +1,73 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Combo_Wood_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0.25, 0.13, 0.059999999999999998, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 41,
+			"scale": [ 0.02, 0.34999999999999998 ],
+			"octaves": 5,
+			"name": "Grain",
+			"stepId": "step-1"
+		},
+		{
+			"op": "voronoi",
+			"seed": 42,
+			"scale": 0.040000000000000001,
+			"feature": "DistanceToEdge",
+			"name": "Pores",
+			"stepId": "step-2"
+		},
+		{
+			"op": "gradient",
+			"type": "Linear",
+			"from": [ 0, 0 ],
+			"to": [ 1, 0 ],
+			"stops": [
+				[ 0,
+					[ 0.17999999999999999, 0.080000000000000002, 0.029999999999999999, 1 ]
+				],
+				[ 1,
+					[ 0.41999999999999998, 0.23999999999999999, 0.11, 1 ]
+				]
+			],
+			"name": "WoodColor",
+			"stepId": "step-3"
+		},
+		{
+			"op": "blend",
+			"base": "WoodColor",
+			"layer": "Grain",
+			"mask": "Grain",
+			"blend_mode": "Multiply",
+			"opacity": 0.45000000000000001,
+			"stepId": "step-4"
+		},
+		{
+			"op": "blend",
+			"base": "WoodColor",
+			"layer": "Pores",
+			"mask": "Pores",
+			"blend_mode": "Multiply",
+			"opacity": 0.12,
+			"stepId": "step-5"
+		}
+	],
+	"cacheHash": "8d23cfe2ee89323bec6856806ee1fb55",
+	"executor": "forgemind-image-executor-1"
+}

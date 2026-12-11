@@ -124,13 +124,19 @@ public sealed class Umg_EventsDelegateBinding : ITestCase
         SetWidgetText(ctx, a1, "StartText", "UmgEvt1", "Start");
 
         // An event handler is NOT pure: the ComponentBoundEvent's then wire calls this function.
-        var handlerInfo = BlueprintTestHelper.CreateFunctionWithInputs(ctx, a1, "OnStartClicked",
-            inputs: System.Array.Empty<object>());
-        var printNode = BlueprintTestHelper.AddNode(ctx, a1, "OnStartClicked",
+// The handler has no return value and no out parameter, so both channels build it as an event:
+// a CustomEvent in EventGraph with its body hanging off the then pin (the DSL side gets exactly
+// that from the unified graph-kind route). A and B must describe one asset.
+        var handler = EditorCall(ctx, "add_blueprint_node", new
+        {
+            path = a1, kind = "customevent", name = "OnStartClicked",
+        });
+        ctx.AssertTrue(GetBool(handler, "added"),
+            $"add_blueprint_node customevent OnStartClicked on {a1}: {handler.ToJsonString()}");
+        var printNode = BlueprintTestHelper.AddNode(ctx, a1, "EventGraph",
             "PrintString", 300, 0, "KismetSystemLibrary");
         BlueprintTestHelper.SetPinDefault(ctx, a1, printNode.nodeId, "InString", "started");
-        BlueprintTestHelper.Connect(ctx, a1, handlerInfo.entryId, "then", printNode.nodeId, "execute");
-        BlueprintTestHelper.Connect(ctx, a1, printNode.nodeId, "then", handlerInfo.resultId, "execute");
+        BlueprintTestHelper.Connect(ctx, a1, GetStr(handler, "nodeId"), "then", printNode.nodeId, "execute");
 
         // The DSL side's inline += lowers to a ComponentBoundEvent through the bridge's
         // componentBoundEvent handler. Use the SAME command on the step channel so the two assets
@@ -156,9 +162,8 @@ public sealed class Umg_EventsDelegateBinding : ITestCase
         // step 9: the bound-event node and its handler function must both be readable.
         ExpectGraphNode(ctx, a1, "EventGraph", "OnClicked");
         ExpectGraphNode(ctx, a1, "EventGraph", "StartButton");
-        ExpectFunctionGraph(ctx, a1, "OnStartClicked");
-        ctx.AssertTrue(HasFunctionBody(ctx, a1, "OnStartClicked"),
-            $"{a1}: OnStartClicked is an empty shell - no executed node in the function body");
+ctx.AssertTrue(HasEventBody(ctx, a1, "OnStartClicked"),
+            $"{a1}: OnStartClicked is an empty shell - its event node has nothing on its then pin");
         BlueprintTestHelper.VerifyIrSnapshot(ctx, a1);
 
         // -- B-side: DSL --
@@ -168,8 +173,8 @@ public sealed class Umg_EventsDelegateBinding : ITestCase
             "saved", "save_asset Umg_Evt1_B");
         ctx.AssertTrue(HasEventNode(ctx, b1, "StartButton", "OnClicked"),
             $"{b1}: the DSL [Binding] did not produce a StartButton.OnClicked event node");
-        ctx.AssertTrue(HasFunctionBody(ctx, b1, "OnStartClicked"),
-            $"{b1}: OnStartClicked is an empty shell - no executed node in the function body");
+ctx.AssertTrue(HasEventBody(ctx, b1, "OnStartClicked"),
+            $"{b1}: OnStartClicked is an empty shell - its event node has nothing on its then pin");
         BlueprintTestHelper.VerifyIrSnapshot(ctx, b1);
     }
 
@@ -189,15 +194,23 @@ public sealed class Umg_EventsDelegateBinding : ITestCase
         // A lifecycle body lives in a FUNCTION graph, not in the EventGraph: a call node dropped on
         // the event graph reports a compile error there. Create a same-named function graph and put
         // the executed PrintString inside it, with a complete entry -> call -> result exec chain.
+// A lifecycle body with no return value and no out parameter is an EVENT, and since the graph
+        // kind route stopped looking at the marker the DSL channel builds exactly that. The step
+        // channel authors the same shape so the two assets describe one asset: override event node
+        // in EventGraph, its body hanging off the then pin.
         foreach (string evt in new[] { "PreConstruct", "Construct", "Tick", "Destruct", "OnInitialized" })
         {
-            var f = BlueprintTestHelper.CreateFunctionWithInputs(ctx, a2, evt,
-                inputs: System.Array.Empty<object>());
-            var print = BlueprintTestHelper.AddNode(ctx, a2, evt,
+            var entry = EditorCall(ctx, "add_blueprint_node", new
+            {
+                path = a2, kind = "event", name = evt, function = evt,
+            });
+            ctx.AssertTrue(GetBool(entry, "added"),
+                $"add_blueprint_node event {evt} on {a2}: {entry.ToJsonString()}");
+            var print = BlueprintTestHelper.AddNode(ctx, a2, "EventGraph",
                 "PrintString", 300, 0, "KismetSystemLibrary");
             BlueprintTestHelper.SetPinDefault(ctx, a2, print.nodeId, "InString", "lifecycle:" + evt);
-            BlueprintTestHelper.Connect(ctx, a2, f.entryId, "then", print.nodeId, "execute");
-            BlueprintTestHelper.Connect(ctx, a2, print.nodeId, "then", f.resultId, "execute");
+            BlueprintTestHelper.Connect(ctx, a2, GetStr(entry, "nodeId"), "then",
+                print.nodeId, "execute");
         }
 
         CompileAndSave(ctx, a2);
@@ -205,9 +218,9 @@ public sealed class Umg_EventsDelegateBinding : ITestCase
         // these call nodes (they only compiled with errors when placed there).
         foreach (string evt in new[] { "PreConstruct", "Construct", "Tick", "Destruct", "OnInitialized" })
         {
-            ctx.AssertTrue(HasFunctionBody(ctx, a2, evt),
-                $"{a2}: the function graph '{evt}' has no PrintString node - the lifecycle body is not " +
-                $"in the function graph where the designer executes it");
+ctx.AssertTrue(HasEventBody(ctx, a2, evt),
+                $"{a2}: the event node '{evt}' has nothing on its then pin - the lifecycle body is not " +
+                $"where the designer executes it");
         }
         BlueprintTestHelper.VerifyIrSnapshot(ctx, a2);
 
@@ -218,8 +231,8 @@ public sealed class Umg_EventsDelegateBinding : ITestCase
             "saved", "save_asset Umg_Evt2_B");
         foreach (string evt in new[] { "PreConstruct", "Construct", "Tick", "Destruct", "OnInitialized" })
         {
-            ctx.AssertTrue(HasFunctionBody(ctx, b2, evt),
-                $"{b2}: the DSL [Function] '{evt}' has no executed node in its function graph");
+ctx.AssertTrue(HasEventBody(ctx, b2, evt),
+                $"{b2}: the DSL graph entry '{evt}' has nothing on its then pin - the lifecycle body did not land on its event node");
         }
         BlueprintTestHelper.VerifyIrSnapshot(ctx, b2);
     }
@@ -274,10 +287,23 @@ public sealed class Umg_EventsDelegateBinding : ITestCase
         // OnDragLeave) and the Construct override are not in the question; OnPointerDown is.
         foreach (string evt in new[]
         {
-            "OnMouseButtonDown", "OnFocusReceived", "OnFocusLost", "OnKeyChar",
+"OnMouseButtonDown", "OnFocusReceived", "OnFocusLost", "OnKeyChar",
             "OnDragDetected", "OnDragOver", "OnDrop", "OnPointerDown",
         })
         {
+// No return value and no out parameter -> the DSL channel builds these two as override
+            // events (both bodies are empty there too). Author the same node on the step channel so
+            // A and B describe one asset instead of two shapes.
+            if (evt is "OnFocusLost")
+            {
+                var ev = EditorCall(ctx, "add_blueprint_node", new
+                {
+                    path = a3, kind = "event", name = evt, function = evt,
+                });
+                ctx.AssertTrue(GetBool(ev, "added"),
+                    $"add_blueprint_node event {evt} on {a3}: {ev.ToJsonString()}");
+                continue;
+            }
             // OnPointerDown is NOT a parent UFunction, so it needs an explicit FEventReply return;
             // the other names are overrides and inherit their exact signature from the parent.
             string entryId, resultId;
@@ -657,13 +683,19 @@ public class Umg_Evt5_B
         AddWidget(ctx, a6, "TextBlock", "OkText", "OkButton");
         SetWidgetText(ctx, a6, "OkText", "UmgEvt6", "OK");
 
-        var (okEntry, okResult) = CreateWidgetFunction(ctx, a6, "OnOk");
-        var printNode = BlueprintTestHelper.AddNode(ctx, a6, "OnOk",
+// OnOk has no return value and no out parameter: the DSL channel gets a CustomEvent from the
+        // unified graph-kind route, so the step channel authors one too and the body hangs off its
+        // then pin. A and B describe one asset.
+        var okEvent = EditorCall(ctx, "add_blueprint_node", new
+        {
+            path = a6, kind = "customevent", name = "OnOk",
+        });
+        ctx.AssertTrue(GetBool(okEvent, "added"),
+            $"add_blueprint_node customevent OnOk on {a6}: {okEvent.ToJsonString()}");
+        var printNode = BlueprintTestHelper.AddNode(ctx, a6, "EventGraph",
             "PrintString", 300, 0, "KismetSystemLibrary");
         BlueprintTestHelper.SetPinDefault(ctx, a6, printNode.nodeId, "InString", "ok");
-        // The three nodes must form one exec chain: entry -> PrintString -> result.
-        BlueprintTestHelper.Connect(ctx, a6, okEntry, "then", printNode.nodeId, "execute");
-        BlueprintTestHelper.Connect(ctx, a6, printNode.nodeId, "then", okResult, "execute");
+        BlueprintTestHelper.Connect(ctx, a6, GetStr(okEvent, "nodeId"), "then", printNode.nodeId, "execute");
 
         // The same binding the B-side DSL states: OkButton.OnClicked -> OnOk, one handler.
         var bind = EditorCall(ctx, "add_widget_binding", new
@@ -710,16 +742,16 @@ public class Umg_Evt6_B
         // bound event. Everything asserted here is persisted, so both sides can be snapshotted.
         foreach (var asset in new[] { a6, b6 })
         {
-            var names = FunctionGraphNames(ctx, asset);
-            ctx.AssertTrue(names.SetEquals(new[] { "OnOk" }),
-                $"{asset}: function list is [{string.Join(",", names)}], expected OnOk");
+var names = FunctionGraphNames(ctx, asset);
+            ctx.AssertTrue(names.Count == 0,
+                $"{asset}: OnOk has no return value and no out parameter, so it must not be a function " +
+                $"graph any more; function list is [{string.Join(",", names)}]");
             ctx.AssertTrue(HasEventNode(ctx, asset, "OkButton", "OnClicked"),
                 $"{asset}: the OkButton.OnClicked bound-event node is missing from the event graph");
-            // The body must be one exec chain: entry -> PrintString -> result. A body left as
-            // disconnected islands is exactly the owner's visual finding (2026-11-23).
-            ctx.AssertTrue(HasExecChain(ctx, asset, "OnOk", 3),
-                $"{asset}: OnOk is not one uninterrupted exec chain of entry->PrintString->result. " +
-                $"Reads: {ListWidgetGraph(ctx, asset, "OnOk").ToJsonString()}");
+            // The body hangs off the event entry's then pin - the same shape the DSL channel builds.
+            ctx.AssertTrue(HasEventBody(ctx, asset, "OnOk"),
+                $"{asset}: OnOk is an empty shell - its event node has nothing on its then pin. " +
+                $"EventGraph reads: {ListWidgetGraph(ctx, asset, "EventGraph").ToJsonString()}");
         }
         BlueprintTestHelper.VerifyIrSnapshot(ctx, b6);
     }
@@ -731,10 +763,15 @@ public class Umg_Evt6_B
 
     private static void OpenWidgetBlueprint(TestContext ctx, string assetPath)
     {
-        StepOk(ctx, EditorCall(ctx, "create_blueprint", new
-        {
-            path = assetPath, parentClass = "UserWidget",
-        }), "created", $"create_blueprint {assetPath.Split('/')[^1]}");
+// The blueprint survives between runs and create_blueprint reuses an existing asset (its
+    // 'overwrite' field only applies to levels), so the previous run's graphs stay behind: the asset
+    // then carries the old function graph AND the new event, and A stops equalling B. Delete first -
+    // the step channel must start from zero, the way the DSL channel's Mode = Create does.
+    EditorCall(ctx, "delete_asset", new { path = assetPath });
+    StepOk(ctx, EditorCall(ctx, "create_blueprint", new
+    {
+        path = assetPath, parentClass = "UserWidget",
+    }), "created", $"create_blueprint {assetPath.Split('/')[^1]}");
     }
 
     private static void AddWidget(TestContext ctx, string assetPath, string widgetClass,
@@ -835,6 +872,53 @@ public class Umg_Evt6_B
             }
         }
         return execLinked && valueLinked;
+    }
+
+/// <summary>
+    /// True when the DSL channel's method became an EVENT with a body: its entry node sits in
+    /// EventGraph and its then pin is wired to something.
+    ///
+    /// The graph-kind route stopped looking at the marker - [Event] and [Function] share one route,
+    /// decided by signature (no return value and no out parameter = event) - so the DSL channel now
+    /// builds a CustomEvent (or an override event when the name is a parent UUserWidget event)
+    /// instead of a same-named function graph. Asking for a function graph by name legitimately finds
+    /// nothing there, so the body check is made on the event node itself.
+    /// </summary>
+    private static bool HasEventBody(TestContext ctx, string assetPath, string eventName)
+    {
+        var listed = EditorCall(ctx, "list_blueprint_graph", new { path = assetPath, graphName = "EventGraph" });
+        ctx.AssertTrue(GetBool(listed, "found"),
+            $"list_blueprint_graph EventGraph on {assetPath}: {GetStr(listed, "reason")}");
+
+        var connections = new JsonArray();
+        JsonNode? entryNode = null;
+        foreach (var graph in listed["response"]?["graphs"]?.AsArray() ?? [])
+        {
+            foreach (var node in graph?["nodes"]?.AsArray() ?? [])
+            {
+                string cls = node?["class"]?.GetValue<string>() ?? "";
+                if (cls != "K2Node_Event" && cls != "K2Node_CustomEvent")
+                    continue;
+                // Override events carry the engine FName in eventName; custom events report "None"
+                // there, so their name is the first line of the (localized) title.
+                string engineName = node?["eventName"]?.GetValue<string>() ?? "";
+                string title = node?["title"]?.GetValue<string>() ?? "";
+                string titleName = title.Split('\n')[0].Trim();
+                if (engineName.Equals(eventName, StringComparison.Ordinal)
+                    || titleName.Equals(eventName, StringComparison.Ordinal))
+                {
+                    entryNode = node;
+                }
+            }
+            foreach (var wire in graph?["connections"]?.AsArray() ?? [])
+                connections.Add(wire?.DeepClone());
+        }
+
+        if (entryNode is null)
+            return false;
+        string id = entryNode["id"]?.GetValue<string>() ?? "";
+        return connections.Any(w => (w?["fromNode"]?.GetValue<string>() ?? "") == id
+            && (w?["fromPin"]?.GetValue<string>() ?? "").Equals("then", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

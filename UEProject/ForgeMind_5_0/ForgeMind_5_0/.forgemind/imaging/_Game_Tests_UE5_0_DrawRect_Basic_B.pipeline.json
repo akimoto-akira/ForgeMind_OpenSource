@@ -1,0 +1,30 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawRect_Basic_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_rect",
+			"rect": [ 64, 64, 384, 384 ],
+			"color": [ 0, 1, 0, 1 ],
+			"thickness": 6,
+			"name": "Frame",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "d6f80b573e85da71f72a430c764a72a4",
+	"executor": "forgemind-image-executor-1"
+}

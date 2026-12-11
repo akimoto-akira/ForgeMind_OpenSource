@@ -1,0 +1,39 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Height_Flat_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Grayscale"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 8,
+			"scale": 0.10000000000000001,
+			"octaves": 2,
+			"name": "Mask",
+			"stepId": "step-1"
+		},
+		{
+			"op": "height_field",
+			"source": "Mask",
+			"profile": "Flat",
+			"edge_falloff": 0.10000000000000001,
+			"name": "Height",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "a3b04e4d80a6f4ca3ae3dbb6f446a391",
+	"executor": "forgemind-image-executor-1"
+}

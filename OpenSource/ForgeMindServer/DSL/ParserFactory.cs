@@ -43,6 +43,7 @@ public static class ParserFactory
         ("LevelSequence",       "level_sequence"),
         ("Enum",                "user_defined_enum"),
         ("Struct",              "user_defined_struct"),
+        ("Image",               "image"),
         ("Material",            "material"),
         ("LevelBlueprint",      "level_blueprint"),
         ("BlueprintFunctionLibrary", "blueprint_function_library"),

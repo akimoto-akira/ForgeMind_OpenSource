@@ -1,0 +1,47 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Combo_Ref_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 11,
+			"scale": 0.089999999999999997,
+			"octaves": 3,
+			"name": "Sand",
+			"stepId": "step-1"
+		},
+		{
+			"op": "gradient",
+			"type": "Linear",
+			"from": [ 0, 0 ],
+			"to": [ 0, 1 ],
+			"stops": [
+				[ 0,
+					[ 0.55000000000000004, 0.57999999999999996, 0.62, 1 ]
+				],
+				[ 1,
+					[ 0.41999999999999998, 0.45000000000000001, 0.5, 1 ]
+				]
+			],
+			"name": "CoolTint",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "ecec1306714ac096c53e2815d1aceb0b",
+	"executor": "forgemind-image-executor-1"
+}

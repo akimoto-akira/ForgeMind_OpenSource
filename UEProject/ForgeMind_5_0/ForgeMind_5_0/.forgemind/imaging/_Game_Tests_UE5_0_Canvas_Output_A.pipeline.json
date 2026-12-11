@@ -1,0 +1,40 @@
+{
+	"assetType": "texture_set",
+	"path": "/Game/Tests/UE5_0/Canvas_Output_A",
+	"canvas":
+	{
+		"width": 256,
+		"height": 256,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 9,
+			"scale": 0.10000000000000001,
+			"octaves": 2,
+			"name": "Mask",
+			"stepId": "step-1"
+		}
+	],
+	"maps": [
+		{
+			"role": "AO",
+			"source": "Mask",
+			"srgb": false,
+			"compression": "Masks",
+			"suffix": "_AO"
+		}
+	],
+	"cacheHash": "e457bc4f4b16dd6e27d34812646b6aa8",
+	"executor": "forgemind-image-executor-1"
+}

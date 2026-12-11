@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Containers/Ticker.h"
+#include "ForgeMindAssetMenu.h"
 #include "ForgeMindGraphLayout.h"
 #include "Modules/ModuleManager.h"
 #include "Templates/SharedPointer.h"
@@ -35,6 +36,9 @@ private:
 
 	/** Configurable hotkey (default Q) node arrangement hook. */
 	FForgeMindGraphLayout GraphLayout;
+
+	/** Content-browser context menu hook for IR-tagged assets (contract 7.2/7.3). */
+	FForgeMindAssetMenu AssetMenu;
 
 	/** Handle for the deferred OnPostEngineInit callback. */
 	FDelegateHandle EngineInitHandle;

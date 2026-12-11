@@ -1,0 +1,29 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Editor_Illegal_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": true
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 512, 512 ],
+			"color": [ 0.29999999999999999, 0.29999999999999999, 0.29999999999999999, 1 ],
+			"name": "Base",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "f9b5dbc94a715c778910cf2577b1f3cf",
+	"executor": "forgemind-image-executor-1"
+}

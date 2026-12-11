@@ -1,30 +1,31 @@
 # Plán vývoje ForgeMind
 
-Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-11-23).
+Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-12-07).
 
 ## Přehled
 
 | Stav | Počet |
 | --- | ---: |
-| Dokončeno | 127 |
-| Ve vývoji | 12 |
-| Plánováno | 56 |
-| Celkem | 195 |
+| Dokončeno | 173 |
+| Ve vývoji | 6 |
+| Plánováno | 72 |
+| Celkem | 251 |
 
 ## Podle oblastí
 
 | Oblast | Dokončeno | Ve vývoji | Plánováno |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Materiál | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Modelování postav | 0 | 0 | 19 |
-| Modelování hard surface | 0 | 0 | 18 |
-| Infrastruktura | 0 | 11 | 0 |
+| Modelování hard surface | 0 | 0 | 19 |
+| Tvorba obrázků | 0 | 0 | 22 |
+| Infrastruktura | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Dokončeno (72)
+### Dokončeno (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 - Blueprint vázání události instance
 - Blueprint ladicí kreslení
 - Blueprint uzel výběru
-
-### Ve vývoji (1)
-
 - Blueprint RuntimeComponent
 
 ## Materiál
@@ -165,7 +163,7 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 
 ## UMG
 
-### Plánováno (19)
+### Dokončeno (19)
 
 - UMG typy patchů a sémantika chyb
 - UMG animace widgetů
@@ -213,12 +211,14 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 
 ## Modelování hard surface
 
-### Plánováno (18)
+### Plánováno (19)
 
+- Hard Surface režim úprav v UE
 - Hard Surface array
 - Hard Surface bevel
 - Hard Surface boolean
 - Hard Surface bridge
+- Hard Surface kanonický IR a konvence A/B
 - Hard Surface create
 - Hard Surface deform
 - Hard Surface extrude
@@ -229,25 +229,90 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 - Hard Surface solidify
 - Hard Surface subdivide
 - Hard Surface transform
-- Hard Surface umisťování v úrovni / hromadné umisťování
-- Hard Surface vytváření primitiv a výstup StaticMesh
-- Hard Surface pipeline kombinovaných operací
+- Hard Surface primitiva a StaticMesh
 - Hard Surface deklarace pipeline
+- Hard Surface kombinovaná pipeline
+
+## Tvorba obrázků
+
+### Plánováno (22)
+
+- Tvorba obrázků Blend
+- Tvorba obrázků ChannelPack
+- Tvorba obrázků DrawEllipse
+- Tvorba obrázků DrawLine
+- Tvorba obrázků DrawPolygon
+- Tvorba obrázků DrawRect
+- Tvorba obrázků DrawTriangle
+- Tvorba obrázků FillRect
+- Tvorba obrázků Gradient
+- Tvorba obrázků HeightField
+- Tvorba obrázků HeightToNormal
+- Tvorba obrázků Map
+- Tvorba obrázků Noise
+- Tvorba obrázků PoissonScatter
+- Tvorba obrázků Source
+- Tvorba obrázků Text
+- Tvorba obrázků režim úprav v UE
+- Tvorba obrázků Voronoi
+- Tvorba obrázků kanonický IR a konvence A/B
+- Tvorba obrázků texture2d a texture_set
+- Tvorba obrázků plátno a nastavení výstupu
+- Tvorba obrázků kombinovaná pipeline
 
 ## Infrastruktura
 
-### Ve vývoji (11)
+### Dokončeno (26)
 
 - Základy enginu Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Základní operace ActorSelectionTransform
+- Základní operace ActorSpawnDestroyDuplicate
+- Základní operace AssetDuplicateDeleteRename
+- Základní operace AssetImportExport
+- Základní operace AssetMetadataReferencers
+- Základní operace AssetQueryAndLoad
+- Základní operace AssetSave
+- Základní operace AutomationDriver
+- Základní operace AutomationTestEntry
+- Základní operace ConfigProjectSettings
+- Základní operace ConsoleExec
+- Základní operace HotReload
+- Základní operace LevelCreateLoadSave
+- Základní operace LiveCoding
+- Základní operace LogMessageLog
+- Základní operace Overview
+- Základní operace PIE NewProcessLauncher
+- Základní operace PIE ParamsNetMode
+- Základní operace PIE PauseResumeLateJoin
+- Základní operace PIE PlayFromHere
+- Základní operace PIE SIE
+- Základní operace PIE StartStop
+- Základní operace PIE WorldLifecycle
+- Základní operace ScreenshotHighRes
+- Základní operace WorldSettings
+
+### Ve vývoji (6)
+
+- Základní operace SourceControl
+- Základní operace PIE PlayMenuNetMode
+- Základní operace PIE PlayMenuPlayerLocation
+- Základní operace PIE PlayMenuPreview
+- Základní operace PIE PlayMenuQuickLaunch
+- Základní operace PIE PlayMenuViewport
+
+### Plánováno (12)
+
+- Základní operace ShaderCompile
+- Základní operace Toolchain Archive
+- Základní operace Toolchain BuildCookRun
+- Základní operace Toolchain BuildGraphCook
+- Základní operace Toolchain CookCommandLine
+- Základní operace Toolchain CookOnTheFly
+- Základní operace Toolchain CookParamsManifest
+- Základní operace Toolchain DeployRun
+- Základní operace Toolchain GlobalShaderCook
+- Základní operace Toolchain Package
+- Základní operace Toolchain RunUAT
+- Základní operace Toolchain Stage
 
 > Tento plán uvádí pouze zobrazované názvy projektů; přesná data o postupu vycházejí z nejnovějšího snímku sběru materiálů.

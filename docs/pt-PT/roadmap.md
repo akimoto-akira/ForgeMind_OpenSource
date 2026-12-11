@@ -1,30 +1,31 @@
 # Roteiro de desenvolvimento do ForgeMind
 
-Este roteiro mostra o progresso das capacidades de geração de assets do ForgeMind, agrupado por domínio e estado, e é atualizado à medida que o desenvolvimento avança. Fonte dos dados: instantâneo de materiais do passo 3 (executado a 2026-11-23).
+Este roteiro mostra o progresso das capacidades de geração de assets do ForgeMind, agrupado por domínio e estado, e é atualizado à medida que o desenvolvimento avança. Fonte dos dados: instantâneo de materiais do passo 3 (executado a 2026-12-07).
 
 ## Visão geral
 
 | Estado | Quantidade |
 | --- | ---: |
-| Concluído | 127 |
-| Em desenvolvimento | 12 |
-| Planeado | 56 |
-| Total | 195 |
+| Concluído | 173 |
+| Em desenvolvimento | 6 |
+| Planeado | 72 |
+| Total | 251 |
 
 ## Por domínio
 
 | Domínio | Concluído | Em desenvolvimento | Planeado |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Material | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Modelação de personagens | 0 | 0 | 19 |
-| Modelação hard surface | 0 | 0 | 18 |
-| Infraestrutura | 0 | 11 | 0 |
+| Modelação hard surface | 0 | 0 | 19 |
+| Criação de imagens | 0 | 0 | 22 |
+| Infraestrutura | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Concluído (72)
+### Concluído (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 - Blueprint vinculação de evento de instância
 - Blueprint desenho de depuração
 - Blueprint nó de seleção
-
-### Em desenvolvimento (1)
-
 - Blueprint RuntimeComponent
 
 ## Material
@@ -165,7 +163,7 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 
 ## UMG
 
-### Planeado (19)
+### Concluído (19)
 
 - UMG tipos de patch e semântica de erros
 - UMG animação de widgets
@@ -213,12 +211,14 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 
 ## Modelação hard surface
 
-### Planeado (18)
+### Planeado (19)
 
+- Hard Surface modo de edição do UE
 - Hard Surface array
 - Hard Surface bevel
 - Hard Surface boolean
 - Hard Surface bridge
+- Hard Surface IR canónico e convenção A/B
 - Hard Surface create
 - Hard Surface deform
 - Hard Surface extrude
@@ -229,25 +229,90 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 - Hard Surface solidify
 - Hard Surface subdivide
 - Hard Surface transform
-- Hard Surface colocação no nível / colocação massiva
-- Hard Surface criação de primitivas e saída StaticMesh
-- Hard Surface pipeline de operações combinadas
+- Hard Surface primitivas e StaticMesh
 - Hard Surface declaração de pipeline
+- Hard Surface pipeline combinado
+
+## Criação de imagens
+
+### Planeado (22)
+
+- Criação de imagens Blend
+- Criação de imagens ChannelPack
+- Criação de imagens DrawEllipse
+- Criação de imagens DrawLine
+- Criação de imagens DrawPolygon
+- Criação de imagens DrawRect
+- Criação de imagens DrawTriangle
+- Criação de imagens FillRect
+- Criação de imagens Gradient
+- Criação de imagens HeightField
+- Criação de imagens HeightToNormal
+- Criação de imagens Map
+- Criação de imagens Noise
+- Criação de imagens PoissonScatter
+- Criação de imagens Source
+- Criação de imagens Text
+- Criação de imagens modo de edição do UE
+- Criação de imagens Voronoi
+- Criação de imagens IR canónico e convenção A/B
+- Criação de imagens texture2d e texture_set
+- Criação de imagens tela e definições de saída
+- Criação de imagens pipeline combinado
 
 ## Infraestrutura
 
-### Em desenvolvimento (11)
+### Concluído (26)
 
 - Fundamentos do motor Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Operações básicas ActorSelectionTransform
+- Operações básicas ActorSpawnDestroyDuplicate
+- Operações básicas AssetDuplicateDeleteRename
+- Operações básicas AssetImportExport
+- Operações básicas AssetMetadataReferencers
+- Operações básicas AssetQueryAndLoad
+- Operações básicas AssetSave
+- Operações básicas AutomationDriver
+- Operações básicas AutomationTestEntry
+- Operações básicas ConfigProjectSettings
+- Operações básicas ConsoleExec
+- Operações básicas HotReload
+- Operações básicas LevelCreateLoadSave
+- Operações básicas LiveCoding
+- Operações básicas LogMessageLog
+- Operações básicas Overview
+- Operações básicas PIE NewProcessLauncher
+- Operações básicas PIE ParamsNetMode
+- Operações básicas PIE PauseResumeLateJoin
+- Operações básicas PIE PlayFromHere
+- Operações básicas PIE SIE
+- Operações básicas PIE StartStop
+- Operações básicas PIE WorldLifecycle
+- Operações básicas ScreenshotHighRes
+- Operações básicas WorldSettings
+
+### Em desenvolvimento (6)
+
+- Operações básicas SourceControl
+- Operações básicas PIE PlayMenuNetMode
+- Operações básicas PIE PlayMenuPlayerLocation
+- Operações básicas PIE PlayMenuPreview
+- Operações básicas PIE PlayMenuQuickLaunch
+- Operações básicas PIE PlayMenuViewport
+
+### Planeado (12)
+
+- Operações básicas ShaderCompile
+- Operações básicas Toolchain Archive
+- Operações básicas Toolchain BuildCookRun
+- Operações básicas Toolchain BuildGraphCook
+- Operações básicas Toolchain CookCommandLine
+- Operações básicas Toolchain CookOnTheFly
+- Operações básicas Toolchain CookParamsManifest
+- Operações básicas Toolchain DeployRun
+- Operações básicas Toolchain GlobalShaderCook
+- Operações básicas Toolchain Package
+- Operações básicas Toolchain RunUAT
+- Operações básicas Toolchain Stage
 
 > Este roteiro enumera apenas os nomes de apresentação dos projetos; os dados exatos de progresso seguem o instantâneo de recolha mais recente.

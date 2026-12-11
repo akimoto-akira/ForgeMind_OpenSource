@@ -1,0 +1,36 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/FillRect_Local_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 512, 512 ],
+			"color": [ 0.10000000000000001, 0.10000000000000001, 0.10000000000000001, 1 ],
+			"name": "Base",
+			"stepId": "step-1"
+		},
+		{
+			"op": "fill_rect",
+			"rect": [ 128, 128, 256, 256 ],
+			"color": [ 0.90000000000000002, 0.20000000000000001, 0.10000000000000001, 1 ],
+			"name": "Patch",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "216bb50adfa153a979676adc9c578402",
+	"executor": "forgemind-image-executor-1"
+}

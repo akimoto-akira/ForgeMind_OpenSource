@@ -54,9 +54,6 @@ public class LaunchTool : ITool
     /// </summary>
     private static readonly string[] EditorProcessNames = ["UnrealEditor.exe", "UnrealEditor-Win64-DebugGame.exe", "UE4Editor.exe", "UE5Editor.exe"];
 
-    /// <summary>Wait limit for the WMI detection query.</summary>
-    private static readonly TimeSpan DetectionTimeout = TimeSpan.FromSeconds(20);
-
     public string Description =>
         "Launch an Unreal Engine project. Two dimensions: 'configuration' (build " +
         "configuration: development / debug / shipping) and 'mode' (editor / game). " +
@@ -335,8 +332,7 @@ public class LaunchTool : ITool
             string output = process.StandardOutput.ReadToEnd();
             process.StandardError.ReadToEnd();
 
-            if (!process.WaitForExit(DetectionTimeout))
-                return false;
+            process.WaitForExit();
 
             if (process.ExitCode != 0)
                 return false;

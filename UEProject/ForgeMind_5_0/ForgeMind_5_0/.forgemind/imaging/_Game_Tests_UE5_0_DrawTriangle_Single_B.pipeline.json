@@ -1,0 +1,33 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawTriangle_Single_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_triangle",
+			"points": [
+				[ 256, 64 ],
+				[ 64, 448 ],
+				[ 448, 448 ]
+			],
+			"color": [ 0, 0.40000000000000002, 1, 1 ],
+			"name": "Tri",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "f1743941617750efcc60ea988c8dc34b",
+	"executor": "forgemind-image-executor-1"
+}

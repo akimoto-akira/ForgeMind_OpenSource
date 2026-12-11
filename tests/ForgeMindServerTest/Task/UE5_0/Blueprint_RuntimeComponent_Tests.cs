@@ -136,6 +136,16 @@ public sealed class Blueprint_RuntimeComponent : ITestCase
         // DSL path (copied from task doc)
         BlueprintTestHelper.ApplyDsl(ctx, "");
 
+// Mis-touch comparison (spec section 9): all three subtasks, both channels. Seeded on the
+        // first run; from then on a reshape of any of these assets that no assertion covers shows
+        // up as a mismatch instead of passing quietly.
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a1);
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, "/Game/Tests/UE5_0/AddComp_B");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a2);
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, "/Game/Tests/UE5_0/AddCompBy_B");
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, a3);
+        BlueprintTestHelper.VerifyIrSnapshot(ctx, "/Game/Tests/UE5_0/AddCompAttach_B");
+
         await Task.CompletedTask;
     }
 }

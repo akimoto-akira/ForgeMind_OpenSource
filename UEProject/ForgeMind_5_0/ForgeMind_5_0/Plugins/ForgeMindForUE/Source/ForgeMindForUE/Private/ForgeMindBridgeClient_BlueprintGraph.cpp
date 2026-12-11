@@ -92,6 +92,14 @@
 #include "K2Node_Variable.h"
 #include "K2Node_VariableGet.h"
 #include "K2Node_VariableSet.h"
+// Widget animations as graph variables: the widget compiler turns each entry of
+// UWidgetBlueprint::Animations into a same-named UWidgetAnimation* member at compile
+// time (WidgetBlueprintCompiler.cpp:498-526), and the editor lets a graph reference the
+// animation before that compile has run - the same allowance the getter branch needs.
+// UWidgetBlueprint lives at UMG/Public/WidgetBlueprint.h - no Blueprint/ subdirectory
+// (that subdirectory holds UserWidget / WidgetTree, not WidgetBlueprint).
+#include "WidgetBlueprint.h"
+#include "Animation/WidgetAnimation.h"
 #include "K2Node_GetSubsystem.h"
 #include "K2Node_InputAxisEvent.h"
 #include "K2Node_InputAction.h"
@@ -2122,9 +2130,24 @@ bool bExternalMember = false;
 		}
 		if (VariableProperty == nullptr && LocalVarDesc == nullptr)
 		{
-			Result->SetBoolField(TEXT("added"), false);
-			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No variable named '%s' on this blueprint or its parent classes (discover variables via list_blueprint_variables; for another object's member pass 'class' = its owner class name)"), *MemberName));
-			return Result;
+			// Widget animations: an authored UWidgetAnimation (UWidgetBlueprint::Animations)
+			// is exposed as a same-named UWidgetAnimation* member by the widget compiler
+			// (WidgetBlueprintCompiler.cpp:498-526), so the editor lets a graph drop the
+			// animation in before the compile that creates the property - and the node
+			// compiles once the property exists. Allow the same here: a getter/setter whose
+			// name matches a hosted animation is a legal reference, not a missing variable.
+			UWidgetBlueprint* WidgetBP = Cast<UWidgetBlueprint>(Blueprint);
+			const bool bIsWidgetAnimation = WidgetBP != nullptr && WidgetBP->Animations.ContainsByPredicate(
+				[&MemberName](const UWidgetAnimation* Anim)
+				{
+					return Anim != nullptr && Anim->GetFName() == FName(*MemberName);
+				});
+			if (!bIsWidgetAnimation)
+			{
+				Result->SetBoolField(TEXT("added"), false);
+				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No variable named '%s' on this blueprint or its parent classes (discover variables via list_blueprint_variables; for another object's member pass 'class' = its owner class name)"), *MemberName));
+				return Result;
+			}
 		}
 
 		UK2Node_Variable* VarNode = bGetter

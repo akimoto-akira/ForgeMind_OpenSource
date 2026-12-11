@@ -1,30 +1,31 @@
 # ForgeMind Development Roadmap
 
-This roadmap shows the development progress of ForgeMind asset generation capabilities, grouped by domain and status, updated as development proceeds. Data source: Step 3 asset snapshot (executed 2026-11-23).
+This roadmap shows the development progress of ForgeMind asset generation capabilities, grouped by domain and status, updated as development proceeds. Data source: Step 3 asset snapshot (executed 2026-12-07).
 
 ## Overview
 
 | Status | Count |
 | --- | ---: |
-| Completed | 127 |
-| In Progress | 12 |
-| Planned | 56 |
-| Total | 195 |
+| Completed | 173 |
+| In Progress | 6 |
+| Planned | 72 |
+| Total | 251 |
 
 ## Browse by Domain
 
 | Domain | Completed | In Progress | Planned |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Material | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Character Modeling | 0 | 0 | 19 |
-| Hard Surface Modeling | 0 | 0 | 18 |
-| Infrastructure | 0 | 11 | 0 |
+| Hard Surface Modeling | 0 | 0 | 19 |
+| Image Creation | 0 | 0 | 22 |
+| Infrastructure | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Completed (72)
+### Completed (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 - Blueprint Bind Instance Event
 - Blueprint Debug Draw
 - Blueprint Switch Node
-
-### In Progress (1)
-
 - Blueprint RuntimeComponent
 
 ## Material
@@ -165,7 +163,7 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 
 ## UMG
 
-### Planned (19)
+### Completed (19)
 
 - UMG Patch Types and Error Semantics
 - UMG Widget Animation
@@ -213,12 +211,14 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 
 ## Hard Surface Modeling
 
-### Planned (18)
+### Planned (19)
 
+- Hard Surface UE Editor Mode
 - Hard Surface array
 - Hard Surface bevel
 - Hard Surface boolean
 - Hard Surface bridge
+- Hard Surface canonical IR and A/B Conventions
 - Hard Surface create
 - Hard Surface deform
 - Hard Surface extrude
@@ -229,25 +229,90 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 - Hard Surface solidify
 - Hard Surface subdivide
 - Hard Surface transform
-- Hard Surface Level Placement / Bulk Placement
-- Hard Surface Primitive Creation and StaticMesh Output
-- Hard Surface Multi-Operation Pipeline
+- Hard Surface Primitives and StaticMesh
 - Hard Surface Pipeline Declaration
+- Hard Surface Composite Pipeline
+
+## Image Creation
+
+### Planned (22)
+
+- Image Creation Blend
+- Image Creation ChannelPack
+- Image Creation DrawEllipse
+- Image Creation DrawLine
+- Image Creation DrawPolygon
+- Image Creation DrawRect
+- Image Creation DrawTriangle
+- Image Creation FillRect
+- Image Creation Gradient
+- Image Creation HeightField
+- Image Creation HeightToNormal
+- Image Creation Map
+- Image Creation Noise
+- Image Creation PoissonScatter
+- Image Creation Source
+- Image Creation Text
+- Image Creation UE Editor Mode
+- Image Creation Voronoi
+- Image Creation Canonical IR and A/B Conventions
+- Image Creation Texture2D and texture_set
+- Image Creation Canvas and Output Settings
+- Image Creation Composite Pipeline
 
 ## Infrastructure
 
-### In Progress (11)
+### Completed (26)
 
 - Engine Basics Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Basic Operations ActorSelectionTransform
+- Basic Operations ActorSpawnDestroyDuplicate
+- Basic Operations AssetDuplicateDeleteRename
+- Basic Operations AssetImportExport
+- Basic Operations AssetMetadataReferencers
+- Basic Operations AssetQueryAndLoad
+- Basic Operations AssetSave
+- Basic Operations AutomationDriver
+- Basic Operations AutomationTestEntry
+- Basic Operations ConfigProjectSettings
+- Basic Operations ConsoleExec
+- Basic Operations HotReload
+- Basic Operations LevelCreateLoadSave
+- Basic Operations LiveCoding
+- Basic Operations LogMessageLog
+- Basic Operations Overview
+- Basic Operations PIE NewProcessLauncher
+- Basic Operations PIE ParamsNetMode
+- Basic Operations PIE PauseResumeLateJoin
+- Basic Operations PIE PlayFromHere
+- Basic Operations PIE SIE
+- Basic Operations PIE StartStop
+- Basic Operations PIE WorldLifecycle
+- Basic Operations ScreenshotHighRes
+- Basic Operations WorldSettings
+
+### In Progress (6)
+
+- Basic Operations SourceControl
+- Basic Operations PIE PlayMenuNetMode
+- Basic Operations PIE PlayMenuPlayerLocation
+- Basic Operations PIE PlayMenuPreview
+- Basic Operations PIE PlayMenuQuickLaunch
+- Basic Operations PIE PlayMenuViewport
+
+### Planned (12)
+
+- Basic Operations ShaderCompile
+- Basic Operations Toolchain Archive
+- Basic Operations Toolchain BuildCookRun
+- Basic Operations Toolchain BuildGraphCook
+- Basic Operations Toolchain CookCommandLine
+- Basic Operations Toolchain CookOnTheFly
+- Basic Operations Toolchain CookParamsManifest
+- Basic Operations Toolchain DeployRun
+- Basic Operations Toolchain GlobalShaderCook
+- Basic Operations Toolchain Package
+- Basic Operations Toolchain RunUAT
+- Basic Operations Toolchain Stage
 
 > This roadmap lists display names only; exact progress data follows the latest asset collection snapshot.

@@ -1,30 +1,31 @@
 # ForgeMind 開發路線圖
 
-本路線圖展示 ForgeMind 資產生成能力的開發進度，按領域與狀態分組，隨開發進展持續更新。資料來源：Step 3 素材快照（2026-11-23 執行）。
+本路線圖展示 ForgeMind 資產生成能力的開發進度，按領域與狀態分組，隨開發進展持續更新。資料來源：Step 3 素材快照（2026-12-07 執行）。
 
 ## 總覽
 
 | 狀態 | 數量 |
 | --- | ---: |
-| 已完成 | 127 |
-| 開發中 | 12 |
-| 計劃中 | 56 |
-| 合計 | 195 |
+| 已完成 | 173 |
+| 開發中 | 6 |
+| 計劃中 | 72 |
+| 合計 | 251 |
 
 ## 按領域瀏覽
 
 | 領域 | 已完成 | 開發中 | 計劃中 |
 | --- | ---: | ---: | ---: |
-| 藍圖 | 72 | 1 | 0 |
+| 藍圖 | 73 | 0 | 0 |
 | 材質 | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | 人物建模 | 0 | 0 | 19 |
-| 硬表面建模 | 0 | 0 | 18 |
-| 基礎設施 | 0 | 11 | 0 |
+| 硬表面建模 | 0 | 0 | 19 |
+| 圖片製作 | 0 | 0 | 22 |
+| 基礎設施 | 26 | 6 | 12 |
 
 ## 藍圖
 
-### 已完成（72）
+### 已完成（73）
 
 - 藍圖 ArrayOps
 - 藍圖 AsyncLoad
@@ -98,9 +99,6 @@
 - 藍圖 綁定實例事件
 - 藍圖 除錯繪製
 - 藍圖 選擇節點
-
-### 開發中（1）
-
 - 藍圖 RuntimeComponent
 
 ## 材質
@@ -165,7 +163,7 @@
 
 ## UMG
 
-### 計劃中（19）
+### 已完成（19）
 
 - UMG Patch 類型與錯誤語義
 - UMG Widget 動畫
@@ -213,12 +211,14 @@
 
 ## 硬表面建模
 
-### 計劃中（18）
+### 計劃中（19）
 
+- 硬表面 UE 編輯模式
 - 硬表面 array
 - 硬表面 bevel
 - 硬表面 boolean
 - 硬表面 bridge
+- 硬表面 canonical IR 與 A/B 口徑
 - 硬表面 create
 - 硬表面 deform
 - 硬表面 extrude
@@ -229,25 +229,90 @@
 - 硬表面 solidify
 - 硬表面 subdivide
 - 硬表面 transform
-- 硬表面 關卡擺放 / 批量放置
-- 硬表面 基元建立與 StaticMesh 輸出
-- 硬表面 多操作組合流水線
+- 硬表面 基元與 StaticMesh
 - 硬表面 流水線宣告
+- 硬表面 組合流水線
+
+## 圖片製作
+
+### 計劃中（22）
+
+- 圖片製作 Blend
+- 圖片製作 ChannelPack
+- 圖片製作 DrawEllipse
+- 圖片製作 DrawLine
+- 圖片製作 DrawPolygon
+- 圖片製作 DrawRect
+- 圖片製作 DrawTriangle
+- 圖片製作 FillRect
+- 圖片製作 Gradient
+- 圖片製作 HeightField
+- 圖片製作 HeightToNormal
+- 圖片製作 Map
+- 圖片製作 Noise
+- 圖片製作 PoissonScatter
+- 圖片製作 Source
+- 圖片製作 Text
+- 圖片製作 UE 編輯模式
+- 圖片製作 Voronoi
+- 圖片製作 canonical IR 與 A/B 口徑
+- 圖片製作 texture2d 與 texture_set
+- 圖片製作 畫布與輸出設定
+- 圖片製作 組合流水線
 
 ## 基礎設施
 
-### 開發中（11）
+### 已完成（26）
 
 - 引擎基礎 Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- 基礎操作 ActorSelectionTransform
+- 基礎操作 ActorSpawnDestroyDuplicate
+- 基礎操作 AssetDuplicateDeleteRename
+- 基礎操作 AssetImportExport
+- 基礎操作 AssetMetadataReferencers
+- 基礎操作 AssetQueryAndLoad
+- 基礎操作 AssetSave
+- 基礎操作 AutomationDriver
+- 基礎操作 AutomationTestEntry
+- 基礎操作 ConfigProjectSettings
+- 基礎操作 ConsoleExec
+- 基礎操作 HotReload
+- 基礎操作 LevelCreateLoadSave
+- 基礎操作 LiveCoding
+- 基礎操作 LogMessageLog
+- 基礎操作 Overview
+- 基礎操作 PIE NewProcessLauncher
+- 基礎操作 PIE ParamsNetMode
+- 基礎操作 PIE PauseResumeLateJoin
+- 基礎操作 PIE PlayFromHere
+- 基礎操作 PIE SIE
+- 基礎操作 PIE StartStop
+- 基礎操作 PIE WorldLifecycle
+- 基礎操作 ScreenshotHighRes
+- 基礎操作 WorldSettings
+
+### 開發中（6）
+
+- 基礎操作 SourceControl
+- 基礎操作 PIE PlayMenuNetMode
+- 基礎操作 PIE PlayMenuPlayerLocation
+- 基礎操作 PIE PlayMenuPreview
+- 基礎操作 PIE PlayMenuQuickLaunch
+- 基礎操作 PIE PlayMenuViewport
+
+### 計劃中（12）
+
+- 基礎操作 ShaderCompile
+- 基礎操作 Toolchain Archive
+- 基礎操作 Toolchain BuildCookRun
+- 基礎操作 Toolchain BuildGraphCook
+- 基礎操作 Toolchain CookCommandLine
+- 基礎操作 Toolchain CookOnTheFly
+- 基礎操作 Toolchain CookParamsManifest
+- 基礎操作 Toolchain DeployRun
+- 基礎操作 Toolchain GlobalShaderCook
+- 基礎操作 Toolchain Package
+- 基礎操作 Toolchain RunUAT
+- 基礎操作 Toolchain Stage
 
 > 本路線圖僅列出項目展示名，具體進度數據以最新素材收集快照為準。

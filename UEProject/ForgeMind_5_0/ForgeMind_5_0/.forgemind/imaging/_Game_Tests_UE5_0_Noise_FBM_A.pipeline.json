@@ -1,0 +1,31 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Noise_FBM_A",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"compression": "Masks",
+		"mip_gen": true
+	},
+	"pipeline": [
+		{
+			"op": "noise",
+			"type": "FBM",
+			"seed": 17,
+			"scale": 0.080000000000000002,
+			"octaves": 4,
+			"name": "Grain",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "b916764266515f3c78db1e8450af2e45",
+	"executor": "forgemind-image-executor-1"
+}

@@ -38,8 +38,8 @@ using Task = System.Threading.Tasks.Task;
 //     and the doc is synced to that (document B/DSL form matches the test).
 //   * The UniformGrid padding negative lives on the step channel only (ApplyDsl fails
 //     on any bridge refusal); the B side keeps the legal surface.
-//   * No mis-touch comparison (VerifyIrSnapshot) here - inserted only when the user
-//     names the file (spec section 9).
+//   * Mis-touch comparison (VerifyIrSnapshot) was inserted here on the user's
+//     instruction (spec section 9); it covers all five questions on both channels.
 // =========================================================================
 
 public sealed class Umg_GridOverlay : ITestCase
@@ -95,11 +95,14 @@ public sealed class Umg_GridOverlay : ITestCase
         }
 
         CompileAndSave(ctx, a1);
+        VerifyIrSnapshot(ctx, a1);
 
         const string b1 = "/Game/Tests/UE5_0/Umg_Grid1_B";
         ApplyDsl(ctx, "");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b1 }),
             "saved", "save_asset Umg_Grid1_B");
+        VerifyIrSnapshot(ctx, b1);
+        VerifyIrSnapshot(ctx, a1, b1);
         ExpectSameWidgetIr(ctx, a1, b1, "Cell00", slot: true);
         ExpectSameWidgetIr(ctx, a1, b1, "Cell10", slot: true);
     }
@@ -139,6 +142,7 @@ public sealed class Umg_GridOverlay : ITestCase
         {
             path = a2, @class = "TextBlock", name = "Body", parent = "Root",
         }), "added", "add_widget_child TextBlock Body");
+        SetWidgetText(ctx, a2, "Body", "UmgGrid2", "Spanning body row");
         foreach ((string property, object value) in new (string, object)[]
         {
             ("row", 1),
@@ -154,13 +158,17 @@ public sealed class Umg_GridOverlay : ITestCase
         }
 
         CompileAndSave(ctx, a2);
+        VerifyIrSnapshot(ctx, a2);
 
         const string b2 = "/Game/Tests/UE5_0/Umg_Grid2_B";
         ApplyDsl(ctx, "");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b2 }),
             "saved", "save_asset Umg_Grid2_B");
+        VerifyIrSnapshot(ctx, b2);
+        VerifyIrSnapshot(ctx, a2, b2);
         ExpectSameWidgetIr(ctx, a2, b2, "WideHeader", slot: true);
         ExpectSameWidgetIr(ctx, a2, b2, "Body", slot: true);
+        ExpectSameWidgetIr(ctx, a2, b2, "Body");
     }
 
     // Q3: container-level ColumnFill / RowFill - TArray<float> arrays.
@@ -215,11 +223,14 @@ public sealed class Umg_GridOverlay : ITestCase
         }), "set", "set_component_property Root RowFill=[1]");
 
         CompileAndSave(ctx, a3);
+        VerifyIrSnapshot(ctx, a3);
 
         const string b3 = "/Game/Tests/UE5_0/Umg_Grid3_B";
         ApplyDsl(ctx, "");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b3 }),
             "saved", "save_asset Umg_Grid3_B");
+        VerifyIrSnapshot(ctx, b3);
+        VerifyIrSnapshot(ctx, a3, b3);
         ExpectSameWidgetIr(ctx, a3, b3, "C1", slot: true);
     }
 
@@ -287,11 +298,14 @@ public sealed class Umg_GridOverlay : ITestCase
             $"omits it): {badPadding.ToJsonString()}");
 
         CompileAndSave(ctx, a4);
+        VerifyIrSnapshot(ctx, a4);
 
         const string b4 = "/Game/Tests/UE5_0/Umg_UGrid1_B";
         ApplyDsl(ctx, "");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b4 }),
             "saved", "save_asset Umg_UGrid1_B");
+        VerifyIrSnapshot(ctx, b4);
+        VerifyIrSnapshot(ctx, a4, b4);
         ExpectSameWidgetIr(ctx, a4, b4, "K1Text");
     }
 
@@ -336,11 +350,14 @@ public sealed class Umg_GridOverlay : ITestCase
         }), "set", "set_widget_slot_property Caption vAlign=VAlign_Bottom");
 
         CompileAndSave(ctx, a5);
+        VerifyIrSnapshot(ctx, a5);
 
         const string b5 = "/Game/Tests/UE5_0/Umg_Overlay1_B";
         ApplyDsl(ctx, "");
         StepOk(ctx, EditorCall(ctx, "save_asset", new { path = b5 }),
             "saved", "save_asset Umg_Overlay1_B");
+        VerifyIrSnapshot(ctx, b5);
+        VerifyIrSnapshot(ctx, a5, b5);
         ExpectSameWidgetIr(ctx, a5, b5, "Caption", slot: true);
     }
 }

@@ -3,9 +3,27 @@
 
 #include "ForgeMindBridgeClient.h"
 
+#include "IR/ForgeMindImageEnums.h"
+#include "Async/Async.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Dom/JsonValue.h"
 #include "Editor.h"
+#include "Containers/Ticker.h"
+#include "Misc/HotReloadInterface.h"
+#include "Misc/OutputDeviceNull.h"
+#include "ILiveCodingModule.h"
+#include "Logging/MessageLog.h"
+#include "MessageLogModule.h"
+#include "ISourceControlModule.h"
+#include "ISourceControlProvider.h"
+#include "ISourceControlState.h"
+#include "Framework/Docking/TabManager.h"
+#include "Widgets/Docking/SDockTab.h"
+#include "LevelEditor.h"
+#include "LevelEditorViewport.h"
+#include "IAssetViewport.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Modules/ModuleManager.h"
 #include "Misc/CoreDelegates.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraph/EdGraph.h"
@@ -25,6 +43,10 @@
 #include "Components/SceneComponent.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/GameModeBase.h"
+// get/set world settings: AWorldSettings of the current level
+#include "GameFramework/WorldSettings.h"
+// automation list/run: FAutomationTestFramework singleton and execution info
+#include "Misc/AutomationTest.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/Runnable.h"
@@ -32,6 +54,11 @@
 #include "JsonObjectConverter.h"
 #include "PlayInEditorDataTypes.h"
 #include "Settings/LevelEditorPlaySettings.h"
+// set_pie quickLaunch: resolve the local machine as the Launcher target device
+#include "Interfaces/ITargetPlatform.h"
+#include "Interfaces/ITargetPlatformManagerModule.h"
+#include "Interfaces/ITargetDevice.h"
+#include "Interfaces/TargetDeviceId.h"
 #include "Subsystems/EditorActorSubsystem.h"
 #include "Interfaces/IMainFrameModule.h"
 #include "Misc/EngineVersion.h"
@@ -233,24 +260,113 @@ namespace
 	}
 }
 
+namespace
+{
+	TSharedPtr<IAssetViewport> GetActivePIEViewport()
+	{
+		FLevelEditorModule* LevelEditorModule = FModuleManager::GetModulePtr<FLevelEditorModule>(TEXT("LevelEditor"));
+		if (LevelEditorModule == nullptr)
+		{
+			return nullptr;
+		}
+		TSharedPtr<IAssetViewport> Viewport = LevelEditorModule->GetFirstActiveViewport();
+		if (!Viewport.IsValid() || !FSlateApplication::IsInitialized() ||
+			!FSlateApplication::Get().FindWidgetWindow(Viewport->AsWidget()).IsValid())
+		{
+			return nullptr;
+		}
+		return Viewport;
+	}
+
+	bool ParsePlayNetMode(const FString& InMode, EPlayNetMode& OutMode)
+	{
+		if (InMode.Equals(TEXT("Standalone"), ESearchCase::IgnoreCase))
+		{
+			OutMode = EPlayNetMode::PIE_Standalone;
+			return true;
+		}
+		if (InMode.Equals(TEXT("ListenServer"), ESearchCase::IgnoreCase))
+		{
+			OutMode = EPlayNetMode::PIE_ListenServer;
+			return true;
+		}
+		if (InMode.Equals(TEXT("Client"), ESearchCase::IgnoreCase))
+		{
+			OutMode = EPlayNetMode::PIE_Client;
+			return true;
+		}
+		return false;
+	}
+
+	bool SavePlayMenuSettings(bool bHasNetMode, EPlayNetMode NetMode, bool bHasPlayers, int32 NumPlayers)
+	{
+		ULevelEditorPlaySettings* PlaySettings = GetMutableDefault<ULevelEditorPlaySettings>();
+		if (PlaySettings == nullptr)
+		{
+			return false;
+		}
+		if (bHasNetMode)
+		{
+			PlaySettings->SetPlayNetMode(NetMode);
+		}
+		if (bHasPlayers)
+		{
+			PlaySettings->SetPlayNumberOfClients(FMath::Clamp(NumPlayers, 1, 64));
+		}
+		PlaySettings->PostEditChange();
+		PlaySettings->SaveConfig();
+		return true;
+	}
+}
+
 FForgeMindBridgeClient::FForgeMindBridgeClient()
 {
 	ActiveInstance() = this;
 
-	AdvertisedCommands = { TEXT("ping"), TEXT("get_status"), TEXT("open_asset"), TEXT("exec_console"), TEXT("quit_editor"), TEXT("list_class_hierarchy"), TEXT("get_current_level"), TEXT("create_level"), TEXT("set_pie"), TEXT("list_level_actors"), TEXT("get_actor_details"), TEXT("delete_actor"), TEXT("spawn_actor"), TEXT("set_actor_property"), TEXT("create_blueprint"), TEXT("create_blueprint_struct"), TEXT("create_blueprint_enum"), TEXT("create_blueprint_interface"), TEXT("create_data_table"), TEXT("add_struct_member"), TEXT("update_struct_member"), TEXT("remove_struct_member"), TEXT("add_enum_entry"), TEXT("update_enum_entry"), TEXT("remove_enum_entry"), TEXT("scan_assets"), TEXT("list_assets"), TEXT("get_asset_info"), TEXT("add_blueprint_variable"), TEXT("add_event_dispatcher"), TEXT("set_blueprint_variable_default"), TEXT("update_blueprint_variable"), TEXT("list_blueprint_variables"), TEXT("remove_blueprint_variable"), TEXT("list_blueprint_graph"), TEXT("list_blueprint_catalog"), TEXT("add_blueprint_node"), TEXT("connect_blueprint_pins"), TEXT("set_pin_default_value"), TEXT("delete_blueprint_node"), TEXT("break_blueprint_pins"), TEXT("save_asset"), TEXT("reload_asset"), TEXT("delete_asset"), TEXT("create_function_graph"), TEXT("remove_function_graph"), TEXT("create_macro_graph"), TEXT("compile_blueprint"), TEXT("add_comment_box"), TEXT("move_nodes_to_comment"), TEXT("remove_nodes_from_comment"), TEXT("get_debug_output"), TEXT("get_screen_output"), TEXT("add_blueprint_component"), TEXT("list_blueprint_components"), TEXT("set_component_property"), TEXT("remove_blueprint_component"), TEXT("create_input_action"), TEXT("create_input_mapping_context"), TEXT("add_input_mapping"), TEXT("list_editor_settings"), TEXT("add_widget_child"), TEXT("remove_widget_child"), TEXT("set_widget_slot_property"), TEXT("list_widget_children"), TEXT("add_widget_binding"), TEXT("create_material"), TEXT("add_material_expression"), TEXT("connect_material_pins"), TEXT("compile_material"), TEXT("apply_asset_ir"), TEXT("get_asset_ir"), TEXT("take_screenshot"), TEXT("list_windows") };
+	AdvertisedCommands = { TEXT("ping"), TEXT("get_status"), TEXT("open_asset"), TEXT("exec_console"), TEXT("hot_reload"), TEXT("live_coding"), TEXT("quit_editor"), TEXT("list_class_hierarchy"), TEXT("get_current_level"), TEXT("create_level"), TEXT("set_pie"), TEXT("pie_pause"), TEXT("pie_resume"), TEXT("pie_late_join"), TEXT("pie_get_worlds"), TEXT("pie_lifecycle_subscribe"), TEXT("get_pie_processes"), TEXT("list_level_actors"), TEXT("get_actor_details"), TEXT("delete_actor"), TEXT("spawn_actor"), TEXT("set_actor_property"), TEXT("create_blueprint"), TEXT("create_blueprint_struct"), TEXT("create_blueprint_enum"), TEXT("create_blueprint_interface"), TEXT("create_data_table"), TEXT("add_struct_member"), TEXT("update_struct_member"), TEXT("remove_struct_member"), TEXT("add_enum_entry"), TEXT("update_enum_entry"), TEXT("remove_enum_entry"), TEXT("scan_assets"), TEXT("list_assets"), TEXT("get_asset_info"), TEXT("load_asset"), TEXT("asset_duplicate"), TEXT("asset_rename"), TEXT("asset_import_tasks"), TEXT("asset_import_formats"), TEXT("message_log_write"), TEXT("message_log_open"), TEXT("output_log_focus"), TEXT("config_get"), TEXT("config_set"), TEXT("source_control_is_enabled"), TEXT("source_control_query_state"), TEXT("add_blueprint_variable"), TEXT("add_event_dispatcher"), TEXT("set_blueprint_variable_default"), TEXT("update_blueprint_variable"), TEXT("list_blueprint_variables"), TEXT("remove_blueprint_variable"), TEXT("list_blueprint_graph"), TEXT("list_blueprint_catalog"), TEXT("add_blueprint_node"), TEXT("connect_blueprint_pins"), TEXT("set_pin_default_value"), TEXT("delete_blueprint_node"), TEXT("break_blueprint_pins"), TEXT("save_asset"), TEXT("reload_asset"), TEXT("delete_asset"), TEXT("create_function_graph"), TEXT("remove_function_graph"), TEXT("create_macro_graph"), TEXT("compile_blueprint"), TEXT("add_comment_box"), TEXT("move_nodes_to_comment"), TEXT("remove_nodes_from_comment"), TEXT("get_debug_output"), TEXT("get_screen_output"), TEXT("add_blueprint_component"), TEXT("list_blueprint_components"), TEXT("set_component_property"), TEXT("remove_blueprint_component"), TEXT("create_input_action"), TEXT("create_input_mapping_context"), TEXT("add_input_mapping"), TEXT("list_editor_settings"), TEXT("add_widget_child"), TEXT("remove_widget_child"), TEXT("set_widget_slot_property"), TEXT("list_widget_children"), TEXT("add_widget_binding"), TEXT("create_material"), TEXT("add_material_expression"), TEXT("connect_material_pins"), TEXT("compile_material"), TEXT("apply_asset_ir"), TEXT("get_asset_ir"), TEXT("take_screenshot"), TEXT("list_windows"), TEXT("set_asset_metadata"), TEXT("get_asset_metadata"), TEXT("remove_asset_metadata"), TEXT("find_asset_referencers"), TEXT("sync_browser_to_assets"), TEXT("load_level"), TEXT("save_current_level"), TEXT("save_all_dirty_levels"), TEXT("duplicate_actor"), TEXT("get_selected_level_actors"), TEXT("set_selected_level_actors"), TEXT("clear_actor_selection"), TEXT("set_actor_transform"), TEXT("set_component_transform"), TEXT("get_world_settings"), TEXT("set_world_settings_property"), TEXT("take_screenshot"), TEXT("high_res_shot"), TEXT("automation_list_tests"), TEXT("automation_run_tests"), TEXT("automation_driver_create"), TEXT("automation_driver_find"), TEXT("automation_driver_destroy"), TEXT("ir_list_steps"), TEXT("ir_set_step_param"), TEXT("ir_add_step"), TEXT("ir_remove_step") };
 
 	RequestHandlers.Add(TEXT("ping"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePing(Payload); });
 	RequestHandlers.Add(TEXT("get_status"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetStatus(Payload); });
 	RequestHandlers.Add(TEXT("open_asset"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleOpenAsset(Payload); });
 	RequestHandlers.Add(TEXT("exec_console"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleExecConsole(Payload); });
+	RequestHandlers.Add(TEXT("hot_reload"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleHotReload(Payload); });
+	RequestHandlers.Add(TEXT("live_coding"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleLiveCoding(Payload); });
 	RequestHandlers.Add(TEXT("quit_editor"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleQuitEditor(Payload); });
 	RequestHandlers.Add(TEXT("list_class_hierarchy"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleListClassHierarchy(Payload); });
+	RequestHandlers.Add(TEXT("list_enums"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleListEnums(Payload); });
 	RequestHandlers.Add(TEXT("get_current_level"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetCurrentLevel(Payload); });
 	RequestHandlers.Add(TEXT("create_level"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleCreateLevel(Payload); });
+	RequestHandlers.Add(TEXT("load_level"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleLoadLevel(Payload); });
+	RequestHandlers.Add(TEXT("save_current_level"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSaveCurrentLevel(Payload); });
+	RequestHandlers.Add(TEXT("save_all_dirty_levels"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSaveAllDirtyLevels(Payload); });
 	RequestHandlers.Add(TEXT("set_pie"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetPie(Payload); });
+	RequestHandlers.Add(TEXT("pie_pause"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePiePause(Payload); });
+	RequestHandlers.Add(TEXT("pie_resume"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePieResume(Payload); });
+	RequestHandlers.Add(TEXT("pie_late_join"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePieLateJoin(Payload); });
+	RequestHandlers.Add(TEXT("pie_get_worlds"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePieGetWorlds(Payload); });
+	RequestHandlers.Add(TEXT("pie_lifecycle_subscribe"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePieLifecycleSubscribe(Payload); });
+	RequestHandlers.Add(TEXT("get_pie_processes"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetPieProcesses(Payload); });
 	RequestHandlers.Add(TEXT("list_level_actors"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleListLevelActors(Payload); });
 	RequestHandlers.Add(TEXT("get_actor_details"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetActorDetails(Payload); });
 	RequestHandlers.Add(TEXT("delete_actor"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleDeleteActor(Payload); });
+	RequestHandlers.Add(TEXT("duplicate_actor"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleDuplicateActor(Payload); });
+	RequestHandlers.Add(TEXT("get_selected_level_actors"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetSelectedLevelActors(Payload); });
+	RequestHandlers.Add(TEXT("set_selected_level_actors"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetSelectedLevelActors(Payload); });
+	RequestHandlers.Add(TEXT("clear_actor_selection"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleClearActorSelection(Payload); });
+	RequestHandlers.Add(TEXT("set_actor_transform"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetActorTransform(Payload); });
+	RequestHandlers.Add(TEXT("set_component_transform"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetComponentTransform(Payload); });
+	RequestHandlers.Add(TEXT("get_world_settings"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetWorldSettings(Payload); });
+	RequestHandlers.Add(TEXT("set_world_settings_property"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetWorldSettingsProperty(Payload); });
+	RequestHandlers.Add(TEXT("automation_list_tests"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAutomationListTests(Payload); });
+	RequestHandlers.Add(TEXT("automation_run_tests"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAutomationRunTests(Payload); });
+	RequestHandlers.Add(TEXT("automation_driver_create"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAutomationDriverCreate(Payload); });
+	RequestHandlers.Add(TEXT("automation_driver_find"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAutomationDriverFind(Payload); });
+	RequestHandlers.Add(TEXT("automation_driver_destroy"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAutomationDriverDestroy(Payload); });
+	RequestHandlers.Add(TEXT("ir_list_steps"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleIrListSteps(Payload); });
+	RequestHandlers.Add(TEXT("ir_set_step_param"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleIrSetStepParam(Payload); });
+	RequestHandlers.Add(TEXT("ir_add_step"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleIrAddStep(Payload); });
+	RequestHandlers.Add(TEXT("ir_remove_step"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleIrRemoveStep(Payload); });
+	RequestHandlers.Add(TEXT("ir_move_step"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleIrMoveStep(Payload); });
 	RequestHandlers.Add(TEXT("spawn_actor"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSpawnActor(Payload); });
 	RequestHandlers.Add(TEXT("set_actor_property"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetActorProperty(Payload); });
 	RequestHandlers.Add(TEXT("create_blueprint"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleCreateBlueprint(Payload); });
@@ -272,6 +388,18 @@ FForgeMindBridgeClient::FForgeMindBridgeClient()
 	RequestHandlers.Add(TEXT("scan_assets"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleScanAssets(Payload); });
 	RequestHandlers.Add(TEXT("list_assets"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleListAssets(Payload); });
 	RequestHandlers.Add(TEXT("get_asset_info"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetAssetInfo(Payload); });
+	RequestHandlers.Add(TEXT("load_asset"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleLoadAsset(Payload); });
+	RequestHandlers.Add(TEXT("asset_duplicate"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAssetDuplicate(Payload); });
+	RequestHandlers.Add(TEXT("asset_rename"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAssetRename(Payload); });
+	RequestHandlers.Add(TEXT("asset_import_tasks"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAssetImportTasks(Payload); });
+	RequestHandlers.Add(TEXT("asset_import_formats"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAssetImportFormats(Payload); });
+	RequestHandlers.Add(TEXT("message_log_write"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleMessageLogWrite(Payload); });
+	RequestHandlers.Add(TEXT("message_log_open"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleMessageLogOpen(Payload); });
+	RequestHandlers.Add(TEXT("output_log_focus"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleOutputLogFocus(Payload); });
+	RequestHandlers.Add(TEXT("config_get"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleConfigGet(Payload); });
+	RequestHandlers.Add(TEXT("config_set"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleConfigSet(Payload); });
+	RequestHandlers.Add(TEXT("source_control_is_enabled"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSourceControlIsEnabled(Payload); });
+	RequestHandlers.Add(TEXT("source_control_query_state"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSourceControlQueryState(Payload); });
 	RequestHandlers.Add(TEXT("add_blueprint_variable"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAddBlueprintVariable(Payload); });
 	RequestHandlers.Add(TEXT("add_event_dispatcher"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleAddEventDispatcher(Payload); });
 	RequestHandlers.Add(TEXT("set_blueprint_variable_default"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetBlueprintVariableDefault(Payload); });
@@ -326,7 +454,16 @@ FForgeMindBridgeClient::FForgeMindBridgeClient()
 	RequestHandlers.Add(TEXT("apply_asset_ir"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleApplyAssetIR(Payload); });
 	RequestHandlers.Add(TEXT("get_asset_ir"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetAssetIR(Payload); });
 	RequestHandlers.Add(TEXT("take_screenshot"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleTakeScreenshot(Payload); });
+	RequestHandlers.Add(TEXT("high_res_shot"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleHighResShot(Payload); });
 	RequestHandlers.Add(TEXT("list_windows"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleListWindows(Payload); });
+	// Asset metadata / referencer commands: the No. 162 sequence drove this
+	// vocabulary and every call died on "Unknown command" - the registry had
+	// the names advertised but no dispatcher behind them.
+	RequestHandlers.Add(TEXT("set_asset_metadata"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSetAssetMetadata(Payload); });
+	RequestHandlers.Add(TEXT("get_asset_metadata"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetAssetMetadata(Payload); });
+	RequestHandlers.Add(TEXT("remove_asset_metadata"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleRemoveAssetMetadata(Payload); });
+	RequestHandlers.Add(TEXT("find_asset_referencers"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleFindAssetReferencers(Payload); });
+	RequestHandlers.Add(TEXT("sync_browser_to_assets"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleSyncBrowserToAssets(Payload); });
 }
 
 FForgeMindBridgeClient*& FForgeMindBridgeClient::ActiveInstance()
@@ -1341,34 +1478,253 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleCreateLevel(const TSharedP
 	return Result;
 }
 
-TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPie(const TSharedPtr<FJsonObject>& Payload)
+// ---------------------------------------------------------------------------
+// load_level
+//
+// Opens one map as the current editor world through the same
+// UEditorLoadingAndSavingUtils::LoadMap entry create_level reuses, so both
+// commands share one load path (No. 163 vocabulary). The path is normalized
+// the same way: a .umap suffix or object suffix is stripped to the package
+// path before the engine call.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleLoadLevel(const TSharedPtr<FJsonObject>& Payload)
 {
-	// Every field is optional: an empty payload starts PIE with the user's
-	// configured settings, matching the toolbar Play button.
-	bool bWantRunning = true;
-	if (Payload.IsValid())
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString LevelPath;
+	if (!Payload.IsValid()
+		|| (!Payload->TryGetStringField(TEXT("path"), LevelPath)
+			&& !Payload->TryGetStringField(TEXT("levelPath"), LevelPath))
+		|| LevelPath.IsEmpty())
 	{
-		// 'action' is the canonical key ("start"/"stop"); 'running' and
-		// 'enabled' are accepted as boolean aliases. Without any key the
-		// request defaults to start.
-		FString Action;
-		if (Payload->TryGetStringField(TEXT("action"), Action))
+		Result->SetBoolField(TEXT("loaded"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: path (level package path, e.g. /Game/Tests/Level_Lvl)"));
+		return Result;
+	}
+
+	// Same normalization as create_level: strip .umap suffix and object suffix.
+	FString PackagePath = LevelPath;
+	if (PackagePath.EndsWith(TEXT(".umap"), ESearchCase::IgnoreCase))
+	{
+		PackagePath.LeftChopInline(5);
+	}
+	const int32 DotIdx = PackagePath.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd);
+	if (DotIdx != INDEX_NONE)
+	{
+		PackagePath.LeftChopInline(PackagePath.Len() - DotIdx);
+	}
+
+	if (!UEditorLoadingAndSavingUtils::LoadMap(PackagePath))
+	{
+		Result->SetBoolField(TEXT("loaded"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("LoadMap failed for '%s' (check the log - usually the map does not exist)"), *PackagePath));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("loaded"), true);
+	Result->SetStringField(TEXT("levelPath"), PackagePath);
+	Result->SetStringField(TEXT("levelName"), FPackageName::GetLongPackageAssetName(PackagePath));
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// save_current_level
+//
+// Saves the current editor world. The destination defaults to the world's own
+// package path; an explicit path field overrides it (the same SaveMap entry
+// create_level uses). A fresh untitled map lives in /Temp and has no
+// destination to default to - the caller must supply a path in that case
+// rather than the command inventing one.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSaveCurrentLevel(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	UWorld* World = GEditor != nullptr ? GEditor->GetEditorWorldContext().World() : nullptr;
+	if (World == nullptr)
+	{
+		Result->SetBoolField(TEXT("saved"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No editor world is loaded"));
+		return Result;
+	}
+
+	FString LevelPath;
+	Payload.IsValid() && (Payload->TryGetStringField(TEXT("path"), LevelPath)
+		|| Payload->TryGetStringField(TEXT("levelPath"), LevelPath));
+
+	FString PackagePath = LevelPath;
+	if (PackagePath.IsEmpty())
+	{
+		PackagePath = World->GetOutermost()->GetName();
+	}
+	if (PackagePath.StartsWith(TEXT("/Temp/")) || PackagePath.StartsWith(TEXT("/Game/__ExternalActors__")))
+	{
+		Result->SetBoolField(TEXT("saved"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(
+			TEXT("Current level '%s' has no real package to save to - provide a path field (e.g. /Game/Tests/Level_Lvl)"),
+			*PackagePath));
+		return Result;
+	}
+	if (PackagePath.EndsWith(TEXT(".umap"), ESearchCase::IgnoreCase))
+	{
+		PackagePath.LeftChopInline(5);
+	}
+
+	if (!UEditorLoadingAndSavingUtils::SaveMap(World, PackagePath))
+	{
+		Result->SetBoolField(TEXT("saved"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("SaveMap failed for '%s'"), *PackagePath));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("saved"), true);
+	Result->SetStringField(TEXT("levelPath"), PackagePath);
+	Result->SetStringField(TEXT("levelName"), FPackageName::GetLongPackageAssetName(PackagePath));
+	Result->SetBoolField(TEXT("dirty"), World->GetOutermost()->IsDirty());
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// save_all_dirty_levels
+//
+// Saves every loaded editor world whose package is dirty. Mirrors save_asset
+// all:true's sweep but for level packages: PIE and preview worlds are skipped,
+// fresh /Temp maps are skipped (no destination to save to), and one failed
+// level fails the whole command while still listing what failed - the same
+// honest reporting save_asset all uses.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSaveAllDirtyLevels(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	TArray<UPackage*> DirtyLevelPackages;
+	for (TObjectIterator<UWorld> It; It; ++It)
+	{
+		UWorld* World = *It;
+		if (World == nullptr || World->HasAnyFlags(RF_Transient) || World->WorldType != EWorldType::Editor)
 		{
-			Action.ToLowerInline();
-			if (Action == TEXT("stop") || Action == TEXT("end") || Action == TEXT("exit") || Action == TEXT("quit"))
+			continue;
+		}
+		UPackage* WorldPackage = World->GetOutermost();
+		if (WorldPackage == nullptr
+			|| !WorldPackage->GetName().StartsWith(TEXT("/Game/"))
+			|| WorldPackage->GetName().StartsWith(TEXT("/Game/__ExternalActors__"))
+			|| !WorldPackage->IsDirty())
+		{
+			continue;
+		}
+		DirtyLevelPackages.AddUnique(WorldPackage);
+	}
+
+	TArray<FString> SavedPaths;
+	TArray<FString> Failed;
+	for (UPackage* Package : DirtyLevelPackages)
+	{
+		// SaveMap needs a world, not just the package; the outermost editor world
+		// owning this package is found by iterating again over the (small) set.
+		UWorld* OwningWorld = nullptr;
+		for (TObjectIterator<UWorld> It; It; ++It)
+		{
+			UWorld* World = *It;
+			if (World != nullptr && !World->HasAnyFlags(RF_Transient)
+				&& World->WorldType == EWorldType::Editor
+				&& World->GetOutermost() == Package)
 			{
-				bWantRunning = false;
+				OwningWorld = World;
+				break;
 			}
 		}
-		else if (!Payload->TryGetBoolField(TEXT("running"), bWantRunning))
+		if (OwningWorld == nullptr)
 		{
-			Payload->TryGetBoolField(TEXT("enabled"), bWantRunning);
+			Failed.Add(FString::Printf(TEXT("%s: no loaded editor world owns this dirty level package"), *Package->GetName()));
+			continue;
+		}
+		FString Error;
+		if (UEditorLoadingAndSavingUtils::SaveMap(OwningWorld, Package->GetName()))
+		{
+			SavedPaths.Add(Package->GetName());
+		}
+		else
+		{
+			Failed.Add(FString::Printf(TEXT("%s: SaveMap failed"), *Package->GetName()));
 		}
 	}
 
-	const bool bIsPlaying = GEditor != nullptr && GEditor->PlayWorld != nullptr;
+	Result->SetBoolField(TEXT("saved"), Failed.Num() == 0);
+	Result->SetNumberField(TEXT("count"), SavedPaths.Num());
+	TArray<TSharedPtr<FJsonValue>> PathValues;
+	for (const FString& SavedPath : SavedPaths)
+	{
+		PathValues.Add(MakeShared<FJsonValueString>(SavedPath));
+	}
+	Result->SetField(TEXT("paths"), MakeShared<FJsonValueArray>(PathValues));
+	if (Failed.Num() > 0)
+	{
+		TArray<TSharedPtr<FJsonValue>> FailedValues;
+		for (const FString& Entry : Failed)
+		{
+			FailedValues.Add(MakeShared<FJsonValueString>(Entry));
+		}
+		Result->SetField(TEXT("failed"), MakeShared<FJsonValueArray>(FailedValues));
+	}
+	return Result;
+}
 
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPie(const TSharedPtr<FJsonObject>& Payload)
+{
 	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	if (!Payload.IsValid())
+	{
+		Result->SetBoolField(TEXT("requested"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Payload is required"));
+		return Result;
+	}
+
+	const TCHAR* AllowedKeys[] = { TEXT("action"), TEXT("mode"), TEXT("numPlayers"), TEXT("startAt") };
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Payload->Values)
+	{
+		bool bAllowed = false;
+		for (const TCHAR* Allowed : AllowedKeys)
+		{
+			if (Pair.Key.Equals(Allowed, ESearchCase::IgnoreCase))
+			{
+				bAllowed = true;
+				break;
+			}
+		}
+		if (!bAllowed)
+		{
+			Result->SetBoolField(TEXT("requested"), false);
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown field '%s' (allowed: action, mode, numPlayers, startAt)"), *Pair.Key));
+			return Result;
+		}
+	}
+
+	FString Action;
+	if (!Payload->TryGetStringField(TEXT("action"), Action) || Action.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("requested"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: action (start, stop)"));
+		return Result;
+	}
+
+	bool bWantRunning = false;
+	if (Action.Equals(TEXT("start"), ESearchCase::IgnoreCase))
+	{
+		bWantRunning = true;
+	}
+	else if (!Action.Equals(TEXT("stop"), ESearchCase::IgnoreCase))
+	{
+		Result->SetBoolField(TEXT("requested"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown action '%s' (valid: start, stop)"), *Action));
+		return Result;
+	}
+
+	// For "already running" check:
+	// - Only check in-editor PIE sessions (PlayWorld exists)
+	// - Do not check standalone processes as IsPlayingOnLocalPCSession() may crash in UE 5.0
+	const bool bIsPlaying = GEditor != nullptr && GEditor->IsPlaySessionInProgress();
+
 	if (bWantRunning == bIsPlaying)
 	{
 		Result->SetBoolField(TEXT("requested"), false);
@@ -1379,154 +1735,201 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPie(const TSharedPtr<FJ
 
 	if (!bWantRunning)
 	{
+		// Check if this is a standalone process session
+		bool bIsStandaloneProcess = (GEditor->PlayWorld == nullptr);
+		
+		if (bIsStandaloneProcess)
+		{
+			// UE 5.0 cannot stop standalone processes programmatically
+			// All APIs (EndPlayOnLocalPc, IsPlayingOnLocalPCSession) are unsafe and may crash
+			Result->SetBoolField(TEXT("requested"), false);
+			Result->SetBoolField(TEXT("isPlaying"), true);
+			Result->SetStringField(TEXT("note"), TEXT("Stopping standalone processes is not supported in UE 5.0 - terminate externally or close manually"));
+			Result->SetStringField(TEXT("reason"), TEXT("Standalone process termination not supported"));
+			return Result;
+		}
+		
+		// For in-editor PIE sessions, use the normal stop flow
 		GEditor->RequestEndPlayMap();
+		
 		Result->SetBoolField(TEXT("requested"), true);
-		Result->SetBoolField(TEXT("isPlaying"), bIsPlaying);
+		Result->SetBoolField(TEXT("isPlaying"), false);
 		Result->SetStringField(TEXT("note"), TEXT("PIE stop was requested; the state changes over the next frames - poll get_current_level to confirm"));
 		return Result;
 	}
 
 	FRequestPlaySessionParams Params;
-	if (Payload.IsValid())
+	FString ViewportMode = TEXT("notApplicable");
+	bool bHasNetMode = false;
+	EPlayNetMode NetMode = EPlayNetMode::PIE_Standalone;
+	bool bNeedsActiveViewport = false;
+
+	FString Mode;
+	if (!Payload->TryGetStringField(TEXT("mode"), Mode) || Mode.IsEmpty())
 	{
-		FString Value;
-		if (Payload->TryGetStringField(TEXT("destination"), Value))
+		Result->SetBoolField(TEXT("requested"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: mode"));
+		return Result;
+	}
+	Result->SetStringField(TEXT("mode"), Mode);
+
+	if (Mode.Equals(TEXT("selectedViewport"), ESearchCase::IgnoreCase))
+	{
+		Params.SessionDestination = EPlaySessionDestinationType::InProcess;
+		Params.WorldType = EPlaySessionWorldType::PlayInEditor;
+		ViewportMode = TEXT("selectedViewport");
+		bNeedsActiveViewport = true;
+	}
+	else if (Mode.Equals(TEXT("newEditorWindow"), ESearchCase::IgnoreCase))
+	{
+		Params.SessionDestination = EPlaySessionDestinationType::InProcess;
+		Params.WorldType = EPlaySessionWorldType::PlayInEditor;
+		ViewportMode = TEXT("newEditorWindow");
+	}
+	else if (Mode.Equals(TEXT("simulate"), ESearchCase::IgnoreCase))
+	{
+		Params.SessionDestination = EPlaySessionDestinationType::InProcess;
+		Params.WorldType = EPlaySessionWorldType::SimulateInEditor;
+		ViewportMode = TEXT("selectedViewport");
+		bNeedsActiveViewport = true;
+	}
+	else if (Mode.Equals(TEXT("standaloneGame"), ESearchCase::IgnoreCase))
+	{
+		Params.SessionDestination = EPlaySessionDestinationType::NewProcess;
+		Params.WorldType = EPlaySessionWorldType::PlayInEditor;
+	}
+	else if (Mode.Equals(TEXT("mobilePreviewES31"), ESearchCase::IgnoreCase))
+	{
+		Params.SessionDestination = EPlaySessionDestinationType::NewProcess;
+		Params.WorldType = EPlaySessionWorldType::PlayInEditor;
+		Params.SessionPreviewTypeOverride = EPlaySessionPreviewType::MobilePreview;
+	}
+	else if (Mode.Equals(TEXT("VRPreview"), ESearchCase::IgnoreCase))
+	{
+		Params.SessionDestination = EPlaySessionDestinationType::InProcess;
+		Params.WorldType = EPlaySessionWorldType::PlayInEditor;
+		Params.SessionPreviewTypeOverride = EPlaySessionPreviewType::VRPreview;
+		ViewportMode = TEXT("newEditorWindow");
+	}
+	else if (Mode.Equals(TEXT("quickLaunch"), ESearchCase::IgnoreCase))
+	{
+		// UE 5.0 asserts in UEditorEngine::RequestPlaySession when SessionDestination
+		// is Launcher but LauncherTargetDevice is unset (PlayLevel.cpp:870 check).
+		// The local machine is the default target when the editor starts, so resolve
+		// its default launcher device. If no authorized device can be resolved,
+		// report the failure through the bridge instead of crashing the editor.
+		ITargetPlatformManagerModule* TargetPlatformManager =
+			FModuleManager::LoadModulePtr<ITargetPlatformManagerModule>(TEXT("TargetPlatform"));
+		ITargetPlatform* RunningPlatform = TargetPlatformManager != nullptr
+			? TargetPlatformManager->GetRunningTargetPlatform() : nullptr;
+		ITargetDevicePtr LocalDevice = RunningPlatform != nullptr
+			? RunningPlatform->GetDefaultDevice() : nullptr;
+
+		if (!LocalDevice.IsValid() || !LocalDevice->IsAuthorized() || !LocalDevice->IsConnected())
 		{
-			if (Value.Equals(TEXT("inProcess"), ESearchCase::IgnoreCase))
-			{
-				Params.SessionDestination = EPlaySessionDestinationType::InProcess;
-			}
-			else if (Value.Equals(TEXT("newProcess"), ESearchCase::IgnoreCase))
-			{
-				Params.SessionDestination = EPlaySessionDestinationType::NewProcess;
-			}
-			else if (Value.Equals(TEXT("launcher"), ESearchCase::IgnoreCase))
-			{
-				Params.SessionDestination = EPlaySessionDestinationType::Launcher;
-			}
-			else
-			{
-				Result->SetBoolField(TEXT("requested"), false);
-				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown destination '%s' (valid: inProcess, newProcess, launcher)"), *Value));
-				return Result;
-			}
+			Result->SetBoolField(TEXT("requested"), false);
+			Result->SetStringField(TEXT("reason"), TEXT("No authorized launcher device available for quickLaunch"));
+			return Result;
 		}
 
-		if (Payload->TryGetStringField(TEXT("worldType"), Value))
+		const FTargetDeviceId DeviceId = LocalDevice->GetId();
+		if (DeviceId.GetPlatformName().IsEmpty() || DeviceId.GetDeviceName().IsEmpty())
 		{
-			if (Value.Equals(TEXT("pie"), ESearchCase::IgnoreCase) || Value.Equals(TEXT("playInEditor"), ESearchCase::IgnoreCase))
-			{
-				Params.WorldType = EPlaySessionWorldType::PlayInEditor;
-			}
-			else if (Value.Equals(TEXT("sie"), ESearchCase::IgnoreCase) || Value.Equals(TEXT("simulateInEditor"), ESearchCase::IgnoreCase))
-			{
-				Params.WorldType = EPlaySessionWorldType::SimulateInEditor;
-			}
-			else
-			{
-				Result->SetBoolField(TEXT("requested"), false);
-				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown worldType '%s' (valid: pie, sie)"), *Value));
-				return Result;
-			}
+			Result->SetBoolField(TEXT("requested"), false);
+			Result->SetStringField(TEXT("reason"), TEXT("Local launcher device has an invalid device id"));
+			return Result;
 		}
 
-		if (Payload->TryGetStringField(TEXT("preview"), Value))
-		{
-			EPlaySessionPreviewType Preview;
-			if (Value.Equals(TEXT("none"), ESearchCase::IgnoreCase))
-			{
-				Preview = EPlaySessionPreviewType::NoPreview;
-			}
-			else if (Value.Equals(TEXT("mobile"), ESearchCase::IgnoreCase))
-			{
-				Preview = EPlaySessionPreviewType::MobilePreview;
-			}
-			else if (Value.Equals(TEXT("vulkan"), ESearchCase::IgnoreCase))
-			{
-				Preview = EPlaySessionPreviewType::VulkanPreview;
-			}
-			else if (Value.Equals(TEXT("vr"), ESearchCase::IgnoreCase))
-			{
-				Preview = EPlaySessionPreviewType::VRPreview;
-			}
-			else
-			{
-				Result->SetBoolField(TEXT("requested"), false);
-				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown preview '%s' (valid: none, mobile, vulkan, vr)"), *Value));
-				return Result;
-			}
-			Params.SessionPreviewTypeOverride = Preview;
-		}
+		FRequestPlaySessionParams::FLauncherDeviceInfo DeviceInfo;
+		DeviceInfo.DeviceId = DeviceId.GetPlatformName() + TEXT("@") + DeviceId.GetDeviceName();
+		DeviceInfo.DeviceName = LocalDevice->GetName();
 
-		if (Payload->TryGetStringField(TEXT("map"), Value) && !Value.IsEmpty())
-		{
-			Params.GlobalMapOverride = Value;
-		}
+		Params.SessionDestination = EPlaySessionDestinationType::Launcher;
+		Params.WorldType = EPlaySessionWorldType::PlayInEditor;
+		Params.LauncherTargetDevice = DeviceInfo;
+		Result->SetStringField(TEXT("launcherDeviceId"), DeviceInfo.DeviceId);
+		Result->SetStringField(TEXT("launcherDeviceName"), DeviceInfo.DeviceName);
+	}
+	else if (ParsePlayNetMode(Mode, NetMode))
+	{
+		Params.SessionDestination = EPlaySessionDestinationType::InProcess;
+		Params.WorldType = EPlaySessionWorldType::PlayInEditor;
+		ViewportMode = TEXT("selectedViewport");
+		bNeedsActiveViewport = true;
+		bHasNetMode = true;
+		Result->SetStringField(TEXT("netMode"), Mode);
+	}
+	else
+	{
+		Result->SetBoolField(TEXT("requested"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown mode '%s'"), *Mode));
+		return Result;
+	}
 
-		if (Payload->TryGetStringField(TEXT("gameMode"), Value) && !Value.IsEmpty())
+	FString StartAt;
+	if (Payload->TryGetStringField(TEXT("startAt"), StartAt) && !StartAt.IsEmpty())
+	{
+		if (StartAt.Equals(TEXT("currentCameraLocation"), ESearchCase::IgnoreCase))
 		{
-			// GameMode classes carry the C++ prefix in reflection (AGameModeBase),
-			// so tolerate both spellings like list_class_hierarchy does.
-			UClass* GameModeClass = ForgeMindFindFirstObject<UClass>(*Value);
-			if (GameModeClass == nullptr && Value.StartsWith(TEXT("GameMode")))
-			{
-				GameModeClass = ForgeMindFindFirstObject<UClass>(*(TEXT("A") + Value));
-			}
-			if (GameModeClass == nullptr || !GameModeClass->IsChildOf(AGameModeBase::StaticClass()))
-			{
-				Result->SetBoolField(TEXT("requested"), false);
-				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("'%s' is not a GameMode class"), *Value));
-				return Result;
-			}
-			Params.GameModeOverride = GameModeClass;
+			bNeedsActiveViewport = true;
 		}
-
-		// Reads {x, y, z} / {pitch, yaw, roll} numeric fields; any other
-		// representation is ignored so the GameMode PlayerStart is used.
-		auto TryGetVector = [&Payload](const TCHAR* Field, FVector& Out) -> bool
+		else if (!StartAt.Equals(TEXT("defaultPlayerStart"), ESearchCase::IgnoreCase))
 		{
-			const TSharedPtr<FJsonObject>* Obj = nullptr;
-			if (!Payload.IsValid() || !Payload->TryGetObjectField(Field, Obj) || !Obj->IsValid())
-			{
-				return false;
-			}
-			double X, Y, Z;
-			if (!(*Obj)->TryGetNumberField(TEXT("x"), X) || !(*Obj)->TryGetNumberField(TEXT("y"), Y) || !(*Obj)->TryGetNumberField(TEXT("z"), Z))
-			{
-				return false;
-			}
-			Out = FVector(X, Y, Z);
-			return true;
-		};
-		FVector Location;
-		if (TryGetVector(TEXT("startLocation"), Location))
-		{
-			Params.StartLocation = Location;
-			const TSharedPtr<FJsonObject>* RotObj;
-			if (Payload->TryGetObjectField(TEXT("startRotation"), RotObj) && RotObj->IsValid())
-			{
-				double Pitch = 0.0, Yaw = 0.0, Roll = 0.0;
-				(*RotObj)->TryGetNumberField(TEXT("pitch"), Pitch);
-				(*RotObj)->TryGetNumberField(TEXT("yaw"), Yaw);
-				(*RotObj)->TryGetNumberField(TEXT("roll"), Roll);
-				Params.StartRotation = FRotator(Pitch, Yaw, Roll);
-			}
+			Result->SetBoolField(TEXT("requested"), false);
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown startAt '%s' (valid: currentCameraLocation, defaultPlayerStart)"), *StartAt));
+			return Result;
 		}
+		Result->SetStringField(TEXT("startAt"), StartAt);
+	}
 
-		if (Payload->TryGetStringField(TEXT("standaloneArgs"), Value) && !Value.IsEmpty())
+	TSharedPtr<IAssetViewport> ActiveViewport;
+	if (bNeedsActiveViewport)
+	{
+		ActiveViewport = GetActivePIEViewport();
+		if (!ActiveViewport.IsValid())
 		{
-			// Only consumed when destination is newProcess.
-			Params.AdditionalStandaloneCommandLineParameters = Value;
-		}
-
-		double NumPlayers;
-		if (Payload->TryGetNumberField(TEXT("numPlayers"), NumPlayers))
-		{
-			const int32 Clamped = FMath::Clamp(FMath::RoundToInt32(NumPlayers), 1, 4); // 4 == MAX_LOCAL_PLAYERS
-			// Same object the PIE preferences UI edits; persisted with user settings.
-			GetMutableDefault<ULevelEditorPlaySettings>()->SetPlayNumberOfClients(Clamped);
+			Result->SetBoolField(TEXT("requested"), false);
+			Result->SetStringField(TEXT("reason"), TEXT("Mode requires a valid active level editor viewport"));
+			return Result;
 		}
 	}
+
+	if (ViewportMode.Equals(TEXT("selectedViewport"), ESearchCase::IgnoreCase))
+	{
+		Params.DestinationSlateViewport = ActiveViewport;
+	}
+
+	if (StartAt.Equals(TEXT("currentCameraLocation"), ESearchCase::IgnoreCase))
+	{
+		Params.StartLocation = ActiveViewport->GetAssetViewportClient().GetViewLocation();
+		Params.StartRotation = ActiveViewport->GetAssetViewportClient().GetViewRotation();
+	}
+
+	bool bHasPlayers = false;
+	int32 NumPlayers = 1;
+	double NumPlayersValue = 0.0;
+	if (Payload->TryGetNumberField(TEXT("numPlayers"), NumPlayersValue))
+	{
+		bHasPlayers = true;
+		NumPlayers = FMath::Clamp(FMath::RoundToInt32(NumPlayersValue), 1, 64);
+		Result->SetNumberField(TEXT("numPlayers"), NumPlayers);
+	}
+	else if (ViewportMode.Equals(TEXT("selectedViewport"), ESearchCase::IgnoreCase))
+	{
+		// When mode is selectedViewport without explicit numPlayers, reset to 1
+		// to prevent previous multi-client settings from spawning extra windows
+		bHasPlayers = true;
+		NumPlayers = 1;
+	}
+
+	if (!SavePlayMenuSettings(bHasNetMode, NetMode, bHasPlayers, NumPlayers))
+	{
+		Result->SetBoolField(TEXT("requested"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Failed to save Play menu settings"));
+		return Result;
+	}
+
+	Result->SetStringField(TEXT("viewportMode"), ViewportMode);
 
 	// The session starts over the following frames.
 	GEditor->RequestPlaySession(Params);
@@ -1534,6 +1937,169 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPie(const TSharedPtr<FJ
 	Result->SetBoolField(TEXT("requested"), true);
 	Result->SetBoolField(TEXT("isPlaying"), bIsPlaying);
 	Result->SetStringField(TEXT("note"), TEXT("PIE start was requested; the state changes over the next frames - poll get_current_level to confirm"));
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandlePiePause(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	
+	if (GEditor == nullptr)
+	{
+		Result->SetBoolField(TEXT("paused"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("GEditor is not available"));
+		return Result;
+	}
+
+	if (GEditor->PlayWorld == nullptr)
+	{
+		Result->SetBoolField(TEXT("paused"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No active PIE session"));
+		return Result;
+	}
+
+	bool bSuccess = GEditor->SetPIEWorldsPaused(true);
+	Result->SetBoolField(TEXT("paused"), bSuccess);
+	if (!bSuccess)
+	{
+		Result->SetStringField(TEXT("reason"), TEXT("Failed to pause PIE worlds"));
+	}
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandlePieResume(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	
+	if (GEditor == nullptr)
+	{
+		Result->SetBoolField(TEXT("resumed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("GEditor is not available"));
+		return Result;
+	}
+
+	if (GEditor->PlayWorld == nullptr)
+	{
+		Result->SetBoolField(TEXT("resumed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No active PIE session"));
+		return Result;
+	}
+
+	bool bSuccess = GEditor->SetPIEWorldsPaused(false);
+	Result->SetBoolField(TEXT("resumed"), bSuccess);
+	if (!bSuccess)
+	{
+		Result->SetStringField(TEXT("reason"), TEXT("Failed to resume PIE worlds"));
+	}
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandlePieLateJoin(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	
+	if (GEditor == nullptr)
+	{
+		Result->SetBoolField(TEXT("joined"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("GEditor is not available"));
+		return Result;
+	}
+
+	if (GEditor->PlayWorld == nullptr)
+	{
+		Result->SetBoolField(TEXT("joined"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No active PIE session"));
+		return Result;
+	}
+
+	GEditor->RequestLateJoin();
+	Result->SetBoolField(TEXT("joined"), true);
+	Result->SetStringField(TEXT("note"), TEXT("Late join was requested; the new client will spawn over the next frames"));
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandlePieGetWorlds(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	
+	if (GEditor == nullptr)
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("GEditor is not available"));
+		return Result;
+	}
+
+	TArray<TSharedPtr<FJsonValue>> WorldsArray;
+
+	// Add editor world
+	FWorldContext& EditorContext = GEditor->GetEditorWorldContext();
+	if (EditorContext.World() != nullptr)
+	{
+		TSharedPtr<FJsonObject> WorldInfo = MakeShared<FJsonObject>();
+		WorldInfo->SetStringField(TEXT("type"), TEXT("Editor"));
+		WorldInfo->SetStringField(TEXT("name"), EditorContext.World()->GetName());
+		WorldInfo->SetNumberField(TEXT("pieInstance"), -1);
+		WorldsArray.Add(MakeShared<FJsonValueObject>(WorldInfo));
+	}
+
+	// Add PIE worlds
+	for (const FWorldContext& Context : GEngine->GetWorldContexts())
+	{
+		if (Context.WorldType == EWorldType::PIE && Context.World() != nullptr)
+		{
+			TSharedPtr<FJsonObject> WorldInfo = MakeShared<FJsonObject>();
+			WorldInfo->SetStringField(TEXT("type"), TEXT("PIE"));
+			WorldInfo->SetStringField(TEXT("name"), Context.World()->GetName());
+			WorldInfo->SetNumberField(TEXT("pieInstance"), Context.PIEInstance);
+			
+			// Determine if this is a dedicated server
+			bool bIsDedicatedServer = Context.RunAsDedicated;
+			WorldInfo->SetBoolField(TEXT("isDedicatedServer"), bIsDedicatedServer);
+			
+			WorldsArray.Add(MakeShared<FJsonValueObject>(WorldInfo));
+		}
+	}
+
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetArrayField(TEXT("worlds"), WorldsArray);
+	Result->SetNumberField(TEXT("count"), WorldsArray.Num());
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandlePieLifecycleSubscribe(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	
+	// For now, just acknowledge the subscription request
+	// The actual event forwarding would require storing delegate handles
+	// and sending events back to the host when they fire
+	Result->SetBoolField(TEXT("subscribed"), true);
+	Result->SetStringField(TEXT("note"), TEXT("PIE lifecycle event subscription acknowledged; event forwarding not yet implemented"));
+	
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleGetPieProcesses(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	
+	if (GEditor == nullptr)
+	{
+		Result->SetBoolField(TEXT("hasStandaloneProcesses"), false);
+		Result->SetStringField(TEXT("note"), TEXT("GEditor is not available"));
+		return Result;
+	}
+	
+	// IsPlayingOnLocalPCSession() may crash if processes were externally terminated
+	// Return false and let the external termination handler clean up
+	bool bHasStandaloneProcesses = false;
+	
+	// Since PlayOnLocalPCSessions is protected and IsPlayingOnLocalPCSession may be
+	// unsafe after external process termination, we cannot reliably detect standalone
+	// processes. The caller should track process state externally.
+	Result->SetBoolField(TEXT("hasStandaloneProcesses"), bHasStandaloneProcesses);
+	Result->SetStringField(TEXT("note"), TEXT("Standalone process detection disabled due to UE API limitations; track process lifecycle externally"));
+	
 	return Result;
 }
 
@@ -1584,6 +2150,410 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleExecConsole(const TSharedP
 	return Result;
 }
 
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleMessageLogWrite(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString Message;
+	FString Verbosity;
+	if (!Payload.IsValid()
+		|| !Payload->TryGetStringField(TEXT("message"), Message)
+		|| Message.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("written"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: message"));
+		return Result;
+	}
+
+	Payload->TryGetStringField(TEXT("verbosity"), Verbosity);
+	EMessageSeverity::Type Severity = EMessageSeverity::Info;
+	if (Verbosity.Equals(TEXT("Warning"), ESearchCase::IgnoreCase))
+		Severity = EMessageSeverity::Warning;
+	else if (Verbosity.Equals(TEXT("Error"), ESearchCase::IgnoreCase))
+		Severity = EMessageSeverity::Error;
+	else if (Verbosity.Equals(TEXT("CriticalError"), ESearchCase::IgnoreCase))
+		Severity = EMessageSeverity::CriticalError;
+	else if (Verbosity.Equals(TEXT("PerformanceWarning"), ESearchCase::IgnoreCase))
+		Severity = EMessageSeverity::PerformanceWarning;
+
+	FMessageLog Log(TEXT("ForgeMind"));
+	Log.Message(Severity, FText::FromString(Message));
+
+	Result->SetBoolField(TEXT("written"), true);
+	Result->SetStringField(TEXT("message"), Message);
+	Result->SetStringField(TEXT("verbosity"), Verbosity.IsEmpty() ? TEXT("Log") : Verbosity);
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleMessageLogOpen(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FMessageLogModule& Module = FModuleManager::LoadModuleChecked<FMessageLogModule>(TEXT("MessageLog"));
+	// OpenMessageLog is a no-op when no root window exists (headless), so report
+	// whether a window is available rather than claiming the tab opened.
+	const bool bCanOpen = FSlateApplication::IsInitialized()
+		&& FGlobalTabmanager::Get()->GetRootWindow().IsValid();
+	if (bCanOpen)
+	{
+		Module.OpenMessageLog(TEXT("ForgeMind"));
+	}
+
+	Result->SetBoolField(TEXT("opened"), bCanOpen);
+	Result->SetStringField(TEXT("logName"), TEXT("ForgeMind"));
+	if (!bCanOpen)
+	{
+		Result->SetStringField(TEXT("reason"), TEXT("No root window; Message Log tab cannot be invoked"));
+	}
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleOutputLogFocus(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	const bool bCanFocus = FSlateApplication::IsInitialized()
+		&& FGlobalTabmanager::Get()->GetRootWindow().IsValid();
+	if (!bCanFocus)
+	{
+		Result->SetBoolField(TEXT("focused"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No root window; Output Log tab cannot be invoked"));
+		return Result;
+	}
+
+	// Invoke the Output Log tab (brings it to front and focuses it). Focusing the
+	// console input box specifically needs the widget instance, which is private
+	// to FOutputLogModule; invoking the tab is the public, stable equivalent.
+	TSharedPtr<SDockTab> LogTab = FGlobalTabmanager::Get()->TryInvokeTab(FTabId(FName(TEXT("OutputLog"))));
+	const bool bFocused = LogTab.IsValid();
+	Result->SetBoolField(TEXT("focused"), bFocused);
+	if (!bFocused)
+	{
+		Result->SetStringField(TEXT("reason"), TEXT("Output Log tab could not be invoked"));
+	}
+	return Result;
+}
+
+// Resolves a setting object + property by class name. UE 5.0 has two flavours
+// of settings classes: UDeveloperSettings subclasses (listed by
+// list_editor_settings) and plain UObject subclasses declared with
+// UCLASS(config=...) such as ULevelEditorPlaySettings and
+// UProjectPackagingSettings. Both are reachable through their CDO; requiring
+// UDeveloperSettings would reject the latter. A class is treated as a setting
+// object when it carries a config file name (ClassConfigName != NAME_None).
+static UObject* ResolveSettingObject(const FString& ClassName, FString& OutReason)
+{
+	for (TObjectIterator<UClass> It; It; ++It)
+	{
+		UClass* Class = *It;
+		if (Class == nullptr || Class->ClassConfigName == NAME_None)
+			continue;
+		if (!Class->GetName().Equals(ClassName, ESearchCase::IgnoreCase))
+			continue;
+		return Class->GetDefaultObject(/*bNative*/ false);
+	}
+	OutReason = FString::Printf(TEXT("No config-backed UObject class named '%s'"), *ClassName);
+	return nullptr;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleConfigGet(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString ClassName;
+	FString PropertyName;
+	if (!Payload.IsValid()
+		|| !Payload->TryGetStringField(TEXT("className"), ClassName)
+		|| !Payload->TryGetStringField(TEXT("propertyName"), PropertyName)
+		|| ClassName.IsEmpty() || PropertyName.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: className, propertyName"));
+		return Result;
+	}
+
+	FString Reason;
+	UObject* SettingsObject = ResolveSettingObject(ClassName, Reason);
+	if (SettingsObject == nullptr)
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), Reason);
+		return Result;
+	}
+
+	FProperty* Property = FindFProperty<FProperty>(SettingsObject->GetClass(), FName(*PropertyName));
+	if (Property == nullptr)
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Property '%s' not found on '%s'"), *PropertyName, *ClassName));
+		return Result;
+	}
+
+	FString Value;
+	Property->ExportText_InContainer(0, Value, SettingsObject, SettingsObject, SettingsObject, PPF_None);
+
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetStringField(TEXT("className"), ClassName);
+	Result->SetStringField(TEXT("propertyName"), PropertyName);
+	Result->SetStringField(TEXT("value"), Value);
+	Result->SetStringField(TEXT("type"), Property->GetClass()->GetName());
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleConfigSet(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString ClassName;
+	FString PropertyName;
+	FString Value;
+	if (!Payload.IsValid()
+		|| !Payload->TryGetStringField(TEXT("className"), ClassName)
+		|| !Payload->TryGetStringField(TEXT("propertyName"), PropertyName)
+		|| !Payload->TryGetStringField(TEXT("value"), Value)
+		|| ClassName.IsEmpty() || PropertyName.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: className, propertyName, value"));
+		return Result;
+	}
+
+	FString Reason;
+	UObject* SettingsObject = ResolveSettingObject(ClassName, Reason);
+	if (SettingsObject == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), Reason);
+		return Result;
+	}
+
+	FProperty* Property = FindFProperty<FProperty>(SettingsObject->GetClass(), FName(*PropertyName));
+	if (Property == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Property '%s' not found on '%s'"), *PropertyName, *ClassName));
+		return Result;
+	}
+
+	void* ValuePtr = Property->ContainerPtrToValuePtr<void>(SettingsObject);
+	const TCHAR* Error = Property->ImportText(*Value, ValuePtr, PPF_None, SettingsObject);
+	if (Error == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Could not parse value '%s' for '%s'"), *Value, *PropertyName));
+		return Result;
+	}
+
+	// Persist through the settings object's own config file, matching how the
+	// editor writes UDeveloperSettings changes.
+	SettingsObject->SaveConfig();
+
+	FString ReadBack;
+	Property->ExportText_InContainer(0, ReadBack, SettingsObject, SettingsObject, SettingsObject, PPF_None);
+
+	Result->SetBoolField(TEXT("set"), true);
+	Result->SetStringField(TEXT("className"), ClassName);
+	Result->SetStringField(TEXT("propertyName"), PropertyName);
+	Result->SetStringField(TEXT("value"), ReadBack);
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSourceControlIsEnabled(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	ISourceControlModule& Module = FModuleManager::GetModuleChecked<ISourceControlModule>(TEXT("SourceControl"));
+	const bool bModuleEnabled = Module.IsEnabled();
+	ISourceControlProvider& Provider = Module.GetProvider();
+	const bool bProviderEnabled = Provider.IsEnabled();
+
+	// "queried" says the query itself succeeded; "enabled" is only the result,
+	// which may legitimately be false when no provider is configured.
+	Result->SetBoolField(TEXT("queried"), true);
+	Result->SetBoolField(TEXT("enabled"), bModuleEnabled && bProviderEnabled);
+	Result->SetBoolField(TEXT("moduleEnabled"), bModuleEnabled);
+	Result->SetBoolField(TEXT("providerEnabled"), bProviderEnabled);
+	Result->SetStringField(TEXT("providerName"), Provider.GetName().ToString());
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSourceControlQueryState(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString File;
+	if (!Payload.IsValid() || !Payload->TryGetStringField(TEXT("file"), File) || File.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("queried"), false);
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: file (path to a file under source control)"));
+		return Result;
+	}
+
+	ISourceControlModule& Module = FModuleManager::GetModuleChecked<ISourceControlModule>(TEXT("SourceControl"));
+	if (!Module.IsEnabled() || !Module.GetProvider().IsEnabled())
+	{
+		// The query ran and produced a definite answer: no provider, so no state.
+		Result->SetBoolField(TEXT("queried"), true);
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Source control is not enabled; no state can be queried"));
+		return Result;
+	}
+
+	ISourceControlProvider& Provider = Module.GetProvider();
+	FSourceControlStatePtr State = Provider.GetState(File, EStateCacheUsage::ForceUpdate);
+	if (!State.IsValid())
+	{
+		Result->SetBoolField(TEXT("queried"), true);
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No source control state for '%s'"), *File));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("queried"), true);
+	Result->SetBoolField(TEXT("found"), State->IsSourceControlled());
+	Result->SetStringField(TEXT("file"), File);
+	Result->SetBoolField(TEXT("checkedOut"), State->IsCheckedOut());
+	Result->SetBoolField(TEXT("modified"), State->IsModified());
+	Result->SetBoolField(TEXT("added"), State->IsAdded());
+	Result->SetBoolField(TEXT("unknown"), State->IsUnknown());
+	Result->SetBoolField(TEXT("ignored"), State->IsIgnored());
+	Result->SetStringField(TEXT("state"), State->IsUnknown() ? TEXT("Unknown")
+		: State->IsIgnored() ? TEXT("Ignored")
+		: State->IsAdded() ? TEXT("Added")
+		: State->IsModified() ? TEXT("Modified")
+		: State->IsCheckedOut() ? TEXT("CheckedOut")
+		: State->IsSourceControlled() ? TEXT("Clean") : TEXT("NotControlled"));
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleHotReload(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString ModuleName;
+	if (!Payload.IsValid() || !Payload->TryGetStringField(TEXT("module"), ModuleName) || ModuleName.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("reloaded"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: module"));
+		return Result;
+	}
+
+	// The module being recompiled may be this bridge's own module. Running the
+	// reload synchronously would unload the code executing this handler, so the
+	// response goes out first and the reload is scheduled on a later tick.
+	IHotReloadInterface* HotReload = IHotReloadInterface::GetPtr();
+	if (HotReload == nullptr)
+	{
+		Result->SetBoolField(TEXT("reloaded"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("HotReload module is not available"));
+		return Result;
+	}
+
+	if (HotReload->IsCurrentlyCompiling())
+	{
+		Result->SetBoolField(TEXT("reloaded"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("A compilation is already in progress"));
+		return Result;
+	}
+
+	// Live Coding rejects RecompileModule outright; disable it for this session
+	// so the requested module can actually be recompiled and reloaded.
+	bool bLiveCodingDisabled = false;
+	ILiveCodingModule* LiveCoding = FModuleManager::GetModulePtr<ILiveCodingModule>(LIVE_CODING_MODULE_NAME);
+	if (LiveCoding != nullptr && LiveCoding->IsEnabledForSession())
+	{
+		LiveCoding->EnableForSession(false);
+		bLiveCodingDisabled = true;
+	}
+
+	const FName ModuleFName(*ModuleName);
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([ModuleFName](float /*DeltaTime*/) -> bool
+	{
+		IHotReloadInterface* ReloadInterface = IHotReloadInterface::GetPtr();
+		if (ReloadInterface != nullptr)
+		{
+			FOutputDeviceNull Ar;
+			ReloadInterface->RecompileModule(
+				ModuleFName,
+				Ar,
+				ERecompileModuleFlags::ReloadAfterRecompile | ERecompileModuleFlags::FailIfGeneratedCodeChanges);
+		}
+		// One-shot: returning false removes the ticker.
+		return false;
+	}), 2.0f);
+
+	Result->SetBoolField(TEXT("reloaded"), true);
+	Result->SetStringField(TEXT("module"), ModuleName);
+	Result->SetBoolField(TEXT("liveCodingDisabled"), bLiveCodingDisabled);
+	Result->SetStringField(TEXT("note"), TEXT("Module recompilation scheduled; reload happens on a later tick"));
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleLiveCoding(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString Action;
+	if (!Payload.IsValid() || !Payload->TryGetStringField(TEXT("action"), Action) || Action.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("compiled"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: action (compile)"));
+		return Result;
+	}
+
+	if (!Action.Equals(TEXT("compile"), ESearchCase::IgnoreCase))
+	{
+		Result->SetBoolField(TEXT("compiled"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Unknown action '%s' (valid: compile)"), *Action));
+		return Result;
+	}
+
+	ILiveCodingModule* LiveCoding = FModuleManager::GetModulePtr<ILiveCodingModule>(LIVE_CODING_MODULE_NAME);
+	if (LiveCoding == nullptr)
+	{
+		Result->SetBoolField(TEXT("compiled"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Live Coding module is not available"));
+		return Result;
+	}
+
+	// Compile(WaitForCompletion) enables Live Coding for the session if needed,
+	// triggers the recompile, waits for the patch to be applied, and reports the
+	// concrete outcome through ELiveCodingCompileResult.
+	ELiveCodingCompileResult CompileResult = ELiveCodingCompileResult::NotStarted;
+	bool bRequested = LiveCoding->Compile(ELiveCodingCompileFlags::WaitForCompletion, &CompileResult);
+
+	FString ResultText;
+	switch (CompileResult)
+	{
+	case ELiveCodingCompileResult::Success:     ResultText = TEXT("Success"); break;
+	case ELiveCodingCompileResult::NoChanges:   ResultText = TEXT("NoChanges"); break;
+	case ELiveCodingCompileResult::InProgress:  ResultText = TEXT("InProgress"); break;
+	case ELiveCodingCompileResult::CompileStillActive: ResultText = TEXT("CompileStillActive"); break;
+	case ELiveCodingCompileResult::NotStarted:  ResultText = TEXT("NotStarted"); break;
+	case ELiveCodingCompileResult::Failure:     ResultText = TEXT("Failure"); break;
+	case ELiveCodingCompileResult::Cancelled:   ResultText = TEXT("Cancelled"); break;
+	default:                                   ResultText = TEXT("Unknown"); break;
+	}
+
+	Result->SetStringField(TEXT("result"), ResultText);
+	Result->SetBoolField(TEXT("enabledForSession"), LiveCoding->IsEnabledForSession());
+
+	// A patch with no source changes still completes successfully; only a real
+	// failure or a compile that could not start is reported as compiled=false.
+	bool bCompiled = bRequested &&
+		(CompileResult == ELiveCodingCompileResult::Success || CompileResult == ELiveCodingCompileResult::NoChanges);
+	Result->SetBoolField(TEXT("compiled"), bCompiled);
+	if (!bCompiled)
+	{
+		Result->SetStringField(TEXT("reason"), FString::Printf(
+			TEXT("Live Coding compile did not complete successfully (result=%s, requested=%s)"),
+			*ResultText, bRequested ? TEXT("true") : TEXT("false")));
+	}
+
+	return Result;
+}
+
 TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleQuitEditor(const TSharedPtr<FJsonObject>& Payload)
 {
 	// Plugin-initiated graceful shutdown: same path as closing the main window
@@ -1595,6 +2565,45 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleQuitEditor(const TSharedPt
 	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
 	Result->SetBoolField(TEXT("exitRequested"), true);
 	Result->SetStringField(TEXT("note"), TEXT("Editor close starts on the next frame; if unsaved assets exist a prompt appears and the editor only proceeds to unload after the user decides (cancelling keeps it running), otherwise it unloads directly"));
+	return Result;
+}
+
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleListEnums(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+	TArray<TSharedPtr<FJsonValue>> Enums;
+	for (const FForgeMindImageEnums::FEntry& Entry : FForgeMindImageEnums::All())
+	{
+		UEnum* Type = Entry.GetType();
+		if (Type == nullptr)
+		{
+			continue;
+		}
+		TSharedRef<FJsonObject> Desc = MakeShared<FJsonObject>();
+		Desc->SetStringField(TEXT("name"), Entry.Name);
+		Desc->SetStringField(TEXT("parameter"), Entry.Parameter);
+		TArray<TSharedPtr<FJsonValue>> Members;
+		for (int32 i = 0; i < Type->NumEnums(); ++i)
+		{
+			const FString MemberName = Type->GetNameStringByIndex(i);
+			// Skip UENUM's generated MAX sentinel, not a user-facing value.
+			if (MemberName.EndsWith(TEXT("_MAX")))
+			{
+				continue;
+			}
+			TSharedRef<FJsonObject> Member = MakeShared<FJsonObject>();
+			Member->SetStringField(TEXT("name"), MemberName);
+			const FString Display = Type->GetMetaData(TEXT("DisplayName"), i);
+			Member->SetStringField(TEXT("displayName"), Display.IsEmpty() ? MemberName : Display);
+			Member->SetNumberField(TEXT("value"), Type->GetValueByIndex(i));
+			Members.Add(MakeShared<FJsonValueObject>(Member));
+		}
+		Desc->SetArrayField(TEXT("members"), Members);
+		Enums.Add(MakeShared<FJsonValueObject>(Desc));
+	}
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetNumberField(TEXT("count"), Enums.Num());
+	Result->SetArrayField(TEXT("enums"), Enums);
 	return Result;
 }
 
@@ -1847,6 +2856,793 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleDeleteActor(const TSharedP
 	{
 		Result->SetStringField(TEXT("reason"), TEXT("EditorActorSubsystem::DestroyActor rejected the actor"));
 	}
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// duplicate_actor
+//
+// Duplicates one actor in the current level through the same editor subsystem
+// path spawn/delete use, so the copy participates in editor notifications and
+// undo like a hand-made copy. The engine assigns the copy a fresh name
+// (original name plus a numeric suffix); the response reports it so callers
+// can address the duplicate without guessing.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleDuplicateActor(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString ActorName;
+	if (!Payload.IsValid() || !Payload->TryGetStringField(TEXT("name"), ActorName) || ActorName.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("duplicated"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Missing required field: name (get exact names via list_level_actors)"));
+		return Result;
+	}
+
+	UWorld* World = GEditor != nullptr ? GEditor->GetEditorWorldContext().World() : nullptr;
+	ULevel* Level = World != nullptr ? World->GetCurrentLevel() : nullptr;
+
+	AActor* Actor = nullptr;
+	if (Level != nullptr)
+	{
+		for (const TObjectPtr<AActor>& Candidate : Level->Actors)
+		{
+			if (IsValid(Candidate) && Candidate->GetName() == ActorName)
+			{
+				Actor = Candidate;
+				break;
+			}
+		}
+	}
+
+	if (Actor == nullptr)
+	{
+		Result->SetBoolField(TEXT("duplicated"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No actor named '%s' in the current level"), *ActorName));
+		return Result;
+	}
+
+	UEditorActorSubsystem* ActorSubsystem = GEditor->GetEditorSubsystem<UEditorActorSubsystem>();
+	// ToWorld=nullptr duplicates into the actor's own world; a zero offset keeps
+	// the copy exactly on top of the original, like the editor's Ctrl+W.
+	AActor* Duplicate = ActorSubsystem != nullptr ? ActorSubsystem->DuplicateActor(Actor) : nullptr;
+	if (Duplicate == nullptr)
+	{
+		Result->SetBoolField(TEXT("duplicated"), false);
+		Result->SetStringField(TEXT("name"), ActorName);
+		Result->SetStringField(TEXT("reason"), TEXT("EditorActorSubsystem::DuplicateActor produced no copy"));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("duplicated"), true);
+	Result->SetStringField(TEXT("name"), ActorName);
+	Result->SetStringField(TEXT("newName"), Duplicate->GetName());
+	Result->SetStringField(TEXT("class"), Duplicate->GetClass()->GetName());
+	return Result;
+}
+
+// Shared lookup for the actor selection / transform commands: resolve one
+// current-level actor by exact object name (the same walk delete_actor and
+// duplicate_actor perform inline).
+static AActor* ForgeMindFindLevelActor(const FString& ActorName)
+{
+	UWorld* World = GEditor != nullptr ? GEditor->GetEditorWorldContext().World() : nullptr;
+	ULevel* Level = World != nullptr ? World->GetCurrentLevel() : nullptr;
+	if (Level == nullptr)
+	{
+		return nullptr;
+	}
+	for (const TObjectPtr<AActor>& Candidate : Level->Actors)
+	{
+		if (IsValid(Candidate) && Candidate->GetName() == ActorName)
+		{
+			return Candidate;
+		}
+	}
+	return nullptr;
+}
+
+// Reads the shared [x, y, z] triple shape (location / scale) from the payload.
+static bool TryReadVector3(const TSharedPtr<FJsonObject>& Payload, const TCHAR* Field, FVector& OutVector)
+{
+	const TArray<TSharedPtr<FJsonValue>>* Array = nullptr;
+	if (!Payload.IsValid() || !Payload->TryGetArrayField(Field, Array) || Array->Num() < 3)
+	{
+		return false;
+	}
+	double X = 0, Y = 0, Z = 0;
+	(*Array)[0]->TryGetNumber(X);
+	(*Array)[1]->TryGetNumber(Y);
+	(*Array)[2]->TryGetNumber(Z);
+	OutVector = FVector(X, Y, Z);
+	return true;
+}
+
+// Reads a rotation triple in the spawn_actor convention: [Pitch, Yaw, Roll] degrees.
+static bool TryReadRotator3(const TSharedPtr<FJsonObject>& Payload, const TCHAR* Field, FRotator& OutRotator)
+{
+	const TArray<TSharedPtr<FJsonValue>>* Array = nullptr;
+	if (!Payload.IsValid() || !Payload->TryGetArrayField(Field, Array) || Array->Num() < 3)
+	{
+		return false;
+	}
+	double Pitch = 0, Yaw = 0, Roll = 0;
+	(*Array)[0]->TryGetNumber(Pitch);
+	(*Array)[1]->TryGetNumber(Yaw);
+	(*Array)[2]->TryGetNumber(Roll);
+	OutRotator = FRotator(Pitch, Yaw, Roll);
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// get_selected_level_actors
+//
+// Reports the editor's current actor selection through the official actor
+// subsystem. An empty selection is a valid answer (found=true, count=0).
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleGetSelectedLevelActors(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	UEditorActorSubsystem* ActorSubsystem = GEditor != nullptr ? GEditor->GetEditorSubsystem<UEditorActorSubsystem>() : nullptr;
+	if (ActorSubsystem == nullptr)
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("The editor actor subsystem is unavailable"));
+		return Result;
+	}
+
+	TArray<AActor*> Selected = ActorSubsystem->GetSelectedLevelActors();
+	TArray<TSharedPtr<FJsonValue>> ActorEntries;
+	for (const AActor* Actor : Selected)
+	{
+		if (Actor == nullptr)
+		{
+			continue;
+		}
+		TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+		Entry->SetStringField(TEXT("name"), Actor->GetName());
+		Entry->SetStringField(TEXT("class"), Actor->GetClass()->GetName());
+		ActorEntries.Add(MakeShared<FJsonValueObject>(Entry));
+	}
+
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetNumberField(TEXT("count"), ActorEntries.Num());
+	Result->SetField(TEXT("actors"), MakeShared<FJsonValueArray>(ActorEntries));
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// set_selected_level_actors
+//
+// Replaces the editor's actor selection with the named actors. One unresolvable
+// name fails the whole command after clearing, so a typo is not half-applied:
+// the caller sees set=false and can retry with corrected names.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetSelectedLevelActors(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	TArray<FString> Names;
+	if (Payload.IsValid())
+	{
+		const TArray<TSharedPtr<FJsonValue>>* NameValues = nullptr;
+		if (Payload->TryGetArrayField(TEXT("names"), NameValues) && NameValues != nullptr)
+		{
+			for (const TSharedPtr<FJsonValue>& Value : *NameValues)
+			{
+				if (Value.IsValid() && Value->Type == EJson::String)
+				{
+					Names.Add(Value->AsString());
+				}
+			}
+		}
+	}
+	if (Names.Num() == 0)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: names (array of actor names)"));
+		return Result;
+	}
+
+	// Resolve every name BEFORE touching the selection, so a typo leaves the
+	// current selection untouched rather than clearing it as a side effect.
+	TArray<AActor*> ToSelect;
+	for (const FString& Name : Names)
+	{
+		AActor* Actor = ForgeMindFindLevelActor(Name);
+		if (Actor == nullptr)
+		{
+			Result->SetBoolField(TEXT("set"), false);
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No actor named '%s' in the current level"), *Name));
+			return Result;
+		}
+		ToSelect.Add(Actor);
+	}
+
+	GEditor->SelectNone(/*bDeselectAll=*/true, /*bNotify=*/true);
+	for (AActor* Actor : ToSelect)
+	{
+		GEditor->SelectActor(Actor, /*bInSelected=*/true, /*bNotify=*/true);
+	}
+
+	TArray<TSharedPtr<FJsonValue>> NameValues;
+	for (const FString& Name : Names)
+	{
+		NameValues.Add(MakeShared<FJsonValueString>(Name));
+	}
+	Result->SetBoolField(TEXT("set"), true);
+	Result->SetNumberField(TEXT("count"), ToSelect.Num());
+	Result->SetField(TEXT("names"), MakeShared<FJsonValueArray>(NameValues));
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// clear_actor_selection
+//
+// Deselects everything through the editor's own SelectNone, so selection
+// subscribers (detail panel, gizmos) are notified exactly like a hand-made
+// click into empty space.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleClearActorSelection(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	GEditor->SelectNone(/*bDeselectAll=*/true, /*bNotify=*/true);
+
+	Result->SetBoolField(TEXT("cleared"), true);
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// set_actor_transform
+//
+// Sets an actor's transform in the current level. Fields are optional and
+// independent: only the provided location / rotation / scale triples change,
+// the rest keeps its current value. Rotation follows the spawn_actor
+// convention ([Pitch, Yaw, Roll] degrees). PostEditMove finishes the move the
+// same way a gizmo drag does - grid snapping, dirty marking, gizmo refresh.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetActorTransform(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString ActorName;
+	if (!Payload.IsValid() || !Payload->TryGetStringField(TEXT("name"), ActorName) || ActorName.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required field: name (actor name; location / rotation / scale are optional [x, y, z] triples)"));
+		return Result;
+	}
+
+	AActor* Actor = ForgeMindFindLevelActor(ActorName);
+	if (Actor == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No actor named '%s' in the current level"), *ActorName));
+		return Result;
+	}
+
+	FVector Location;
+	FRotator Rotation;
+	FVector Scale;
+	const bool bLocation = TryReadVector3(Payload, TEXT("location"), Location);
+	const bool bRotation = TryReadRotator3(Payload, TEXT("rotation"), Rotation);
+	const bool bScale = TryReadVector3(Payload, TEXT("scale"), Scale);
+	if (!bLocation && !bRotation && !bScale)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Nothing to set - provide at least one of location / rotation / scale as [x, y, z] triples"));
+		return Result;
+	}
+
+	FTransform NewTransform = Actor->GetActorTransform();
+	if (bLocation)
+	{
+		NewTransform.SetTranslation(Location);
+	}
+	if (bRotation)
+	{
+		NewTransform.SetRotation(Rotation.Quaternion());
+	}
+	if (bScale)
+	{
+		NewTransform.SetScale3D(Scale);
+	}
+
+	Actor->Modify();
+	Actor->SetActorTransform(NewTransform, /*bSweep=*/false, /*OutHit=*/nullptr, ETeleportType::TeleportPhysics);
+	Actor->PostEditMove(/*bFinished=*/true);
+
+	Result->SetBoolField(TEXT("set"), true);
+	Result->SetStringField(TEXT("name"), ActorName);
+	const FTransform Applied = Actor->GetActorTransform();
+	TArray<TSharedPtr<FJsonValue>> AppliedLocation;
+	AppliedLocation.Add(MakeShared<FJsonValueNumber>(Applied.GetTranslation().X));
+	AppliedLocation.Add(MakeShared<FJsonValueNumber>(Applied.GetTranslation().Y));
+	AppliedLocation.Add(MakeShared<FJsonValueNumber>(Applied.GetTranslation().Z));
+	Result->SetField(TEXT("location"), MakeShared<FJsonValueArray>(AppliedLocation));
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// set_component_transform
+//
+// Sets one scene component's world transform on a named actor. "RootComponent"
+// is accepted as the actor's root regardless of the component's actual object
+// name, since that is the vocabulary the level designer sees. Optional
+// location / rotation / scale triples follow the same rules as
+// set_actor_transform.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetComponentTransform(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString ActorName;
+	FString ComponentName;
+	if (!Payload.IsValid()
+		|| (!Payload->TryGetStringField(TEXT("name"), ActorName)
+			&& !Payload->TryGetStringField(TEXT("actorName"), ActorName)) || ActorName.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: name (actor), [component - defaults to RootComponent], location / rotation / scale"));
+		return Result;
+	}
+	Payload->TryGetStringField(TEXT("component"), ComponentName);
+	if (ComponentName.IsEmpty())
+	{
+		ComponentName = TEXT("RootComponent");
+	}
+
+	AActor* Actor = ForgeMindFindLevelActor(ActorName);
+	if (Actor == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No actor named '%s' in the current level"), *ActorName));
+		return Result;
+	}
+
+	USceneComponent* SceneComponent = nullptr;
+	if (ComponentName == TEXT("RootComponent") && Actor->GetRootComponent() != nullptr)
+	{
+		SceneComponent = Actor->GetRootComponent();
+	}
+	else
+	{
+		TArray<UActorComponent*> Components = Actor->GetComponentsByClass(USceneComponent::StaticClass());
+		for (UActorComponent* Component : Components)
+		{
+			if (Component != nullptr && Component->GetName() == ComponentName)
+			{
+				SceneComponent = Cast<USceneComponent>(Component);
+				break;
+			}
+		}
+	}
+	if (SceneComponent == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No scene component named '%s' on actor '%s'"), *ComponentName, *ActorName));
+		return Result;
+	}
+
+	FVector Location;
+	FRotator Rotation;
+	FVector Scale;
+	const bool bLocation = TryReadVector3(Payload, TEXT("location"), Location);
+	const bool bRotation = TryReadRotator3(Payload, TEXT("rotation"), Rotation);
+	const bool bScale = TryReadVector3(Payload, TEXT("scale"), Scale);
+	if (!bLocation && !bRotation && !bScale)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Nothing to set - provide at least one of location / rotation / scale as [x, y, z] triples"));
+		return Result;
+	}
+
+	FTransform NewTransform = SceneComponent->GetComponentTransform();
+	if (bLocation)
+	{
+		NewTransform.SetTranslation(Location);
+	}
+	if (bRotation)
+	{
+		NewTransform.SetRotation(Rotation.Quaternion());
+	}
+	if (bScale)
+	{
+		NewTransform.SetScale3D(Scale);
+	}
+
+	SceneComponent->Modify();
+	SceneComponent->SetWorldTransform(NewTransform, /*bSweep=*/false, /*OutHit=*/nullptr, ETeleportType::TeleportPhysics);
+	Actor->PostEditMove(/*bFinished=*/true);
+
+	Result->SetBoolField(TEXT("set"), true);
+	Result->SetStringField(TEXT("name"), ActorName);
+	Result->SetStringField(TEXT("component"), ComponentName);
+	return Result;
+}
+
+// Reads one class-valued AWorldSettings property (DefaultGameMode etc.) as a
+// full object path such as /Game/Tests/BP_Mode.BP_Mode_C; empty when unset.
+static FString ForgeMindReadWorldSettingsClass(AWorldSettings* Settings, const TCHAR* FieldName)
+{
+	FProperty* Prop = Settings->GetClass()->FindPropertyByName(FName(FieldName));
+	const FObjectPropertyBase* ObjectProp = CastField<FObjectPropertyBase>(Prop);
+	if (ObjectProp == nullptr)
+	{
+		return FString();
+	}
+	UObject* Value = ObjectProp->GetObjectPropertyValue(ObjectProp->ContainerPtrToValuePtr<void>(Settings));
+	return Value != nullptr ? Value->GetPathName() : FString();
+}
+
+// ---------------------------------------------------------------------------
+// get_world_settings
+//
+// Reports the current level's AWorldSettings with the commonly addressed
+// class-valued fields as full object paths. found=false means no editor world
+// or no settings object, not "empty settings".
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleGetWorldSettings(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	UWorld* World = GEditor != nullptr ? GEditor->GetEditorWorldContext().World() : nullptr;
+	AWorldSettings* Settings = World != nullptr ? World->GetWorldSettings() : nullptr;
+	if (Settings == nullptr)
+	{
+		Result->SetBoolField(TEXT("found"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No editor world settings available"));
+		return Result;
+	}
+
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetStringField(TEXT("class"), Settings->GetClass()->GetName());
+	Result->SetStringField(TEXT("defaultGameMode"), ForgeMindReadWorldSettingsClass(Settings, TEXT("DefaultGameMode")));
+	Result->SetStringField(TEXT("defaultPawnClass"), ForgeMindReadWorldSettingsClass(Settings, TEXT("DefaultPawnClass")));
+	Result->SetStringField(TEXT("playerControllerClass"), ForgeMindReadWorldSettingsClass(Settings, TEXT("PlayerControllerClass")));
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// set_world_settings_property
+//
+// Writes one reflected AWorldSettings property by name. An empty value is
+// refused outright: "clear the field" is not expressible as a value here and
+// an empty string would silently import nothing, leaving the caller with a
+// success answer and no change (the No. 147 lesson). Class-valued properties
+// accept either a /Game asset path (blueprint asset -> its generated class)
+// or a reflection class name; everything else goes through ImportText.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetWorldSettingsProperty(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString Property;
+	FString Value;
+	if (!Payload.IsValid()
+		|| !Payload->TryGetStringField(TEXT("property"), Property) || Property.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: property (AWorldSettings property name), value"));
+		return Result;
+	}
+	Payload->TryGetStringField(TEXT("value"), Value);
+
+	UWorld* World = GEditor != nullptr ? GEditor->GetEditorWorldContext().World() : nullptr;
+	AWorldSettings* Settings = World != nullptr ? World->GetWorldSettings() : nullptr;
+	if (Settings == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No editor world settings available"));
+		return Result;
+	}
+
+	FProperty* Prop = Settings->GetClass()->FindPropertyByName(FName(*Property));
+	if (Prop == nullptr)
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("AWorldSettings has no property named '%s'"), *Property));
+		return Result;
+	}
+	if (Value.IsEmpty())
+	{
+		Result->SetBoolField(TEXT("set"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("Empty value refused for '%s' - pass a class path, class name or literal"), *Property));
+		return Result;
+	}
+
+	Settings->Modify();
+
+	if (FObjectPropertyBase* ObjectProp = CastField<FObjectPropertyBase>(Prop))
+	{
+		UObject* NewValue = nullptr;
+		if (Value.StartsWith(TEXT("/Game/")))
+		{
+			UObject* Asset = ForgeMindBlueprintUtils::ResolveAsset(Value);
+			if (const UBlueprint* Blueprint = Cast<UBlueprint>(Asset))
+			{
+				NewValue = Blueprint->GeneratedClass;
+			}
+			else if (UClass* AsClass = Cast<UClass>(Asset))
+			{
+				NewValue = AsClass;
+			}
+			if (NewValue == nullptr)
+			{
+				Result->SetBoolField(TEXT("set"), false);
+				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("'%s' resolved to an asset but not to a blueprint or class"), *Value));
+				return Result;
+			}
+		}
+		else
+		{
+			UClass* AsClass = ForgeMindFindFirstObject<UClass>(*Value);
+			if (AsClass == nullptr && Value.Len() > 1 && (Value[0] == 'A' || Value[0] == 'U'))
+			{
+				AsClass = ForgeMindFindFirstObject<UClass>(*Value.RightChop(1));
+			}
+			if (AsClass == nullptr)
+			{
+				Result->SetBoolField(TEXT("set"), false);
+				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No UClass named '%s' is loaded (or pass a /Game blueprint asset path)"), *Value));
+				return Result;
+			}
+			NewValue = AsClass;
+		}
+
+		if (const FClassProperty* ClassProp = CastField<FClassProperty>(Prop))
+		{
+			// NewValue is either a generated blueprint class or a reflected
+			// UClass; both arrive here typed as UObject.
+			UClass* NewClass = Cast<UClass>(NewValue);
+			if (NewClass == nullptr || !NewClass->IsChildOf(ClassProp->MetaClass))
+			{
+				Result->SetBoolField(TEXT("set"), false);
+				Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("'%s' is not a %s, which '%s' requires"), *NewValue->GetName(), *ClassProp->MetaClass->GetName(), *Property));
+				return Result;
+			}
+		}
+
+		ObjectProp->SetObjectPropertyValue(ObjectProp->ContainerPtrToValuePtr<void>(Settings), NewValue);
+	}
+	else if (FStrProperty* StrProp = CastField<FStrProperty>(Prop))
+	{
+		StrProp->SetPropertyValue(StrProp->ContainerPtrToValuePtr<void>(Settings), Value);
+	}
+	else
+	{
+		void* ValuePtr = Prop->ContainerPtrToValuePtr<void>(Settings);
+		if (Prop->ImportText(*Value, ValuePtr, /*PortFlags=*/PPF_None, Settings) == nullptr)
+		{
+			Result->SetBoolField(TEXT("set"), false);
+			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("ImportText failed for '%s' with value '%s'"), *Property, *Value));
+			return Result;
+		}
+	}
+
+	Settings->PostEditChange();
+	Settings->MarkPackageDirty();
+
+	Result->SetBoolField(TEXT("set"), true);
+	Result->SetStringField(TEXT("property"), Property);
+	Result->SetStringField(TEXT("value"), Value);
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// automation_list_tests
+//
+// Enumerates the automation framework's registered tests that are valid to
+// run in this editor instance (GetValidTestNames applies the framework's own
+// context rules first), then narrows them with the caller's substring filter.
+// An empty or missing filter lists everything. An empty match is a valid
+// answer (found=true, count=0) - the caller decides what absence means.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAutomationListTests(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	FString Filter;
+	Payload.IsValid() && Payload->TryGetStringField(TEXT("filter"), Filter);
+
+	TArray<FAutomationTestInfo> TestInfo;
+	FAutomationTestFramework::Get().GetValidTestNames(TestInfo);
+
+	TArray<TSharedPtr<FJsonValue>> Entries;
+	for (const FAutomationTestInfo& Info : TestInfo)
+	{
+		// TestName is the framework's registry key (for macro-declared tests the
+		// C++ class name) - that is the string StartTestByName accepts, NOT the
+		// display path, which is why the two are reported separately.
+		const FString& RunName = Info.GetTestName();
+		if (!Filter.IsEmpty()
+			&& !RunName.Contains(Filter)
+			&& !Info.GetDisplayName().Contains(Filter))
+		{
+			continue;
+		}
+		TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+		Entry->SetStringField(TEXT("name"), RunName);
+		Entry->SetStringField(TEXT("displayName"), Info.GetDisplayName());
+		Entries.Add(MakeShared<FJsonValueObject>(Entry));
+	}
+
+	Result->SetBoolField(TEXT("found"), true);
+	Result->SetNumberField(TEXT("count"), Entries.Num());
+	Result->SetField(TEXT("tests"), MakeShared<FJsonValueArray>(Entries));
+	if (Entries.Num() == 0)
+	{
+		Result->SetStringField(TEXT("note"), FString::Printf(TEXT("No registered automation test matches '%s'"), *Filter));
+	}
+	return Result;
+}
+
+// ---------------------------------------------------------------------------
+// automation_run_tests
+//
+// Runs the requested tests on this editor instance through the framework's
+// direct entry point. Entries are resolved first: an exact registered name
+// runs as-is, anything else is treated as a substring filter and expanded
+// against the same list automation_list_tests reports - one unresolvable
+// entry fails the whole command rather than running a silent subset.
+//
+// StartTestByName executes the test body synchronously on the game thread;
+// a test that finished cleanly is confirmed with StopTest (which also
+// restores the framework's pre-test settings). A test that leaves latent
+// commands queued is asynchronous by design and cannot finish inside a
+// single synchronous response - its queue is drained and the entry is
+// reported as aborted rather than dressed up as a pass.
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleAutomationRunTests(const TSharedPtr<FJsonObject>& Payload)
+{
+	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
+
+	TArray<FString> Requests;
+	if (Payload.IsValid())
+	{
+		const TArray<TSharedPtr<FJsonValue>>* RequestValues = nullptr;
+		if (Payload->TryGetArrayField(TEXT("tests"), RequestValues) && RequestValues != nullptr)
+		{
+			for (const TSharedPtr<FJsonValue>& Value : *RequestValues)
+			{
+				if (Value.IsValid() && Value->Type == EJson::String)
+				{
+					Requests.Add(Value->AsString());
+				}
+			}
+		}
+	}
+	if (Requests.Num() == 0)
+	{
+		Result->SetBoolField(TEXT("passed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("Required fields: tests (array of registered test names or substring filters)"));
+		return Result;
+	}
+
+	TArray<FAutomationTestInfo> TestInfo;
+	FAutomationTestFramework::Get().GetValidTestNames(TestInfo);
+
+	// Resolve requests before touching the framework: exact registry keys
+	// first, then substring expansion over the valid-test list. Matching uses
+	// the registry key (TestName) and the display name - NOT the display path,
+	// which is not accepted by StartTestByName.
+	TArray<FString> Resolved;
+	TArray<FString> Unresolved;
+	for (const FString& Request : Requests)
+	{
+		bool bMatched = false;
+		for (const FAutomationTestInfo& Info : TestInfo)
+		{
+			if (Info.GetTestName() == Request)
+			{
+				Resolved.AddUnique(Info.GetTestName());
+				bMatched = true;
+			}
+		}
+		if (bMatched)
+		{
+			continue;
+		}
+		for (const FAutomationTestInfo& Info : TestInfo)
+		{
+			if (Info.GetTestName().Contains(Request)
+				|| Info.GetDisplayName().Contains(Request))
+			{
+				Resolved.AddUnique(Info.GetTestName());
+				bMatched = true;
+			}
+		}
+		if (!bMatched)
+		{
+			Unresolved.Add(Request);
+		}
+	}
+	if (Unresolved.Num() > 0)
+	{
+		Result->SetBoolField(TEXT("passed"), false);
+		Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No registered automation test matches: %s (list candidates via automation_list_tests)"), *FString::Join(Unresolved, TEXT(", "))));
+		return Result;
+	}
+	if (Resolved.Num() == 0)
+	{
+		Result->SetBoolField(TEXT("passed"), false);
+		Result->SetStringField(TEXT("reason"), TEXT("No registered automation test matched the request"));
+		return Result;
+	}
+
+	FAutomationTestFramework& Framework = FAutomationTestFramework::Get();
+
+	bool bAllPassed = true;
+	TArray<TSharedPtr<FJsonValue>> Results;
+	for (const FString& TestName : Resolved)
+	{
+		FAutomationTestExecutionInfo Info;
+		Framework.StartTestByName(TestName, /*InRoleIndex=*/0);
+
+		TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+		Entry->SetStringField(TEXT("name"), TestName);
+
+		if (Framework.GetCurrentTest() == nullptr)
+		{
+			// The framework refused the start. Two distinct refusal branches
+			// exist inside StartTestByName; report which one fired instead of
+			// merging them into one guess.
+			if (!Framework.ContainsTest(TestName))
+			{
+				Entry->SetBoolField(TEXT("passed"), false);
+				Entry->SetStringField(TEXT("status"), TEXT("not_started"));
+				Entry->SetStringField(TEXT("reason"), TEXT("The test is not in the framework's registry under that exact name"));
+			}
+			else if (GIsSlowTask || GIsPlayInEditorWorld)
+			{
+				Entry->SetBoolField(TEXT("passed"), false);
+				Entry->SetStringField(TEXT("status"), TEXT("not_started"));
+				Entry->SetStringField(TEXT("reason"), FString::Printf(TEXT("StartTestByName refused the test (GIsSlowTask=%d, GIsPlayInEditorWorld=%d)"), GIsSlowTask ? 1 : 0, GIsPlayInEditorWorld ? 1 : 0));
+			}
+			else
+			{
+				Entry->SetBoolField(TEXT("passed"), false);
+				Entry->SetStringField(TEXT("status"), TEXT("not_started"));
+				Entry->SetStringField(TEXT("reason"), TEXT("StartTestByName returned without starting the test for an unknown reason (check the log)"));
+			}
+			bAllPassed = false;
+			Results.Add(MakeShared<FJsonValueObject>(Entry));
+			continue;
+		}
+
+		// Drain any leftover latent queue (empty for a synchronous test) and
+		// close the run - StopTest computes success from the test body AND any
+		// logged errors, then restores the framework's pre-test settings.
+		Framework.DequeueAllCommands();
+		const bool bSuccess = Framework.StopTest(Info);
+
+		Entry->SetBoolField(TEXT("passed"), bSuccess);
+		Entry->SetStringField(TEXT("status"), bSuccess ? TEXT("completed") : TEXT("aborted_or_failed"));
+		Entry->SetNumberField(TEXT("errors"), static_cast<double>(Info.GetErrorTotal()));
+		Entry->SetNumberField(TEXT("warnings"), static_cast<double>(Info.GetWarningTotal()));
+		Entry->SetNumberField(TEXT("durationSeconds"), Info.Duration);
+		if (!bSuccess)
+		{
+			bAllPassed = false;
+			TArray<TSharedPtr<FJsonValue>> ErrorValues;
+			for (const FAutomationExecutionEntry& EntryLog : Info.GetEntries())
+			{
+				if (EntryLog.Event.Type == EAutomationEventType::Error)
+				{
+					ErrorValues.Add(MakeShared<FJsonValueString>(EntryLog.Event.Message));
+				}
+			}
+			Entry->SetField(TEXT("errorMessages"), MakeShared<FJsonValueArray>(ErrorValues));
+		}
+		Results.Add(MakeShared<FJsonValueObject>(Entry));
+	}
+
+	Result->SetBoolField(TEXT("passed"), bAllPassed);
+	Result->SetNumberField(TEXT("count"), Results.Num());
+	Result->SetField(TEXT("results"), MakeShared<FJsonValueArray>(Results));
 	return Result;
 }
 

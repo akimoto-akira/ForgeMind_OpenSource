@@ -1,0 +1,30 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Voronoi_Edge_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "Linear",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": true
+	},
+	"output":
+	{
+		"srgb": false,
+		"mip_gen": true,
+		"compression": "Masks"
+	},
+	"pipeline": [
+		{
+			"op": "voronoi",
+			"seed": 42,
+			"scale": 0.040000000000000001,
+			"feature": "DistanceToEdge",
+			"name": "Pores",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "573889bc926fefd867571e98132b68ba",
+	"executor": "forgemind-image-executor-1"
+}

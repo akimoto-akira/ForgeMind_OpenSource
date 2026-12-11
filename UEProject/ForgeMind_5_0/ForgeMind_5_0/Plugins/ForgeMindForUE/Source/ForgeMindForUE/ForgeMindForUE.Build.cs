@@ -51,12 +51,31 @@ public class ForgeMindForUE : ModuleRules
                 "Projects",
 				// Editor state + command handlers (open_asset / exec_console)
 				"UnrealEd",
+				// set_pie quickLaunch: ITargetPlatformManagerModule / ITargetPlatform for the local launcher device
+				"TargetPlatform",
+				// set_pie viewport mode: FLevelEditorModule::GetFirstActiveViewport
+				"LevelEditor",
+				// hot_reload: IHotReloadInterface / ILiveCodingModule for module recompilation
+				"HotReload",
+				"LiveCoding",
+				// message_log_write/open: FMessageLog / FMessageLogModule
+				"MessageLog",
+				// source_control_is_enabled/query_state: ISourceControlModule / provider
+				"SourceControl",
 				// quit_editor: IMainFrameModule::RequestCloseEditor graceful shutdown
 				"MainFrame",
 				// create_blueprint: FAssetRegistryModule::AssetCreated registration
 				"AssetRegistry",
+				// sync_browser_to_assets: FContentBrowserModule::SyncBrowserToAssets
+				"ContentBrowser",
+				// automation driver commands: IAutomationDriverModule / By / IDriverElement
+				"AutomationDriver",
+				// image authoring executor: external Source decode via ImageWrapper
+				"ImageWrapper",
 				// add_blueprint_variable: UEdGraphSchema_K2 pin category constants
 				"BlueprintGraph",
+				// instruction-level editor panel: IDetailsView / FPropertyEditorModule
+				"PropertyEditor",
 			// Wire style: FKismetConnectionDrawingPolicy + FNodeFactory injection
 			"GraphEditor",
 			// Material graph wire style: FSubstrateWidget, UMaterialGraphSchema
@@ -86,6 +105,23 @@ public class ForgeMindForUE : ModuleRules
 			}
             );
 
+
+        // image authoring Text op: CPU glyph rasterization from UFont's
+        // underlying font file, using UE's own FreeType backend (same as
+        // Slate). The helper also adds zlib/libPNG transitive dependencies.
+        if (Target.Type != TargetType.Server && Target.bCompileFreeType)
+        {
+            AddEngineThirdPartyPrivateStaticDependencies(Target, "FreeType2");
+            // FreeType2 is an External module: its own private zlib/UElibPNG deps
+            // do not propagate to us. freetype.lib references both symbols sets.
+            AddEngineThirdPartyPrivateStaticDependencies(Target, "zlib");
+            AddEngineThirdPartyPrivateStaticDependencies(Target, "UElibPNG");
+            PrivateDefinitions.Add("WITH_FREETYPE=1");
+        }
+        else
+        {
+            PrivateDefinitions.Add("WITH_FREETYPE=0");
+        }
 
         DynamicallyLoadedModuleNames.AddRange(
             new string[]

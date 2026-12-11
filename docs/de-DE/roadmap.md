@@ -1,30 +1,31 @@
 # ForgeMind – Entwicklungs-Roadmap
 
-Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-11-23).
+Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-12-07).
 
 ## Überblick
 
 | Status | Anzahl |
 | --- | ---: |
-| Abgeschlossen | 127 |
-| In Entwicklung | 12 |
-| Geplant | 56 |
-| Gesamt | 195 |
+| Abgeschlossen | 173 |
+| In Entwicklung | 6 |
+| Geplant | 72 |
+| Gesamt | 251 |
 
 ## Nach Bereichen
 
 | Bereich | Abgeschlossen | In Entwicklung | Geplant |
 | --- | ---: | ---: | ---: |
-| Blueprint | 72 | 1 | 0 |
+| Blueprint | 73 | 0 | 0 |
 | Material | 55 | 0 | 0 |
-| UMG | 0 | 0 | 19 |
+| UMG | 19 | 0 | 0 |
 | Charakter-Modellierung | 0 | 0 | 19 |
-| Hard-Surface-Modellierung | 0 | 0 | 18 |
-| Infrastruktur | 0 | 11 | 0 |
+| Hard-Surface-Modellierung | 0 | 0 | 19 |
+| Bilderzeugung | 0 | 0 | 22 |
+| Infrastruktur | 26 | 6 | 12 |
 
 ## Blueprint
 
-### Abgeschlossen (72)
+### Abgeschlossen (73)
 
 - Blueprint ArrayOps
 - Blueprint AsyncLoad
@@ -98,9 +99,6 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 - Blueprint Instanz-Ereignis binden
 - Blueprint Debug-Zeichnung
 - Blueprint Auswahlknoten
-
-### In Entwicklung (1)
-
 - Blueprint RuntimeComponent
 
 ## Material
@@ -165,7 +163,7 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 
 ## UMG
 
-### Geplant (19)
+### Abgeschlossen (19)
 
 - UMG Patch-Typen und Fehlersemantik
 - UMG Widget-Animation
@@ -213,12 +211,14 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 
 ## Hard-Surface-Modellierung
 
-### Geplant (18)
+### Geplant (19)
 
+- Hard Surface UE-Editor-Modus
 - Hard Surface array
 - Hard Surface bevel
 - Hard Surface boolean
 - Hard Surface bridge
+- Hard Surface kanonischer IR und A/B-Konvention
 - Hard Surface create
 - Hard Surface deform
 - Hard Surface extrude
@@ -229,25 +229,90 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 - Hard Surface solidify
 - Hard Surface subdivide
 - Hard Surface transform
-- Hard Surface Level-Platzierung / Massenplatzierung
-- Hard Surface Primitiv-Erstellung und StaticMesh-Ausgabe
-- Hard Surface Pipeline aus mehreren Operationen
+- Hard Surface Primitive und StaticMesh
 - Hard Surface Pipeline-Deklaration
+- Hard Surface kombinierte Pipeline
+
+## Bilderzeugung
+
+### Geplant (22)
+
+- Bilderzeugung Blend
+- Bilderzeugung ChannelPack
+- Bilderzeugung DrawEllipse
+- Bilderzeugung DrawLine
+- Bilderzeugung DrawPolygon
+- Bilderzeugung DrawRect
+- Bilderzeugung DrawTriangle
+- Bilderzeugung FillRect
+- Bilderzeugung Gradient
+- Bilderzeugung HeightField
+- Bilderzeugung HeightToNormal
+- Bilderzeugung Map
+- Bilderzeugung Noise
+- Bilderzeugung PoissonScatter
+- Bilderzeugung Source
+- Bilderzeugung Text
+- Bilderzeugung UE-Editor-Modus
+- Bilderzeugung Voronoi
+- Bilderzeugung kanonischer IR und A/B-Konvention
+- Bilderzeugung texture2d und texture_set
+- Bilderzeugung Canvas und Ausgabeeinstellungen
+- Bilderzeugung kombinierte Pipeline
 
 ## Infrastruktur
 
-### In Entwicklung (11)
+### Abgeschlossen (26)
 
 - Engine-Grundlagen Engine List
-- UMG BoxContainer
-- UMG ButtonCheckBoxSlider
-- UMG CanvasAnchorLayout
-- UMG EventsDelegateBinding
-- UMG LayerBoundaryGeneratedClass
-- UMG ListViewTreeViewTileView
-- UMG ProgressSpinCombo
-- UMG SizeScaleCached
-- UMG SwitcherNamedSlotReference
-- UMG WrapScrollContainer
+- Grundoperationen ActorSelectionTransform
+- Grundoperationen ActorSpawnDestroyDuplicate
+- Grundoperationen AssetDuplicateDeleteRename
+- Grundoperationen AssetImportExport
+- Grundoperationen AssetMetadataReferencers
+- Grundoperationen AssetQueryAndLoad
+- Grundoperationen AssetSave
+- Grundoperationen AutomationDriver
+- Grundoperationen AutomationTestEntry
+- Grundoperationen ConfigProjectSettings
+- Grundoperationen ConsoleExec
+- Grundoperationen HotReload
+- Grundoperationen LevelCreateLoadSave
+- Grundoperationen LiveCoding
+- Grundoperationen LogMessageLog
+- Grundoperationen Overview
+- Grundoperationen PIE NewProcessLauncher
+- Grundoperationen PIE ParamsNetMode
+- Grundoperationen PIE PauseResumeLateJoin
+- Grundoperationen PIE PlayFromHere
+- Grundoperationen PIE SIE
+- Grundoperationen PIE StartStop
+- Grundoperationen PIE WorldLifecycle
+- Grundoperationen ScreenshotHighRes
+- Grundoperationen WorldSettings
+
+### In Entwicklung (6)
+
+- Grundoperationen SourceControl
+- Grundoperationen PIE PlayMenuNetMode
+- Grundoperationen PIE PlayMenuPlayerLocation
+- Grundoperationen PIE PlayMenuPreview
+- Grundoperationen PIE PlayMenuQuickLaunch
+- Grundoperationen PIE PlayMenuViewport
+
+### Geplant (12)
+
+- Grundoperationen ShaderCompile
+- Grundoperationen Toolchain Archive
+- Grundoperationen Toolchain BuildCookRun
+- Grundoperationen Toolchain BuildGraphCook
+- Grundoperationen Toolchain CookCommandLine
+- Grundoperationen Toolchain CookOnTheFly
+- Grundoperationen Toolchain CookParamsManifest
+- Grundoperationen Toolchain DeployRun
+- Grundoperationen Toolchain GlobalShaderCook
+- Grundoperationen Toolchain Package
+- Grundoperationen Toolchain RunUAT
+- Grundoperationen Toolchain Stage
 
 > Diese Roadmap nennt nur die Anzeigenamen der Projekte; die genauen Fortschrittsdaten folgen der neuesten Materialaufnahme.

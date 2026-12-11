@@ -1,0 +1,32 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/DrawEllipse_Fill_B",
+	"canvas":
+	{
+		"width": 512,
+		"height": 512,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"mip_gen": true,
+		"compression": "Default"
+	},
+	"pipeline": [
+		{
+			"op": "draw_ellipse",
+			"center": [ 256, 256 ],
+			"radius": [ 160, 96 ],
+			"segments": 64,
+			"color": [ 0, 0.40000000000000002, 1, 1 ],
+			"fill": true,
+			"name": "Blob",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "787bdf15881619329589e3b8d38847cf",
+	"executor": "forgemind-image-executor-1"
+}
