@@ -39,6 +39,10 @@ public sealed class BasicOps_AssetSave : ITestCase
 
         BlueprintTestHelper.VerifyIrSnapshot(ctx, assetPath);
 
+        // Release the saved asset so the next case can create the same path.
+        StepOk(ctx, EditorCall(ctx, "delete_asset", new { path = assetPath }),
+            "deleted", "delete_asset BasicOps_Asset_A after save");
+
         await Task.CompletedTask;
     }
 }

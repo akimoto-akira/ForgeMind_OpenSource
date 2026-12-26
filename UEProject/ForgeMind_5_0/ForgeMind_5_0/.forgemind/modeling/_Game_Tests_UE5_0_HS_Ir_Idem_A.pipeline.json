@@ -1,0 +1,26 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ir_Idem_A",
+	"pipeline": [
+		{
+			"name": "Base",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"edges": "all",
+			"on": "Base",
+			"op": "bevel",
+			"segments": 1,
+			"width": 2
+		},
+		{
+			"count": 3,
+			"on": "Base",
+			"op": "array",
+			"step": [ 120, 0, 0 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "80f0362854ae861d30a6324eaa8a2a9fc4e9747d"
+}

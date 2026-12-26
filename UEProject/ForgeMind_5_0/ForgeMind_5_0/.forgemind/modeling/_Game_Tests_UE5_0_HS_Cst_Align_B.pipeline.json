@@ -1,0 +1,27 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Cst_Align_B",
+	"pipeline": [
+		{
+			"name": "Box",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"axis": "z",
+			"mode": "min",
+			"on": "Box",
+			"op": "align",
+			"value": 0
+		},
+		{
+			"axis": "x",
+			"mode": "center",
+			"on": "Box",
+			"op": "align",
+			"value": 0
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "0e8caf0ccd91daa29ab9f75a063e4d7456acee51"
+}

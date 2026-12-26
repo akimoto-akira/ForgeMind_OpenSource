@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Mv_Order_A_reversed",
+	"pipeline": [
+		{
+			"name": "Body",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"location": [ 120, 0, 0 ],
+			"name": "_Cut",
+			"op": "box",
+			"size": [ 40, 40, 40 ]
+		},
+		{
+			"on": "Body",
+			"op": "cut",
+			"target": "_Cut"
+		},
+		{
+			"on": "_Cut",
+			"op": "move",
+			"x": -120,
+			"y": 0,
+			"z": 0
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "73c8b3fc2e4b1f4de0a89c64f223b875263a56c2"
+}

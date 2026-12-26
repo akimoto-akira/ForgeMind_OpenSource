@@ -1,0 +1,26 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Combo_Bound_B",
+	"pipeline": [
+		{
+			"closed": true,
+			"grid": [
+				[
+					[ -1000, -1000, 0 ],
+					[ 1000, -1000, 0 ],
+					[ 1000, 1000, 0 ],
+					[ -1000, 1000, 0 ]
+				]
+			],
+			"name": "Ground",
+			"op": "sheet",
+			"t": 10
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"settings":
+	{
+		"collision": "none"
+	},
+	"cacheHash": "9c0933d8ff0bd915f2e06e0820dc573aa68c6e57"
+}

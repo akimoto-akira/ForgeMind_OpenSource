@@ -20,7 +20,8 @@ public sealed class Engine_List : ITestCase
     /// <summary>
     /// Baseline: exactly these engine installations (appName, installLocation) must be
     /// detected — fewer (missing) and more (unexpected) entries both fail the case, with
-    /// every difference reported in one message. Captured from the 2026-10-06 run log.
+    /// every difference reported in one message. Captured from the 2026-10-06 run
+    /// log; UE_5.9 added from the new EGL v2 installations.jsonl journal.
     /// Launcher records whose appName does not start with "UE_" are engine plugins
     /// (FabPlugin_* / QuixelBridge_* — NOT engines themselves) and are filtered out
     /// before the diff. AppVersion is deliberately not asserted (build numbers change
@@ -37,14 +38,15 @@ public sealed class Engine_List : ITestCase
         ("UE_5.6", @"D:\Program Files\Epic Games\UE_5.6"),
         ("UE_5.7", @"D:\Program Files\Epic Games\UE_5.7"),
         ("UE_5.8", @"D:\Program Files\Epic Games\UE_5.8"),
+        ("UE_5.9", @"D:\Program Files\Epic Games\UE_5.9"),
     ];
 
     public Task Run(TestContext ctx)
     {
-        return Task.CompletedTask;
         // The engine tool's 'list' action enumerates engines registered by the
-        // Epic Launcher (LauncherInstalled.dat) and source builds in the Windows
-        // registry (HKCU\SOFTWARE\Epic Games\Unreal Engine\Builds).
+        // Epic Launcher (LauncherInstalled.dat and EGL v2 installations.jsonl)
+        // and source builds in the Windows registry
+        // (HKCU\SOFTWARE\Epic Games\Unreal Engine\Builds).
         ctx.Logger.Info(null, "[Test]   Listing all installed Unreal engines");
         ToolResult result = ctx.CallTool("engine", new()
         {

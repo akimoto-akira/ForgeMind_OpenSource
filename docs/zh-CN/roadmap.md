@@ -1,27 +1,27 @@
 # ForgeMind 开发路线图
 
-本路线图展示 ForgeMind 资产生成能力的开发进度，按领域与状态分组，随开发进展持续更新。数据来源：Step 3 素材快照（2026-12-07 执行）。
+本路线图展示 ForgeMind 资产生成能力的开发进度，按领域与状态分组，随开发进展持续更新。数据来源：Step 3 素材快照（2026-12-21 执行）。
 
 ## 总览
 
 | 状态 | 数量 |
 | --- | ---: |
-| 已完成 | 173 |
-| 开发中 | 6 |
-| 计划中 | 72 |
-| 合计 | 251 |
+| 已完成 | 211 |
+| 开发中 | 17 |
+| 计划中 | 21 |
+| 合计 | 249 |
 
 ## 按领域浏览
 
 | 领域 | 已完成 | 开发中 | 计划中 |
 | --- | ---: | ---: | ---: |
 | 蓝图 | 73 | 0 | 0 |
-| 材质 | 55 | 0 | 0 |
+| 材质 | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| 人物建模 | 0 | 0 | 19 |
-| 硬表面建模 | 0 | 0 | 19 |
-| 图片制作 | 0 | 0 | 22 |
-| 基础设施 | 26 | 6 | 12 |
+| 人物建模 | 0 | 0 | 20 |
+| 硬表面建模 | 6 | 17 | 0 |
+| 图片制作 | 26 | 0 | 0 |
+| 基础设施 | 32 | 0 | 0 |
 
 ## 蓝图
 
@@ -161,6 +161,10 @@
 - 材质 Material VolumeCloud
 - 材质 Material WorldPosition
 
+### 计划中（1）
+
+- 材质与外观 跨域串接
+
 ## UMG
 
 ### 已完成（19）
@@ -187,7 +191,7 @@
 
 ## 人物建模
 
-### 计划中（19）
+### 计划中（20）
 
 - 人物建模 下颌、颊与耳
 - 人物建模 体形档案与激素分量
@@ -199,6 +203,7 @@
 - 人物建模 对称与不对称
 - 人物建模 度量反解与实测
 - 人物建模 手臂与手
+- 人物建模 材质写实与氛围
 - 人物建模 眼部
 - 人物建模 种族重心与肤色
 - 人物建模 胸部与性别特征
@@ -211,39 +216,54 @@
 
 ## 硬表面建模
 
-### 计划中（19）
+### 已完成（6）
 
-- 硬表面 UE 编辑模式
-- 硬表面 array
-- 硬表面 bevel
-- 硬表面 boolean
-- 硬表面 bridge
-- 硬表面 canonical IR 与 A/B 口径
-- 硬表面 create
-- 硬表面 deform
-- 硬表面 extrude
-- 硬表面 inset
-- 硬表面 loop_cut
-- 硬表面 merge
-- 硬表面 mirror
-- 硬表面 solidify
-- 硬表面 subdivide
-- 硬表面 transform
-- 硬表面 基元与 StaticMesh
-- 硬表面 流水线声明
-- 硬表面 组合流水线
+- 硬表面 Modeling EditMode
+- 硬表面 Modeling IrAb
+- 硬表面 Modeling Placement
+- 硬表面 Modeling PrimitiveBasic
+- 硬表面 Modeling PrimitiveEngineering
+- 硬表面 Modeling UVNormals
+
+### 开发中（17）
+
+- 硬表面 Modeling Array
+- 硬表面 Modeling Bevel
+- 硬表面 Modeling Boolean
+- 硬表面 Modeling Combo
+- 硬表面 Modeling Assets
+- 硬表面 Modeling CurveSweep
+- 硬表面 Modeling ExtrudeInset
+- 硬表面 Modeling MeshProcess
+- 硬表面 Modeling PrimitiveProfile
+- 硬表面 Modeling Query
+- 硬表面 Modeling Scene
+- 硬表面 Modeling ShellSubdiv
+- 硬表面 Modeling SpaceConstraint
+- 硬表面 Modeling Deform
+- 硬表面 Modeling Material
+- 硬表面 Modeling Mirror
+- 硬表面 Modeling Transform
 
 ## 图片制作
 
-### 计划中（22）
+### 已完成（26）
 
+- 图片制作 AssetTypes
+- 图片制作 BarSliderTextures
 - 图片制作 Blend
+- 图片制作 CanonicalIr
+- 图片制作 CanvasOutput
 - 图片制作 ChannelPack
+- 图片制作 CombinedPipeline
+- 图片制作 ContainerInputTextures
+- 图片制作 ControlStateTextures
 - 图片制作 DrawEllipse
 - 图片制作 DrawLine
 - 图片制作 DrawPolygon
 - 图片制作 DrawRect
 - 图片制作 DrawTriangle
+- 图片制作 EditorMode
 - 图片制作 FillRect
 - 图片制作 Gradient
 - 图片制作 HeightField
@@ -253,16 +273,12 @@
 - 图片制作 PoissonScatter
 - 图片制作 Source
 - 图片制作 Text
-- 图片制作 UE 编辑模式
+- 图片制作 TextureExport
 - 图片制作 Voronoi
-- 图片制作 canonical IR 与 A/B 口径
-- 图片制作 texture2d 与 texture_set
-- 图片制作 画布与输出设置
-- 图片制作 组合流水线
 
 ## 基础设施
 
-### 已完成（26）
+### 已完成（32）
 
 - 引擎基础 Engine List
 - 基础操作 ActorSelectionTransform
@@ -285,34 +301,16 @@
 - 基础操作 PIE ParamsNetMode
 - 基础操作 PIE PauseResumeLateJoin
 - 基础操作 PIE PlayFromHere
-- 基础操作 PIE SIE
-- 基础操作 PIE StartStop
-- 基础操作 PIE WorldLifecycle
-- 基础操作 ScreenshotHighRes
-- 基础操作 WorldSettings
-
-### 开发中（6）
-
-- 基础操作 SourceControl
 - 基础操作 PIE PlayMenuNetMode
 - 基础操作 PIE PlayMenuPlayerLocation
 - 基础操作 PIE PlayMenuPreview
 - 基础操作 PIE PlayMenuQuickLaunch
 - 基础操作 PIE PlayMenuViewport
-
-### 计划中（12）
-
-- 基础操作 ShaderCompile
-- 基础操作 Toolchain Archive
-- 基础操作 Toolchain BuildCookRun
-- 基础操作 Toolchain BuildGraphCook
-- 基础操作 Toolchain CookCommandLine
-- 基础操作 Toolchain CookOnTheFly
-- 基础操作 Toolchain CookParamsManifest
-- 基础操作 Toolchain DeployRun
-- 基础操作 Toolchain GlobalShaderCook
-- 基础操作 Toolchain Package
-- 基础操作 Toolchain RunUAT
-- 基础操作 Toolchain Stage
+- 基础操作 PIE SIE
+- 基础操作 PIE StartStop
+- 基础操作 PIE WorldLifecycle
+- 基础操作 ScreenshotHighRes
+- 基础操作 SourceControl
+- 基础操作 WorldSettings
 
 > 本路线图仅列出项目展示名，具体进度数据以最新素材收集快照为准。

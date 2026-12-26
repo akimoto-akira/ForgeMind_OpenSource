@@ -48,6 +48,10 @@ public sealed class BasicOps_AssetDuplicateDeleteRename : ITestCase
         StepOk(ctx, EditorCall(ctx, "delete_asset", new { path = renamedPath }),
             "deleted", "delete_asset BasicOps_Asset_C");
 
+        // Release the source asset so the next case can create the same path.
+        StepOk(ctx, EditorCall(ctx, "delete_asset", new { path = sourcePath }),
+            "deleted", "delete_asset BasicOps_Asset_A after duplicate/rename");
+
         await Task.CompletedTask;
     }
 }

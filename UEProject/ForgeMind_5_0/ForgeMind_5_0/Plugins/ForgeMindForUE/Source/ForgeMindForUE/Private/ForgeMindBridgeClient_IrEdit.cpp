@@ -52,9 +52,99 @@ namespace
 		return Table;
 	}
 
+	/**
+	 * Modeling (hard-surface) op vocabulary + per-op allowed parameter keys
+	 * (hard-surface modeling requirements doc section 1.3, modeling DSL syntax doc section 3.2). Mirrors the translator's
+	 * ModelingTranslator.Ops table. op names do not collide with the image set,
+	 * so both tables feed one shared bounded-vocabulary gate.
+	 */
+	const TMap<FString, TArray<FString>>& ModelingOpParams()
+	{
+		static const TMap<FString, TArray<FString>> Table = {
+			// 16 primitives (Sculta 1:1, requirement §1.1). "m" = material slot
+			// index stamped onto every face the instruction creates (default 0);
+			// face -> slot mapping lands in the IR and is queryable.
+			{ TEXT("box"), { TEXT("size"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("cylinder"), { TEXT("radius"), TEXT("height"), TEXT("segments"), TEXT("axis"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("cone"), { TEXT("r0"), TEXT("r1"), TEXT("height"), TEXT("segments"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("sphere"), { TEXT("radius"), TEXT("segments"), TEXT("rings"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("icosphere"), { TEXT("radius"), TEXT("subdiv"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("torus"), { TEXT("radius"), TEXT("tube"), TEXT("segments"), TEXT("rings"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("pipe"), { TEXT("outer_radius"), TEXT("inner_radius"), TEXT("height"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("revolve"), { TEXT("profile"), TEXT("segments"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("extrude2d"), { TEXT("outer"), TEXT("z0"), TEXT("z1"), TEXT("holes"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("rotation") } },
+			{ TEXT("loft"), { TEXT("sections"), TEXT("t"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("sheet"), { TEXT("grid"), TEXT("t"), TEXT("closed"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("gear"), { TEXT("teeth"), TEXT("module"), TEXT("height"), TEXT("bore"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("arc_tube"), { TEXT("center"), TEXT("rx"), TEXT("rz"), TEXT("start"), TEXT("end"), TEXT("radius"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("tube"), { TEXT("path"), TEXT("radius"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("thread"), { TEXT("r0"), TEXT("r1"), TEXT("pitch"), TEXT("turns"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			{ TEXT("text3d"), { TEXT("text"), TEXT("height"), TEXT("depth"), TEXT("m"), TEXT("name"), TEXT("location"), TEXT("z0"), TEXT("rotation") } },
+			// boolean / geometry / transform (requirement §1.3)
+			{ TEXT("add"), { TEXT("target"), TEXT("at"), TEXT("on") } },
+			{ TEXT("cut"), { TEXT("target"), TEXT("at"), TEXT("on") } },
+			{ TEXT("intersect"), { TEXT("target"), TEXT("on") } },
+			{ TEXT("bevel"), { TEXT("edges"), TEXT("width"), TEXT("segments"), TEXT("on") } },
+			{ TEXT("extrude"), { TEXT("faces"), TEXT("depth"), TEXT("on") } },
+			{ TEXT("inset"), { TEXT("faces"), TEXT("amount"), TEXT("depth"), TEXT("on") } },
+			{ TEXT("array"), { TEXT("count"), TEXT("step"), TEXT("on") } },
+			{ TEXT("radial"), { TEXT("count"), TEXT("radius"), TEXT("axis"), TEXT("on") } },
+			{ TEXT("mirror"), { TEXT("axis"), TEXT("on") } },
+			{ TEXT("move"), { TEXT("x"), TEXT("y"), TEXT("z"), TEXT("on") } },
+			{ TEXT("rot"), { TEXT("rx"), TEXT("ry"), TEXT("rz"), TEXT("on") } },
+			{ TEXT("scale"), { TEXT("sx"), TEXT("sy"), TEXT("sz"), TEXT("on") } },
+			{ TEXT("align"), { TEXT("axis"), TEXT("mode"), TEXT("value"), TEXT("on") } },
+			{ TEXT("on_base"), { TEXT("base"), TEXT("on") } },
+			{ TEXT("align_z0"), { TEXT("z"), TEXT("on") } },
+			{ TEXT("shell"), { TEXT("thickness"), TEXT("open_top"), TEXT("on") } },
+			{ TEXT("subsurf"), { TEXT("levels"), TEXT("crease"), TEXT("on") } },
+			{ TEXT("solidify"), { TEXT("thickness"), TEXT("offset"), TEXT("open_top"), TEXT("on") } },
+			{ TEXT("deform"), { TEXT("type"), TEXT("axis"), TEXT("angle"), TEXT("factor"), TEXT("subdivs"), TEXT("path"), TEXT("corners"), TEXT("on") } },
+			{ TEXT("bezier"), { TEXT("name"), TEXT("points"), TEXT("segs") } },
+			{ TEXT("nurbs"), { TEXT("name"), TEXT("points"), TEXT("degree"), TEXT("segs"), TEXT("weights") } },
+			{ TEXT("sweep"), { TEXT("profile"), TEXT("path"), TEXT("scale_end"), TEXT("twist"), TEXT("closed"), TEXT("on"), TEXT("name") } },
+			// UV / normal / material
+			{ TEXT("unwrap"), { TEXT("angle"), TEXT("margin"), TEXT("on") } },
+			{ TEXT("tangents"), { TEXT("mode"), TEXT("origin"), TEXT("axis"), TEXT("on") } },
+			{ TEXT("smooth"), { TEXT("angle"), TEXT("weighted"), TEXT("on") } },
+			{ TEXT("flat"), { TEXT("on") } },
+			{ TEXT("mat"), { TEXT("name"), TEXT("color"), TEXT("metallic"), TEXT("roughness"), TEXT("alpha"), TEXT("emissive"), TEXT("transmission"), TEXT("double_sided"), TEXT("faces"), TEXT("tag"), TEXT("on") } },
+			{ TEXT("color"), { TEXT("r"), TEXT("g"), TEXT("b"), TEXT("a"), TEXT("on") } },
+			{ TEXT("vcolor"), { TEXT("color"), TEXT("low"), TEXT("high"), TEXT("axis"), TEXT("sun"), TEXT("shadow"), TEXT("ambient"), TEXT("steps"), TEXT("ao"), TEXT("faces"), TEXT("multiply"), TEXT("on") } },
+			{ TEXT("v_color"), { TEXT("color"), TEXT("low"), TEXT("high"), TEXT("axis"), TEXT("sun"), TEXT("shadow"), TEXT("ambient"), TEXT("steps"), TEXT("ao"), TEXT("faces"), TEXT("multiply"), TEXT("on") } },
+			// mesh processing
+			{ TEXT("remesh"), { TEXT("voxel_size"), TEXT("on") } },
+			{ TEXT("decimate"), { TEXT("ratio"), TEXT("faces"), TEXT("on") } },
+			{ TEXT("bisect"), { TEXT("normal"), TEXT("offset"), TEXT("clear_inner"), TEXT("on") } },
+			// scene / unit / query
+			{ TEXT("load"), { TEXT("path"), TEXT("yup"), TEXT("frames"), TEXT("name") } },
+			{ TEXT("load_scene"), { TEXT("path"), TEXT("yup"), TEXT("frames") } },
+			{ TEXT("load_solid"), { TEXT("path"), TEXT("yup"), TEXT("frames"), TEXT("name") } },
+			{ TEXT("group"), { TEXT("path"), TEXT("name") } },
+			{ TEXT("place"), { TEXT("mesh"), TEXT("location"), TEXT("rotation"), TEXT("scale"), TEXT("parent"), TEXT("collision") } },
+			{ TEXT("del"), { TEXT("name") } },
+			{ TEXT("inst"), { TEXT("proto"), TEXT("at"), TEXT("rot"), TEXT("scale"), TEXT("group"), TEXT("name") } },
+			{ TEXT("pivot"), { TEXT("mode"), TEXT("point"), TEXT("on") } },
+			{ TEXT("decal_anchor"), { TEXT("name"), TEXT("size"), TEXT("at"), TEXT("normal"), TEXT("up"), TEXT("mode"), TEXT("on") } },
+			{ TEXT("units"), { TEXT("unit") } },
+			{ TEXT("clearance"), { TEXT("a"), TEXT("b") } },
+			{ TEXT("section"), { TEXT("part"), TEXT("z") } },
+			{ TEXT("features"), { TEXT("part") } },
+		};
+		return Table;
+	}
+
+	/** Shared bounded vocabulary: image ops + modeling ops (no name collisions). */
+	const TArray<FString>* FindOpParams(const FString& Op)
+	{
+		if (const TArray<FString>* Image = ImageOpParams().Find(Op)) return Image;
+		if (const TArray<FString>* Modeling = ModelingOpParams().Find(Op)) return Modeling;
+		return nullptr;
+	}
+
 	bool IsKnownOp(const FString& Op)
 	{
-		return ImageOpParams().Contains(Op);
+		return FindOpParams(Op) != nullptr;
 	}
 
 	/**
@@ -127,6 +217,16 @@ namespace
 		{
 			Definition->SetField(TEXT("maps"), MakeShared<FJsonValueArray>(*Maps));
 		}
+		// Settings live on the snapshot (asset-level material / collision
+		// bindings). Carry them back into the re-applied definition, otherwise
+		// the first ir_add_step after create silently clears them while a
+		// single-shot DSL apply keeps them.
+		const TSharedPtr<FJsonObject>* SnapshotSettings = nullptr;
+		if (Snapshot->TryGetObjectField(TEXT("settings"), SnapshotSettings)
+			&& SnapshotSettings != nullptr && SnapshotSettings->IsValid())
+		{
+			Definition->SetObjectField(TEXT("settings"), SnapshotSettings->ToSharedRef());
+		}
 		AssetIR->SetObjectField(TEXT("definition"), Definition);
 
 		// The editor panel calls this path directly (not through a server
@@ -156,9 +256,14 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleIrListSteps(const TSharedP
 		return Result;
 	}
 
+	FString Domain;
+	if (!Payload->TryGetStringField(TEXT("domain"), Domain) || Domain.IsEmpty())
+	{
+		Domain = FForgeMindSnapshotStore::DomainRootImaging();
+	}
 	FString LoadError;
 	TSharedPtr<FJsonObject> Snapshot = FForgeMindSnapshotStore::LoadSnapshot(
-		FForgeMindSnapshotStore::DomainRootImaging(), AssetPath, LoadError);
+		Domain, AssetPath, LoadError);
 	if (!Snapshot.IsValid())
 	{
 		Result->SetBoolField(TEXT("found"), false);
@@ -201,7 +306,15 @@ namespace
 			Result->SetStringField(TEXT("reason"), TEXT("Required field: path (asset path)"));
 			return Result;
 		}
-		if (!FForgeMindSnapshotStore::SnapshotExists(FForgeMindSnapshotStore::DomainRootImaging(), AssetPath))
+		// Optional domain selector: image cases default to "imaging"; modeling
+		// cases pass "modeling". Without this, ir_add_step can only ever edit
+		// image snapshots.
+		FString Domain;
+		if (!Payload->TryGetStringField(TEXT("domain"), Domain) || Domain.IsEmpty())
+		{
+			Domain = FForgeMindSnapshotStore::DomainRootImaging();
+		}
+		if (!FForgeMindSnapshotStore::SnapshotExists(Domain, AssetPath))
 		{
 			Result->SetBoolField(Flag, false);
 			Result->SetStringField(TEXT("reason"), FString::Printf(TEXT("No editor-state snapshot for '%s' - apply the asset first"), *AssetPath));
@@ -210,7 +323,7 @@ namespace
 
 		FString LoadError;
 		TSharedPtr<FJsonObject> Snapshot = FForgeMindSnapshotStore::LoadSnapshot(
-			FForgeMindSnapshotStore::DomainRootImaging(), AssetPath, LoadError);
+			Domain, AssetPath, LoadError);
 		if (!Snapshot.IsValid())
 		{
 			Result->SetBoolField(Flag, false);
@@ -305,7 +418,7 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleIrSetStepParam(const TShar
 				continue;
 			}
 			const FString Op = Step->GetStringField(TEXT("op"));
-			const TArray<FString>* Allowed = ImageOpParams().Find(Op);
+			const TArray<FString>* Allowed = FindOpParams(Op);
 			if (Allowed == nullptr)
 			{
 				OutError = FString::Printf(TEXT("Unknown op '%s' on %s"), *Op, *StepId);
@@ -350,10 +463,10 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleIrAddStep(const TSharedPtr
 		}
 		if (!IsKnownOp(Op))
 		{
-			OutError = FString::Printf(TEXT("Unknown op '%s' - the image domain accepts the bounded op set only (E001)"), *Op);
+			OutError = FString::Printf(TEXT("Unknown op '%s' - only the bounded image/modeling op sets are accepted (E001)"), *Op);
 			return false;
 		}
-		const TArray<FString>& Allowed = ImageOpParams()[Op];
+		const TArray<FString>& Allowed = *FindOpParams(Op);
 
 		TSharedRef<FJsonObject> Step = MakeShared<FJsonObject>();
 		Step->SetStringField(TEXT("op"), Op);

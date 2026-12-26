@@ -323,7 +323,7 @@ FForgeMindBridgeClient::FForgeMindBridgeClient()
 {
 	ActiveInstance() = this;
 
-	AdvertisedCommands = { TEXT("ping"), TEXT("get_status"), TEXT("open_asset"), TEXT("exec_console"), TEXT("hot_reload"), TEXT("live_coding"), TEXT("quit_editor"), TEXT("list_class_hierarchy"), TEXT("get_current_level"), TEXT("create_level"), TEXT("set_pie"), TEXT("pie_pause"), TEXT("pie_resume"), TEXT("pie_late_join"), TEXT("pie_get_worlds"), TEXT("pie_lifecycle_subscribe"), TEXT("get_pie_processes"), TEXT("list_level_actors"), TEXT("get_actor_details"), TEXT("delete_actor"), TEXT("spawn_actor"), TEXT("set_actor_property"), TEXT("create_blueprint"), TEXT("create_blueprint_struct"), TEXT("create_blueprint_enum"), TEXT("create_blueprint_interface"), TEXT("create_data_table"), TEXT("add_struct_member"), TEXT("update_struct_member"), TEXT("remove_struct_member"), TEXT("add_enum_entry"), TEXT("update_enum_entry"), TEXT("remove_enum_entry"), TEXT("scan_assets"), TEXT("list_assets"), TEXT("get_asset_info"), TEXT("load_asset"), TEXT("asset_duplicate"), TEXT("asset_rename"), TEXT("asset_import_tasks"), TEXT("asset_import_formats"), TEXT("message_log_write"), TEXT("message_log_open"), TEXT("output_log_focus"), TEXT("config_get"), TEXT("config_set"), TEXT("source_control_is_enabled"), TEXT("source_control_query_state"), TEXT("add_blueprint_variable"), TEXT("add_event_dispatcher"), TEXT("set_blueprint_variable_default"), TEXT("update_blueprint_variable"), TEXT("list_blueprint_variables"), TEXT("remove_blueprint_variable"), TEXT("list_blueprint_graph"), TEXT("list_blueprint_catalog"), TEXT("add_blueprint_node"), TEXT("connect_blueprint_pins"), TEXT("set_pin_default_value"), TEXT("delete_blueprint_node"), TEXT("break_blueprint_pins"), TEXT("save_asset"), TEXT("reload_asset"), TEXT("delete_asset"), TEXT("create_function_graph"), TEXT("remove_function_graph"), TEXT("create_macro_graph"), TEXT("compile_blueprint"), TEXT("add_comment_box"), TEXT("move_nodes_to_comment"), TEXT("remove_nodes_from_comment"), TEXT("get_debug_output"), TEXT("get_screen_output"), TEXT("add_blueprint_component"), TEXT("list_blueprint_components"), TEXT("set_component_property"), TEXT("remove_blueprint_component"), TEXT("create_input_action"), TEXT("create_input_mapping_context"), TEXT("add_input_mapping"), TEXT("list_editor_settings"), TEXT("add_widget_child"), TEXT("remove_widget_child"), TEXT("set_widget_slot_property"), TEXT("list_widget_children"), TEXT("add_widget_binding"), TEXT("create_material"), TEXT("add_material_expression"), TEXT("connect_material_pins"), TEXT("compile_material"), TEXT("apply_asset_ir"), TEXT("get_asset_ir"), TEXT("take_screenshot"), TEXT("list_windows"), TEXT("set_asset_metadata"), TEXT("get_asset_metadata"), TEXT("remove_asset_metadata"), TEXT("find_asset_referencers"), TEXT("sync_browser_to_assets"), TEXT("load_level"), TEXT("save_current_level"), TEXT("save_all_dirty_levels"), TEXT("duplicate_actor"), TEXT("get_selected_level_actors"), TEXT("set_selected_level_actors"), TEXT("clear_actor_selection"), TEXT("set_actor_transform"), TEXT("set_component_transform"), TEXT("get_world_settings"), TEXT("set_world_settings_property"), TEXT("take_screenshot"), TEXT("high_res_shot"), TEXT("automation_list_tests"), TEXT("automation_run_tests"), TEXT("automation_driver_create"), TEXT("automation_driver_find"), TEXT("automation_driver_destroy"), TEXT("ir_list_steps"), TEXT("ir_set_step_param"), TEXT("ir_add_step"), TEXT("ir_remove_step") };
+	AdvertisedCommands = { TEXT("ping"), TEXT("get_status"), TEXT("open_asset"), TEXT("exec_console"), TEXT("hot_reload"), TEXT("live_coding"), TEXT("quit_editor"), TEXT("list_class_hierarchy"), TEXT("get_current_level"), TEXT("create_level"), TEXT("set_pie"), TEXT("pie_pause"), TEXT("pie_resume"), TEXT("pie_late_join"), TEXT("pie_get_worlds"), TEXT("pie_lifecycle_subscribe"), TEXT("get_pie_processes"), TEXT("list_level_actors"), TEXT("get_actor_details"), TEXT("delete_actor"), TEXT("spawn_actor"), TEXT("set_actor_property"), TEXT("create_blueprint"), TEXT("create_blueprint_struct"), TEXT("create_blueprint_enum"), TEXT("create_blueprint_interface"), TEXT("create_data_table"), TEXT("add_struct_member"), TEXT("update_struct_member"), TEXT("remove_struct_member"), TEXT("add_enum_entry"), TEXT("update_enum_entry"), TEXT("remove_enum_entry"), TEXT("scan_assets"), TEXT("list_assets"), TEXT("get_asset_info"), TEXT("load_asset"), TEXT("asset_duplicate"), TEXT("asset_rename"), TEXT("asset_import_tasks"), TEXT("asset_import_formats"), TEXT("message_log_write"), TEXT("message_log_open"), TEXT("output_log_focus"), TEXT("config_get"), TEXT("config_set"), TEXT("source_control_is_enabled"), TEXT("source_control_query_state"), TEXT("add_blueprint_variable"), TEXT("add_event_dispatcher"), TEXT("set_blueprint_variable_default"), TEXT("update_blueprint_variable"), TEXT("list_blueprint_variables"), TEXT("remove_blueprint_variable"), TEXT("list_blueprint_graph"), TEXT("list_blueprint_catalog"), TEXT("add_blueprint_node"), TEXT("connect_blueprint_pins"), TEXT("set_pin_default_value"), TEXT("delete_blueprint_node"), TEXT("break_blueprint_pins"), TEXT("save_asset"), TEXT("reload_asset"), TEXT("delete_asset"), TEXT("create_function_graph"), TEXT("remove_function_graph"), TEXT("create_macro_graph"), TEXT("compile_blueprint"), TEXT("add_comment_box"), TEXT("move_nodes_to_comment"), TEXT("remove_nodes_from_comment"), TEXT("get_debug_output"), TEXT("get_screen_output"), TEXT("add_blueprint_component"), TEXT("list_blueprint_components"), TEXT("set_component_property"), TEXT("remove_blueprint_component"), TEXT("create_input_action"), TEXT("create_input_mapping_context"), TEXT("add_input_mapping"), TEXT("list_editor_settings"), TEXT("add_widget_child"), TEXT("remove_widget_child"), TEXT("set_widget_slot_property"), TEXT("list_widget_children"), TEXT("add_widget_binding"), TEXT("create_material"), TEXT("add_material_expression"), TEXT("connect_material_pins"), TEXT("compile_material"), TEXT("apply_asset_ir"), TEXT("get_asset_ir"), TEXT("take_screenshot"), TEXT("inspect_model_view"), TEXT("list_windows"), TEXT("set_asset_metadata"), TEXT("get_asset_metadata"), TEXT("remove_asset_metadata"), TEXT("find_asset_referencers"), TEXT("sync_browser_to_assets"), TEXT("load_level"), TEXT("save_current_level"), TEXT("save_all_dirty_levels"), TEXT("duplicate_actor"), TEXT("get_selected_level_actors"), TEXT("set_selected_level_actors"), TEXT("clear_actor_selection"), TEXT("set_actor_transform"), TEXT("set_component_transform"), TEXT("get_world_settings"), TEXT("set_world_settings_property"), TEXT("take_screenshot"), TEXT("high_res_shot"), TEXT("list_enums"), TEXT("export_texture_png"), TEXT("automation_list_tests"), TEXT("automation_run_tests"), TEXT("automation_driver_create"), TEXT("automation_driver_find"), TEXT("automation_driver_destroy"), TEXT("ir_list_steps"), TEXT("ir_set_step_param"), TEXT("ir_add_step"), TEXT("ir_remove_step") };
 
 	RequestHandlers.Add(TEXT("ping"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandlePing(Payload); });
 	RequestHandlers.Add(TEXT("get_status"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetStatus(Payload); });
@@ -455,6 +455,8 @@ FForgeMindBridgeClient::FForgeMindBridgeClient()
 	RequestHandlers.Add(TEXT("get_asset_ir"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleGetAssetIR(Payload); });
 	RequestHandlers.Add(TEXT("take_screenshot"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleTakeScreenshot(Payload); });
 	RequestHandlers.Add(TEXT("high_res_shot"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleHighResShot(Payload); });
+	RequestHandlers.Add(TEXT("export_texture_png"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleExportTexturePng(Payload); });
+	RequestHandlers.Add(TEXT("inspect_model_view"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleInspectModelView(Payload); });
 	RequestHandlers.Add(TEXT("list_windows"), [this](const TSharedPtr<FJsonObject>& Payload) { return HandleListWindows(Payload); });
 	// Asset metadata / referencer commands: the No. 162 sequence drove this
 	// vocabulary and every call died on "Unknown command" - the registry had
@@ -1720,9 +1722,34 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPie(const TSharedPtr<FJ
 		return Result;
 	}
 
-	// For "already running" check:
-	// - Only check in-editor PIE sessions (PlayWorld exists)
-	// - Do not check standalone processes as IsPlayingOnLocalPCSession() may crash in UE 5.0
+	// Standalone process modes (NewProcess / Launcher) cannot be closed through
+	// the PIE API in UE 5.0. Report the unsupported operation up front, before
+	// the generic running check: a standalone session has no in-process
+	// PlayWorld, so IsPlaySessionInProgress() is false and would otherwise
+	// short-circuit to "PIE is not running". Closing PIE for those modes is
+	// explicitly unsupported; the failure is the contract, not a silent no-op.
+	if (!bWantRunning)
+	{
+		FString StopMode;
+		Payload->TryGetStringField(TEXT("mode"), StopMode);
+		const bool bStandaloneMode = StopMode.Equals(TEXT("standaloneGame"), ESearchCase::IgnoreCase)
+			|| StopMode.Equals(TEXT("quickLaunch"), ESearchCase::IgnoreCase)
+			|| StopMode.Equals(TEXT("mobilePreviewES31"), ESearchCase::IgnoreCase);
+		// Only reject when the request explicitly names a standalone process
+		// mode. An in-editor PIE stop carries no mode (or an in-process mode);
+		// PlayWorld==nullptr is NOT a reliable standalone signal (idle editor
+		// and start-up frames also have no PlayWorld).
+		if (bStandaloneMode)
+		{
+			static const TCHAR* Unsupported = TEXT("Closing PIE is not supported for standalone process modes");
+			Result->SetBoolField(TEXT("requested"), false);
+			Result->SetBoolField(TEXT("isPlaying"), true);
+			Result->SetStringField(TEXT("note"), Unsupported);
+			Result->SetStringField(TEXT("reason"), Unsupported);
+			return Result;
+		}
+	}
+
 	const bool bIsPlaying = GEditor != nullptr && GEditor->IsPlaySessionInProgress();
 
 	if (bWantRunning == bIsPlaying)
@@ -1735,23 +1762,8 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleSetPie(const TSharedPtr<FJ
 
 	if (!bWantRunning)
 	{
-		// Check if this is a standalone process session
-		bool bIsStandaloneProcess = (GEditor->PlayWorld == nullptr);
-		
-		if (bIsStandaloneProcess)
-		{
-			// UE 5.0 cannot stop standalone processes programmatically
-			// All APIs (EndPlayOnLocalPc, IsPlayingOnLocalPCSession) are unsafe and may crash
-			Result->SetBoolField(TEXT("requested"), false);
-			Result->SetBoolField(TEXT("isPlaying"), true);
-			Result->SetStringField(TEXT("note"), TEXT("Stopping standalone processes is not supported in UE 5.0 - terminate externally or close manually"));
-			Result->SetStringField(TEXT("reason"), TEXT("Standalone process termination not supported"));
-			return Result;
-		}
-		
-		// For in-editor PIE sessions, use the normal stop flow
+		// Only in-editor PIE sessions reach a supported stop.
 		GEditor->RequestEndPlayMap();
-		
 		Result->SetBoolField(TEXT("requested"), true);
 		Result->SetBoolField(TEXT("isPlaying"), false);
 		Result->SetStringField(TEXT("note"), TEXT("PIE stop was requested; the state changes over the next frames - poll get_current_level to confirm"));
@@ -3740,8 +3752,33 @@ const TArray<TSharedPtr<FJsonValue>>* RotArray = nullptr;
 
 	if (!RequestedName.IsEmpty())
 	{
-		NewActor->Rename(*RequestedName, NewActor->GetOuter(),
-			REN_DontCreateRedirectors | REN_ForceNoResetLoaders);
+		// A pending-delete actor can be gone from Level->Actors while its name
+		// is still occupied in the outer package. Rename() hard-checks on a
+		// duplicate name (Obj.cpp) and crashes the editor, so verify no object
+		// with that name exists under the target outer before renaming.
+		UObject* Outer = NewActor->GetOuter();
+		UObject* NameClash = StaticFindObject(AActor::StaticClass(), Outer, *RequestedName);
+		if (NameClash != nullptr && NameClash != NewActor)
+		{
+			// The requested name is taken by a stale/target object. Do not
+			// crash: destroy the just-spawned actor and report it explicitly.
+			NewActor->Destroy();
+			Result->SetBoolField(TEXT("spawned"), false);
+			Result->SetStringField(TEXT("name"), RequestedName);
+			Result->SetStringField(TEXT("reason"), FString::Printf(
+				TEXT("Actor name '%s' is already occupied in the level"), *RequestedName));
+			return Result;
+		}
+		if (!NewActor->Rename(*RequestedName, Outer,
+			REN_DontCreateRedirectors | REN_ForceNoResetLoaders))
+		{
+			NewActor->Destroy();
+			Result->SetBoolField(TEXT("spawned"), false);
+			Result->SetStringField(TEXT("name"), RequestedName);
+			Result->SetStringField(TEXT("reason"), FString::Printf(
+				TEXT("Failed to rename spawned actor to '%s'"), *RequestedName));
+			return Result;
+		}
 	}
 
 	Result->SetBoolField(TEXT("spawned"), true);

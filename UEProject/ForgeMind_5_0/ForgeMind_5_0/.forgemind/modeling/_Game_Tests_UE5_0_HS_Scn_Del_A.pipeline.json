@@ -1,0 +1,23 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Scn_Del_A",
+	"pipeline": [
+		{
+			"name": "Base",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"location": [ 0, 0, 120 ],
+			"name": "_Jig",
+			"op": "box",
+			"size": [ 10, 10, 10 ]
+		},
+		{
+			"name": "_Jig",
+			"op": "del"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "e603be70451706661f0fb3636a6a0998a70a7f9a"
+}

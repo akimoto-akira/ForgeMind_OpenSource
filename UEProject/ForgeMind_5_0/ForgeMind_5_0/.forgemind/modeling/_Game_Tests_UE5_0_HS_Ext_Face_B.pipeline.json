@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ext_Face_B",
+	"pipeline": [
+		{
+			"name": "Housing",
+			"op": "box",
+			"size": [ 100, 100, 20 ]
+		},
+		{
+			"depth": 20,
+			"faces": "top",
+			"on": "Housing",
+			"op": "extrude"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "ebaeb56e63ee2273655c925ff9453b50deac348e"
+}

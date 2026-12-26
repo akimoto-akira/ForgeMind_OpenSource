@@ -1,0 +1,37 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Prog_Fill_B",
+	"canvas":
+	{
+		"width": 256,
+		"height": 32,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 256, 32 ],
+			"color": [ 0.20000000000000001, 0.59999999999999998, 0.90000000000000002, 1 ],
+			"name": "Filler",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_rect",
+			"rect": [ 0, 0, 256, 32 ],
+			"color": [ 0.20000000000000001, 0.59999999999999998, 0.90000000000000002, 1 ],
+			"thickness": 1,
+			"name": "Edge",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "a5de782f38113a916e939648453d053a",
+	"executor": "forgemind-image-executor-1"
+}

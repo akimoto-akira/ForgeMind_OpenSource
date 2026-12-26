@@ -1,0 +1,53 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Def_Basic_B",
+	"pipeline": [
+		{
+			"name": "Beam",
+			"op": "box",
+			"size": [ 200, 20, 10 ]
+		},
+		{
+			"angle": 30,
+			"axis": "x",
+			"factor": 0.5,
+			"on": "Beam",
+			"op": "deform",
+			"subdivs": 0,
+			"type": "bend"
+		},
+		{
+			"axis": "z",
+			"height": 100,
+			"name": "Col",
+			"op": "cylinder",
+			"radius": 20,
+			"segments": 16
+		},
+		{
+			"angle": 45,
+			"axis": "z",
+			"factor": 0.5,
+			"on": "Col",
+			"op": "deform",
+			"subdivs": 0,
+			"type": "taper"
+		},
+		{
+			"name": "Slab",
+			"op": "box",
+			"size": [ 100, 100, 10 ]
+		},
+		{
+			"angle": 45,
+			"axis": "z",
+			"factor": 0.5,
+			"on": "Slab",
+			"op": "deform",
+			"subdivs": 2,
+			"type": "twist"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "155afa9bdf183f04640b79bcbbeb3ca93fd65569"
+}

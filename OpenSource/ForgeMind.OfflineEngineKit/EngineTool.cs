@@ -2,9 +2,6 @@
 // Copyright (c) 2026 Hoshino Kennji
 
 
-using System.Text;
-using System.Text.Json;
-using Microsoft.Win32;
 using ForgeMindServer;
 using ForgeMindServer.Compat;
 using ForgeMindServer.Engine;
@@ -13,10 +10,9 @@ namespace ForgeMind.OfflineEngineKit;
 
 /// <summary>
 /// Unreal Engine installation detection and configuration tool.
-/// Ported from UnrealEngineCacheCtrl.Services.UnrealEngineService:
-/// enumerates engines registered by the Epic Launcher (LauncherInstalled.dat)
-/// and source builds registered in the Windows registry, and resolves a
-/// project's EngineAssociation to a concrete engine installation.
+/// Engine discovery (launcher records, registry source builds and the EGL v2
+/// installation journal) is delegated to the host single point
+/// <see cref="UnrealEngineLocator"/>; this tool surfaces it as actions.
 /// </summary>
 public class EngineTool : ITool
 {
@@ -29,18 +25,6 @@ public class EngineTool : ITool
 
     /// <summary>Engine-agnostic tool name.</summary>
     public string Name => "engine";
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
-    /// <summary>Epic Launcher installation record file.</summary>
-    private const string LauncherInstallDatPath =
-        @"C:\ProgramData\Epic\UnrealEngineLauncher\LauncherInstalled.dat";
-
-    /// <summary>Registry path where source builds register their GUID → install path mapping.</summary>
-    private const string BuildsRegistrySubKey =
-        @"SOFTWARE\Epic Games\Unreal Engine\Builds";
 
     public string Description =>
         "Detect engine installations and resolve project-engine associations. " +
@@ -192,152 +176,29 @@ public class EngineTool : ITool
             });
     }
 
-    // ===== Ported UnrealEngineService helpers =====
+    // ===== Engine discovery helpers =====
+    //
+    // Merged into the host single point ForgeMindServer.Engine.UnrealEngineLocator
+    // (① LauncherInstalled.dat, ② registry source builds, ③ EGL v2 journal + dedup).
+    // The kit previously carried a full copy of this logic, which drifted: only the
+    // kit's copy knew about the new EGL v2 installation journal. Delegate instead.
 
     /// <summary>
-    /// Collects all Unreal Engine installations:
-    /// ① Epic Launcher record file (LauncherInstalled.dat);
-    /// ② source builds registered under HKCU\SOFTWARE\Epic Games\Unreal Engine\Builds
-    ///    (Windows-only, requires Capability.Registry).
+    /// Collects all Unreal Engine installations (deduplicated) through the host locator.
     /// </summary>
     internal static UnrealEngineInstallInfo[] GetAllUnrealApplications()
-    {
-        var result = new List<UnrealEngineInstallInfo>();
-
-        // ① Epic Launcher installed engines
-        FileInfo installInfoFile = new(LauncherInstallDatPath);
-        if (installInfoFile.Exists)
-        {
-            try
-            {
-                string? json = UnrealTextReader.LoadStringAuto(installInfoFile);
-                if (!string.IsNullOrWhiteSpace(json))
-                {
-                    LauncherInstallList? list = JsonSerializer.Deserialize<LauncherInstallList>(json, JsonOptions);
-                    if (list?.InstallationList != null)
-                        result.AddRange(list.InstallationList);
-                }
-            }
-            catch
-            {
-                // Ignore malformed LauncherInstalled.dat
-            }
-        }
-
-        // ② Source builds from the registry (Windows only)
-        if (OperatingSystem.IsWindows())
-        {
-            try
-            {
-                using RegistryKey? unrealBuildKey = Registry.CurrentUser.OpenSubKey(BuildsRegistrySubKey);
-                if (unrealBuildKey != null)
-                {
-                    foreach (string buildName in unrealBuildKey.GetValueNames())
-                    {
-                        try
-                        {
-                            if (!Guid.TryParse(buildName, out Guid guid))
-                                continue;
-
-                            if (unrealBuildKey.GetValue(buildName) is not string buildPath ||
-                                string.IsNullOrWhiteSpace(buildPath))
-                            {
-                                continue;
-                            }
-
-                            DirectoryInfo buildLocation = new(buildPath);
-
-                            // Load the per-build version descriptor
-                            FileInfo buildVersionFile =
-                                new(Path.Combine(buildLocation.FullName, "Engine", "Build", "Build.version"));
-                            string? buildVersionString = UnrealTextReader.LoadString(buildVersionFile, Encoding.UTF8);
-                            if (buildVersionString == null)
-                                continue;
-
-                            UnrealBuildInfo? buildInfo =
-                                JsonSerializer.Deserialize<UnrealBuildInfo>(buildVersionString, JsonOptions);
-                            if (buildInfo == null)
-                                continue;
-
-                            result.Add(new UnrealEngineInstallInfo
-                            {
-                                AppName = "Binary build at " + buildLocation.FullName,
-                                InstallLocation = buildLocation.FullName,
-                                NamespaceId = "regUe",
-                                ArtifactId = "Build_" + buildLocation.FullName,
-                                ItemId = guid.ToString("N"),
-                                AppVersion = buildInfo.Value.ToString()
-                            });
-                        }
-                        catch
-                        {
-                            // Skip malformed registry entries
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // Registry unavailable — launcher results still apply
-            }
-        }
-
-        return result.ToArray();
-    }
+        => UnrealEngineLocator.GetAllUnrealApplications();
 
     /// <summary>
     /// Whether any Unreal Engine (launcher or source build) is installed.
     /// </summary>
     private static bool IsUnrealEngineInstalled()
-    {
-        foreach (UnrealEngineInstallInfo info in GetAllUnrealApplications())
-        {
-            string ns = info.NamespaceId?.ToLowerInvariant() ?? "";
-            if (ns is "ue" or "regue")
-            {
-                if ((info.AppName ?? "").ToLowerInvariant().StartsWith("ue_"))
-                    return true;
-            }
-        }
-
-        return false;
-    }
+        => UnrealEngineLocator.IsUnrealEngineInstalled();
 
     /// <summary>
-    /// Resolves a .uproject EngineAssociation to an installed engine:
-    /// first by GUID (source builds), then by "UE_&lt;version&gt;" app name (launcher builds).
+    /// Resolves a .uproject EngineAssociation to an installed engine.
     /// Returns <see langword="null"/> when nothing matches.
     /// </summary>
     internal static UnrealEngineInstallInfo? FindUnrealEngine(string association)
-    {
-        UnrealEngineInstallInfo[] allApplications = GetAllUnrealApplications();
-
-        // GUID association → source build registered in the registry
-        if (Guid.TryParse(association, out Guid guid))
-        {
-            string guidString = guid.ToString("N");
-
-            foreach (UnrealEngineInstallInfo app in allApplications)
-            {
-                if (app.ItemId == guidString)
-                {
-                    string ns = app.NamespaceId?.ToLowerInvariant() ?? "";
-                    if (ns == "regue")
-                        return app;
-
-                    if (ns == "ue" && (app.AppName ?? "").ToLowerInvariant().StartsWith("ue_"))
-                        return app;
-                }
-            }
-        }
-
-        // Version association → launcher build named "UE_<version>"
-        foreach (UnrealEngineInstallInfo app in allApplications)
-        {
-            if (app.AppName == "UE_" + association)
-                return app;
-        }
-
-        return null;
-    }
+        => UnrealEngineLocator.FindUnrealEngine(association);
 }

@@ -207,6 +207,8 @@ TSharedRef<IIRHandler> MakeGroomIRHandler();          // groom_asset / groom_bin
 TSharedRef<IIRHandler> MakePaper2DIRHandler();        // paper_sprite / paper_flipbook / paper_tile_map
 TSharedRef<IIRHandler> MakeSequencerIRHandler();      // level_sequence / movie_scene_sequence
 TSharedRef<IIRHandler> MakeImageIRHandler();          // texture2d / texture_set (image authoring)
+TSharedRef<IIRHandler> MakeModelingIRHandler();       // static_mesh (hard-surface modeling)
+TSharedRef<IIRHandler> MakeLevelPlacementIRHandler(); // level_placement (level-level placement records)
 
 // ---------------------------------------------------------------------------
 // Shared helpers used by every handler

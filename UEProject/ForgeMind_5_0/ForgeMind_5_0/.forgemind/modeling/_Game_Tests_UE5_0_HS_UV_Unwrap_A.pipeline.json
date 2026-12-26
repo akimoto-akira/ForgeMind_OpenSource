@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_UV_Unwrap_A",
+	"pipeline": [
+		{
+			"name": "Box",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"angle": 45,
+			"margin": 0.01,
+			"on": "Box",
+			"op": "unwrap"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "e603be70451706661f0fb3636a6a0998a70a7f9a"
+}

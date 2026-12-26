@@ -1,0 +1,24 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Qry_Clear_B",
+	"pipeline": [
+		{
+			"name": "Base",
+			"op": "box",
+			"size": [ 100, 60, 8 ]
+		},
+		{
+			"location": [ 0, 0, 40 ],
+			"name": "Peg",
+			"op": "box",
+			"size": [ 20, 20, 40 ]
+		},
+		{
+			"a": "Base",
+			"b": "Peg",
+			"op": "clearance"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "32ab83ecdce1f51b861351ab4c423d054f624461"
+}

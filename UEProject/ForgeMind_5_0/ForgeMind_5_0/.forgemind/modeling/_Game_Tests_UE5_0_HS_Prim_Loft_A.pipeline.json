@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Prim_Loft_A",
+	"pipeline": [
+		{
+			"name": "Hopper",
+			"op": "loft",
+			"sections": [
+				[ 0,
+					[
+						[ -40, -40 ],
+						[ 40, -40 ],
+						[ 40, 40 ],
+						[ -40, 40 ]
+					]
+				],
+				[ 60,
+					[
+						[ -20, -20 ],
+						[ 20, -20 ],
+						[ 20, 20 ],
+						[ -20, 20 ]
+					]
+				]
+			],
+			"t": 0
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "c5cddd1ea827c410001b04264c74a659122af389"
+}

@@ -1,27 +1,27 @@
 # ForgeMind 개발 로드맵
 
-이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-12-07 실행).
+이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-12-21 실행).
 
 ## 개요
 
 | 상태 | 개수 |
 | --- | ---: |
-| 완료 | 173 |
-| 개발 중 | 6 |
-| 계획 중 | 72 |
-| 합계 | 251 |
+| 완료 | 211 |
+| 개발 중 | 17 |
+| 계획 중 | 21 |
+| 합계 | 249 |
 
 ## 분야별
 
 | 분야 | 완료 | 개발 중 | 계획 중 |
 | --- | ---: | ---: | ---: |
 | 블루프린트 | 73 | 0 | 0 |
-| 머티리얼 | 55 | 0 | 0 |
+| 머티리얼 | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| 캐릭터 모델링 | 0 | 0 | 19 |
-| 하드 서피스 모델링 | 0 | 0 | 19 |
-| 이미지 제작 | 0 | 0 | 22 |
-| 인프라 | 26 | 6 | 12 |
+| 캐릭터 모델링 | 0 | 0 | 20 |
+| 하드 서피스 모델링 | 6 | 17 | 0 |
+| 이미지 제작 | 26 | 0 | 0 |
+| 인프라 | 32 | 0 | 0 |
 
 ## 블루프린트
 
@@ -161,6 +161,10 @@
 - 머티리얼 Material VolumeCloud
 - 머티리얼 Material WorldPosition
 
+### 계획 중 (1)
+
+- 머티리얼과 외관 교차 도메인 연결
+
 ## UMG
 
 ### 완료 (19)
@@ -187,7 +191,7 @@
 
 ## 캐릭터 모델링
 
-### 계획 중 (19)
+### 계획 중 (20)
 
 - 캐릭터 모델링 턱, 볼, 귀
 - 캐릭터 모델링 체형 프로필과 호르몬 분량
@@ -199,6 +203,7 @@
 - 캐릭터 모델링 대칭과 비대칭
 - 캐릭터 모델링 치수 역산과 실측
 - 캐릭터 모델링 팔과 손
+- 캐릭터 모델링 머티리얼 사실감과 분위기
 - 캐릭터 모델링 안부
 - 캐릭터 모델링 인종 중심과 피부색
 - 캐릭터 모델링 흉부와 성별 특징
@@ -211,39 +216,54 @@
 
 ## 하드 서피스 모델링
 
-### 계획 중 (19)
+### 완료 (6)
 
-- 하드 서피스 UE 편집 모드
-- 하드 서피스 array
-- 하드 서피스 bevel
-- 하드 서피스 boolean
-- 하드 서피스 bridge
-- 하드 서피스 표준 IR과 A/B 규약
-- 하드 서피스 create
-- 하드 서피스 deform
-- 하드 서피스 extrude
-- 하드 서피스 inset
-- 하드 서피스 loop_cut
-- 하드 서피스 merge
-- 하드 서피스 mirror
-- 하드 서피스 solidify
-- 하드 서피스 subdivide
-- 하드 서피스 transform
-- 하드 서피스 기본 도형과 StaticMesh
-- 하드 서피스 파이프라인 선언
-- 하드 서피스 조합 파이프라인
+- 하드 서피스 Modeling EditMode
+- 하드 서피스 Modeling IrAb
+- 하드 서피스 Modeling Placement
+- 하드 서피스 Modeling PrimitiveBasic
+- 하드 서피스 Modeling PrimitiveEngineering
+- 하드 서피스 Modeling UVNormals
+
+### 개발 중 (17)
+
+- 하드 서피스 Modeling Array
+- 하드 서피스 Modeling Bevel
+- 하드 서피스 Modeling Boolean
+- 하드 서피스 Modeling Combo
+- 하드 서피스 Modeling Assets
+- 하드 서피스 Modeling CurveSweep
+- 하드 서피스 Modeling ExtrudeInset
+- 하드 서피스 Modeling MeshProcess
+- 하드 서피스 Modeling PrimitiveProfile
+- 하드 서피스 Modeling Query
+- 하드 서피스 Modeling Scene
+- 하드 서피스 Modeling ShellSubdiv
+- 하드 서피스 Modeling SpaceConstraint
+- 하드 서피스 Modeling Deform
+- 하드 서피스 Modeling Material
+- 하드 서피스 Modeling Mirror
+- 하드 서피스 Modeling Transform
 
 ## 이미지 제작
 
-### 계획 중 (22)
+### 완료 (26)
 
+- 이미지 제작 AssetTypes
+- 이미지 제작 BarSliderTextures
 - 이미지 제작 Blend
+- 이미지 제작 CanonicalIr
+- 이미지 제작 CanvasOutput
 - 이미지 제작 ChannelPack
+- 이미지 제작 CombinedPipeline
+- 이미지 제작 ContainerInputTextures
+- 이미지 제작 ControlStateTextures
 - 이미지 제작 DrawEllipse
 - 이미지 제작 DrawLine
 - 이미지 제작 DrawPolygon
 - 이미지 제작 DrawRect
 - 이미지 제작 DrawTriangle
+- 이미지 제작 EditorMode
 - 이미지 제작 FillRect
 - 이미지 제작 Gradient
 - 이미지 제작 HeightField
@@ -253,16 +273,12 @@
 - 이미지 제작 PoissonScatter
 - 이미지 제작 Source
 - 이미지 제작 Text
-- 이미지 제작 UE 편집 모드
+- 이미지 제작 TextureExport
 - 이미지 제작 Voronoi
-- 이미지 제작 표준 IR과 A/B 규약
-- 이미지 제작 texture2d와 texture_set
-- 이미지 제작 캔버스와 출력 설정
-- 이미지 제작 조합 파이프라인
 
 ## 인프라
 
-### 완료 (26)
+### 완료 (32)
 
 - 엔진 기초 Engine List
 - 기초 조작 ActorSelectionTransform
@@ -285,34 +301,16 @@
 - 기초 조작 PIE ParamsNetMode
 - 기초 조작 PIE PauseResumeLateJoin
 - 기초 조작 PIE PlayFromHere
-- 기초 조작 PIE SIE
-- 기초 조작 PIE StartStop
-- 기초 조작 PIE WorldLifecycle
-- 기초 조작 ScreenshotHighRes
-- 기초 조작 WorldSettings
-
-### 개발 중 (6)
-
-- 기초 조작 SourceControl
 - 기초 조작 PIE PlayMenuNetMode
 - 기초 조작 PIE PlayMenuPlayerLocation
 - 기초 조작 PIE PlayMenuPreview
 - 기초 조작 PIE PlayMenuQuickLaunch
 - 기초 조작 PIE PlayMenuViewport
-
-### 계획 중 (12)
-
-- 기초 조작 ShaderCompile
-- 기초 조작 Toolchain Archive
-- 기초 조작 Toolchain BuildCookRun
-- 기초 조작 Toolchain BuildGraphCook
-- 기초 조작 Toolchain CookCommandLine
-- 기초 조작 Toolchain CookOnTheFly
-- 기초 조작 Toolchain CookParamsManifest
-- 기초 조작 Toolchain DeployRun
-- 기초 조작 Toolchain GlobalShaderCook
-- 기초 조작 Toolchain Package
-- 기초 조작 Toolchain RunUAT
-- 기초 조작 Toolchain Stage
+- 기초 조작 PIE SIE
+- 기초 조작 PIE StartStop
+- 기초 조작 PIE WorldLifecycle
+- 기초 조작 ScreenshotHighRes
+- 기초 조작 SourceControl
+- 기초 조작 WorldSettings
 
 > 이 로드맵은 프로젝트 표시 이름만 나열하며, 구체적인 진행 데이터는 최신 소재 수집 스냅샷을 따릅니다.

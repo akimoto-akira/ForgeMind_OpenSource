@@ -28,7 +28,10 @@ public sealed class BasicOps_ActorSelectionTransform : ITestCase
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-12-05 no IR to diff; this case drives actor selection and transforms in the current level and creates no asset, so the visual pass is recorded here instead of a VerifyIrSnapshot baseline
-        const string actorName = "BasicOps_Actor_A";
+        // Use a distinct name: the previous case deletes BasicOps_Actor_A and
+        // UE keeps the old name reserved while the actor is pending kill, so
+        // re-spawning that exact name would collide in the level package.
+        const string actorName = "BasicOps_Sel_A";
 
         StepOk(ctx, EditorCall(ctx, "spawn_actor", new
         {
@@ -36,13 +39,13 @@ public sealed class BasicOps_ActorSelectionTransform : ITestCase
             name = actorName,
             location = new[] { 0.0, 0.0, 0.0 },
             rotation = new[] { 0.0, 0.0, 0.0 },
-        }), "spawned", "spawn_actor BasicOps_Actor_A");
+        }), "spawned", "spawn_actor BasicOps_Sel_A");
 
         StepOk(ctx, EditorCall(ctx, "get_selected_level_actors", new { }),
             "found", "get_selected_level_actors");
 
         StepOk(ctx, EditorCall(ctx, "set_selected_level_actors", new { names = new[] { actorName } }),
-            "set", "set_selected_level_actors BasicOps_Actor_A");
+            "set", "set_selected_level_actors BasicOps_Sel_A");
 
         StepOk(ctx, EditorCall(ctx, "clear_actor_selection", new { }),
             "cleared", "clear_actor_selection");
@@ -53,14 +56,14 @@ public sealed class BasicOps_ActorSelectionTransform : ITestCase
             location = new[] { 1.0, 2.0, 3.0 },
             rotation = new[] { 0.0, 0.0, 90.0 },
             scale = new[] { 1.0, 1.0, 1.0 },
-        }), "set", "set_actor_transform BasicOps_Actor_A");
+        }), "set", "set_actor_transform BasicOps_Sel_A");
 
         StepOk(ctx, EditorCall(ctx, "set_component_transform", new
         {
             name = actorName,
             component = "RootComponent",
             location = new[] { 0.0, 0.0, 0.0 },
-        }), "set", "set_component_transform BasicOps_Actor_A");
+        }), "set", "set_component_transform BasicOps_Sel_A");
 
         await Task.CompletedTask;
     }

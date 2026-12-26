@@ -1,27 +1,27 @@
 # ForgeMind 開發路線圖
 
-本路線圖展示 ForgeMind 資產生成能力的開發進度，按領域與狀態分組，隨開發進展持續更新。資料來源：Step 3 素材快照（2026-12-07 執行）。
+本路線圖展示 ForgeMind 資產生成能力的開發進度，按領域與狀態分組，隨開發進展持續更新。資料來源：Step 3 素材快照（2026-12-21 執行）。
 
 ## 總覽
 
 | 狀態 | 數量 |
 | --- | ---: |
-| 已完成 | 173 |
-| 開發中 | 6 |
-| 計劃中 | 72 |
-| 合計 | 251 |
+| 已完成 | 211 |
+| 開發中 | 17 |
+| 計劃中 | 21 |
+| 合計 | 249 |
 
 ## 按領域瀏覽
 
 | 領域 | 已完成 | 開發中 | 計劃中 |
 | --- | ---: | ---: | ---: |
 | 藍圖 | 73 | 0 | 0 |
-| 材質 | 55 | 0 | 0 |
+| 材質 | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| 人物建模 | 0 | 0 | 19 |
-| 硬表面建模 | 0 | 0 | 19 |
-| 圖片製作 | 0 | 0 | 22 |
-| 基礎設施 | 26 | 6 | 12 |
+| 人物建模 | 0 | 0 | 20 |
+| 硬表面建模 | 6 | 17 | 0 |
+| 圖片製作 | 26 | 0 | 0 |
+| 基礎設施 | 32 | 0 | 0 |
 
 ## 藍圖
 
@@ -161,6 +161,10 @@
 - 材質 Material VolumeCloud
 - 材質 Material WorldPosition
 
+### 計劃中（1）
+
+- 材質與外觀 跨域串接
+
 ## UMG
 
 ### 已完成（19）
@@ -187,7 +191,7 @@
 
 ## 人物建模
 
-### 計劃中（19）
+### 計劃中（20）
 
 - 人物建模 下頜、頰與耳
 - 人物建模 體形檔案與激素分量
@@ -199,6 +203,7 @@
 - 人物建模 對稱與不對稱
 - 人物建模 度量反解與實測
 - 人物建模 手臂與手
+- 人物建模 材質寫實與氛圍
 - 人物建模 眼部
 - 人物建模 種族重心與膚色
 - 人物建模 胸部與性別特徵
@@ -211,39 +216,54 @@
 
 ## 硬表面建模
 
-### 計劃中（19）
+### 已完成（6）
 
-- 硬表面 UE 編輯模式
-- 硬表面 array
-- 硬表面 bevel
-- 硬表面 boolean
-- 硬表面 bridge
-- 硬表面 canonical IR 與 A/B 口徑
-- 硬表面 create
-- 硬表面 deform
-- 硬表面 extrude
-- 硬表面 inset
-- 硬表面 loop_cut
-- 硬表面 merge
-- 硬表面 mirror
-- 硬表面 solidify
-- 硬表面 subdivide
-- 硬表面 transform
-- 硬表面 基元與 StaticMesh
-- 硬表面 流水線宣告
-- 硬表面 組合流水線
+- 硬表面 Modeling EditMode
+- 硬表面 Modeling IrAb
+- 硬表面 Modeling Placement
+- 硬表面 Modeling PrimitiveBasic
+- 硬表面 Modeling PrimitiveEngineering
+- 硬表面 Modeling UVNormals
+
+### 開發中（17）
+
+- 硬表面 Modeling Array
+- 硬表面 Modeling Bevel
+- 硬表面 Modeling Boolean
+- 硬表面 Modeling Combo
+- 硬表面 Modeling Assets
+- 硬表面 Modeling CurveSweep
+- 硬表面 Modeling ExtrudeInset
+- 硬表面 Modeling MeshProcess
+- 硬表面 Modeling PrimitiveProfile
+- 硬表面 Modeling Query
+- 硬表面 Modeling Scene
+- 硬表面 Modeling ShellSubdiv
+- 硬表面 Modeling SpaceConstraint
+- 硬表面 Modeling Deform
+- 硬表面 Modeling Material
+- 硬表面 Modeling Mirror
+- 硬表面 Modeling Transform
 
 ## 圖片製作
 
-### 計劃中（22）
+### 已完成（26）
 
+- 圖片製作 AssetTypes
+- 圖片製作 BarSliderTextures
 - 圖片製作 Blend
+- 圖片製作 CanonicalIr
+- 圖片製作 CanvasOutput
 - 圖片製作 ChannelPack
+- 圖片製作 CombinedPipeline
+- 圖片製作 ContainerInputTextures
+- 圖片製作 ControlStateTextures
 - 圖片製作 DrawEllipse
 - 圖片製作 DrawLine
 - 圖片製作 DrawPolygon
 - 圖片製作 DrawRect
 - 圖片製作 DrawTriangle
+- 圖片製作 EditorMode
 - 圖片製作 FillRect
 - 圖片製作 Gradient
 - 圖片製作 HeightField
@@ -253,16 +273,12 @@
 - 圖片製作 PoissonScatter
 - 圖片製作 Source
 - 圖片製作 Text
-- 圖片製作 UE 編輯模式
+- 圖片製作 TextureExport
 - 圖片製作 Voronoi
-- 圖片製作 canonical IR 與 A/B 口徑
-- 圖片製作 texture2d 與 texture_set
-- 圖片製作 畫布與輸出設定
-- 圖片製作 組合流水線
 
 ## 基礎設施
 
-### 已完成（26）
+### 已完成（32）
 
 - 引擎基礎 Engine List
 - 基礎操作 ActorSelectionTransform
@@ -285,34 +301,16 @@
 - 基礎操作 PIE ParamsNetMode
 - 基礎操作 PIE PauseResumeLateJoin
 - 基礎操作 PIE PlayFromHere
-- 基礎操作 PIE SIE
-- 基礎操作 PIE StartStop
-- 基礎操作 PIE WorldLifecycle
-- 基礎操作 ScreenshotHighRes
-- 基礎操作 WorldSettings
-
-### 開發中（6）
-
-- 基礎操作 SourceControl
 - 基礎操作 PIE PlayMenuNetMode
 - 基礎操作 PIE PlayMenuPlayerLocation
 - 基礎操作 PIE PlayMenuPreview
 - 基礎操作 PIE PlayMenuQuickLaunch
 - 基礎操作 PIE PlayMenuViewport
-
-### 計劃中（12）
-
-- 基礎操作 ShaderCompile
-- 基礎操作 Toolchain Archive
-- 基礎操作 Toolchain BuildCookRun
-- 基礎操作 Toolchain BuildGraphCook
-- 基礎操作 Toolchain CookCommandLine
-- 基礎操作 Toolchain CookOnTheFly
-- 基礎操作 Toolchain CookParamsManifest
-- 基礎操作 Toolchain DeployRun
-- 基礎操作 Toolchain GlobalShaderCook
-- 基礎操作 Toolchain Package
-- 基礎操作 Toolchain RunUAT
-- 基礎操作 Toolchain Stage
+- 基礎操作 PIE SIE
+- 基礎操作 PIE StartStop
+- 基礎操作 PIE WorldLifecycle
+- 基礎操作 ScreenshotHighRes
+- 基礎操作 SourceControl
+- 基礎操作 WorldSettings
 
 > 本路線圖僅列出項目展示名，具體進度數據以最新素材收集快照為準。

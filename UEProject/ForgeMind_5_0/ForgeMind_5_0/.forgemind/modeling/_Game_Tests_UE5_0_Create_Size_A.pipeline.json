@@ -1,0 +1,57 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/Create_Size_A",
+	"pipeline": [
+		{
+			"op": "create",
+			"primitive": "cube",
+			"size": [ 200, 100, 50 ],
+			"name": "Body"
+		},
+		{
+			"op": "create",
+			"primitive": "cylinder",
+			"radius": 50,
+			"height": 200,
+			"segments": 12,
+			"name": "Trim"
+		},
+		{
+			"op": "face_set",
+			"on": [
+				"Body"
+			],
+			"slot": 0,
+			"name": "BodyFaces"
+		},
+		{
+			"op": "face_set",
+			"on": [
+				"Trim"
+			],
+			"slot": 1,
+			"name": "TrimFaces"
+		},
+		{
+			"op": "uv_project",
+			"method": "box",
+			"layer": 0,
+			"on": [
+				"BodyFaces",
+				"TrimFaces"
+			]
+		},
+		{
+			"op": "face_normals",
+			"on": "TrimFaces"
+		},
+		{
+			"op": "normals",
+			"on": "TrimFaces",
+			"normal": [ 0, 0.69999999999999996, 0.69999999999999996 ],
+			"tangent": [ 1, 0, 0 ],
+			"binormal_sign": 1
+		}
+	],
+	"cacheHash": "f8d65be55a3547c347cf7bba413e380ec4b7d18b"
+}

@@ -1,0 +1,13 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Prim_Box_B",
+	"pipeline": [
+		{
+			"name": "Base",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "e603be70451706661f0fb3636a6a0998a70a7f9a"
+}

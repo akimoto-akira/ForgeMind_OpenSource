@@ -1,0 +1,36 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Bev_Sel_A",
+	"pipeline": [
+		{
+			"location": [ 0, 0, 40 ],
+			"name": "Top",
+			"op": "box",
+			"size": [ 200, 100, 20 ]
+		},
+		{
+			"edges": "top_rim",
+			"on": "Top",
+			"op": "bevel",
+			"segments": 3,
+			"width": 2
+		},
+		{
+			"axis": "z",
+			"height": 300,
+			"name": "Column",
+			"op": "cylinder",
+			"radius": 40,
+			"segments": 16
+		},
+		{
+			"edges": "vertical",
+			"on": "Column",
+			"op": "bevel",
+			"segments": 1,
+			"width": 1
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "10990b25876d5cfe3d7e4026a9843f35d2506652"
+}

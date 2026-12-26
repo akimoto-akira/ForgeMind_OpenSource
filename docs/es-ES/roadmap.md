@@ -1,27 +1,27 @@
 # Hoja de ruta de desarrollo de ForgeMind
 
-Esta hoja de ruta muestra el progreso de las capacidades de generación de assets de ForgeMind, agrupado por dominio y estado, y se actualiza conforme avanza el desarrollo. Fuente de datos: instantánea de materiales del paso 3 (ejecutada el 2026-12-07).
+Esta hoja de ruta muestra el progreso de las capacidades de generación de assets de ForgeMind, agrupado por dominio y estado, y se actualiza conforme avanza el desarrollo. Fuente de datos: instantánea de materiales del paso 3 (ejecutada el 2026-12-21).
 
 ## Resumen
 
 | Estado | Cantidad |
 | --- | ---: |
-| Completado | 173 |
-| En desarrollo | 6 |
-| Planificado | 72 |
-| Total | 251 |
+| Completado | 211 |
+| En desarrollo | 17 |
+| Planificado | 21 |
+| Total | 249 |
 
 ## Por dominio
 
 | Dominio | Completado | En desarrollo | Planificado |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Material | 55 | 0 | 0 |
+| Material | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Modelado de personajes | 0 | 0 | 19 |
-| Modelado de superficies duras | 0 | 0 | 19 |
-| Creación de imágenes | 0 | 0 | 22 |
-| Infraestructura | 26 | 6 | 12 |
+| Modelado de personajes | 0 | 0 | 20 |
+| Modelado de superficies duras | 6 | 17 | 0 |
+| Creación de imágenes | 26 | 0 | 0 |
+| Infraestructura | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 - Material Material VolumeCloud
 - Material Material WorldPosition
 
+### Planificado (1)
+
+- Material y apariencia encadenamiento transversal
+
 ## UMG
 
 ### Completado (19)
@@ -187,7 +191,7 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 
 ## Modelado de personajes
 
-### Planificado (19)
+### Planificado (20)
 
 - Modelado de personajes mandíbula, mejillas y orejas
 - Modelado de personajes perfiles de complexión y proporciones hormonales
@@ -199,6 +203,7 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 - Modelado de personajes simetría y asimetría
 - Modelado de personajes cálculo inverso de medidas y mediciones
 - Modelado de personajes brazos y manos
+- Modelado de personajes realismo material y atmósfera
 - Modelado de personajes ojos
 - Modelado de personajes centroides étnicos y tono de piel
 - Modelado de personajes pecho y caracteres sexuales
@@ -211,39 +216,54 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 
 ## Modelado de superficies duras
 
-### Planificado (19)
+### Completado (6)
 
-- Superficies duras modo de edición de UE
-- Superficies duras array
-- Superficies duras bevel
-- Superficies duras boolean
-- Superficies duras bridge
-- Superficies duras IR canónico y convención A/B
-- Superficies duras create
-- Superficies duras deform
-- Superficies duras extrude
-- Superficies duras inset
-- Superficies duras loop_cut
-- Superficies duras merge
-- Superficies duras mirror
-- Superficies duras solidify
-- Superficies duras subdivide
-- Superficies duras transform
-- Superficies duras primitivas y StaticMesh
-- Superficies duras declaración de canalización
-- Superficies duras canalización combinada
+- Superficies duras Modeling EditMode
+- Superficies duras Modeling IrAb
+- Superficies duras Modeling Placement
+- Superficies duras Modeling PrimitiveBasic
+- Superficies duras Modeling PrimitiveEngineering
+- Superficies duras Modeling UVNormals
+
+### En desarrollo (17)
+
+- Superficies duras Modeling Array
+- Superficies duras Modeling Bevel
+- Superficies duras Modeling Boolean
+- Superficies duras Modeling Combo
+- Superficies duras Modeling Assets
+- Superficies duras Modeling CurveSweep
+- Superficies duras Modeling ExtrudeInset
+- Superficies duras Modeling MeshProcess
+- Superficies duras Modeling PrimitiveProfile
+- Superficies duras Modeling Query
+- Superficies duras Modeling Scene
+- Superficies duras Modeling ShellSubdiv
+- Superficies duras Modeling SpaceConstraint
+- Superficies duras Modeling Deform
+- Superficies duras Modeling Material
+- Superficies duras Modeling Mirror
+- Superficies duras Modeling Transform
 
 ## Creación de imágenes
 
-### Planificado (22)
+### Completado (26)
 
+- Creación de imágenes AssetTypes
+- Creación de imágenes BarSliderTextures
 - Creación de imágenes Blend
+- Creación de imágenes CanonicalIr
+- Creación de imágenes CanvasOutput
 - Creación de imágenes ChannelPack
+- Creación de imágenes CombinedPipeline
+- Creación de imágenes ContainerInputTextures
+- Creación de imágenes ControlStateTextures
 - Creación de imágenes DrawEllipse
 - Creación de imágenes DrawLine
 - Creación de imágenes DrawPolygon
 - Creación de imágenes DrawRect
 - Creación de imágenes DrawTriangle
+- Creación de imágenes EditorMode
 - Creación de imágenes FillRect
 - Creación de imágenes Gradient
 - Creación de imágenes HeightField
@@ -253,16 +273,12 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 - Creación de imágenes PoissonScatter
 - Creación de imágenes Source
 - Creación de imágenes Text
-- Creación de imágenes modo de edición de UE
+- Creación de imágenes TextureExport
 - Creación de imágenes Voronoi
-- Creación de imágenes IR canónico y convención A/B
-- Creación de imágenes texture2d y texture_set
-- Creación de imágenes lienzo y ajustes de salida
-- Creación de imágenes canalización combinada
 
 ## Infraestructura
 
-### Completado (26)
+### Completado (32)
 
 - Fundamentos del motor Engine List
 - Operaciones básicas ActorSelectionTransform
@@ -285,34 +301,16 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 - Operaciones básicas PIE ParamsNetMode
 - Operaciones básicas PIE PauseResumeLateJoin
 - Operaciones básicas PIE PlayFromHere
-- Operaciones básicas PIE SIE
-- Operaciones básicas PIE StartStop
-- Operaciones básicas PIE WorldLifecycle
-- Operaciones básicas ScreenshotHighRes
-- Operaciones básicas WorldSettings
-
-### En desarrollo (6)
-
-- Operaciones básicas SourceControl
 - Operaciones básicas PIE PlayMenuNetMode
 - Operaciones básicas PIE PlayMenuPlayerLocation
 - Operaciones básicas PIE PlayMenuPreview
 - Operaciones básicas PIE PlayMenuQuickLaunch
 - Operaciones básicas PIE PlayMenuViewport
-
-### Planificado (12)
-
-- Operaciones básicas ShaderCompile
-- Operaciones básicas Toolchain Archive
-- Operaciones básicas Toolchain BuildCookRun
-- Operaciones básicas Toolchain BuildGraphCook
-- Operaciones básicas Toolchain CookCommandLine
-- Operaciones básicas Toolchain CookOnTheFly
-- Operaciones básicas Toolchain CookParamsManifest
-- Operaciones básicas Toolchain DeployRun
-- Operaciones básicas Toolchain GlobalShaderCook
-- Operaciones básicas Toolchain Package
-- Operaciones básicas Toolchain RunUAT
-- Operaciones básicas Toolchain Stage
+- Operaciones básicas PIE SIE
+- Operaciones básicas PIE StartStop
+- Operaciones básicas PIE WorldLifecycle
+- Operaciones básicas ScreenshotHighRes
+- Operaciones básicas SourceControl
+- Operaciones básicas WorldSettings
 
 > Esta hoja de ruta solo enumera los nombres visibles de los proyectos; los datos exactos de progreso siguen la última instantánea de recopilación.

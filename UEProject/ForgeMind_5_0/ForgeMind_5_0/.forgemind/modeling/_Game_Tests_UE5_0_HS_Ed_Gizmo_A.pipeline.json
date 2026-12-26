@@ -1,0 +1,33 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ed_Gizmo_A",
+	"pipeline": [
+		{
+			"name": "Box",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"on": "Box",
+			"op": "move",
+			"x": 50,
+			"y": 0,
+			"z": 0
+		},
+		{
+			"edges": "all",
+			"on": "Box",
+			"op": "bevel",
+			"segments": 1,
+			"width": 2
+		},
+		{
+			"count": 2,
+			"on": "Box",
+			"op": "array",
+			"step": [ 120, 0, 0 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "aa78514082fffa12d2c1dcc1acd25518952d95c5"
+}

@@ -1,0 +1,30 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Mv_RotScale_B",
+	"pipeline": [
+		{
+			"axis": "z",
+			"height": 100,
+			"name": "Col",
+			"op": "cylinder",
+			"radius": 10,
+			"segments": 16
+		},
+		{
+			"on": "Col",
+			"op": "rot",
+			"rx": 90,
+			"ry": 0,
+			"rz": 0
+		},
+		{
+			"on": "Col",
+			"op": "scale",
+			"sx": 2,
+			"sy": 2,
+			"sz": 1
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "0b3fa26d81d8a809f376ebbc76e4abe66ea199df"
+}

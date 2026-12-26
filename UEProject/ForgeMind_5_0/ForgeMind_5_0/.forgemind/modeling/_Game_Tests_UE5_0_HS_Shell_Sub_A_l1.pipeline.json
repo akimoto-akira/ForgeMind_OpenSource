@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Shell_Sub_A_l1",
+	"pipeline": [
+		{
+			"name": "Box",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"crease": true,
+			"levels": 1,
+			"on": "Box",
+			"op": "subsurf"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "6d805ffdc8d3ccbdc8151e4bd82f00279b09cf5e"
+}

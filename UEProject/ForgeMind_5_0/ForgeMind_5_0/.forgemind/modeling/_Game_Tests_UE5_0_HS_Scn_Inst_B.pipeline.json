@@ -1,0 +1,28 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Scn_Inst_B",
+	"pipeline": [
+		{
+			"location": [ -40, 0, 0 ],
+			"name": "EdgeL",
+			"op": "box",
+			"size": [ 4, 4, 180 ]
+		},
+		{
+			"at": [ 40, 0, 0 ],
+			"name": "EdgeR",
+			"op": "inst",
+			"proto": "EdgeL"
+		},
+		{
+			"name": [
+				"EdgeL",
+				"EdgeR"
+			],
+			"op": "group",
+			"path": "mirror"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "7ae714d79b124e943ba0173975acfeb4075c5410"
+}

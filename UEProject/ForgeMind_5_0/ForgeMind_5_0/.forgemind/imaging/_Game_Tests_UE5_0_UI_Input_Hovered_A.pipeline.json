@@ -1,0 +1,37 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Input_Hovered_A",
+	"canvas":
+	{
+		"width": 128,
+		"height": 32,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 128, 32 ],
+			"color": [ 0.080000000000000002, 0.080000000000000002, 0.080000000000000002, 1 ],
+			"name": "Field",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_rect",
+			"rect": [ 0, 0, 128, 32 ],
+			"color": [ 0.69999999999999996, 0.69999999999999996, 0.69999999999999996, 1 ],
+			"thickness": 1,
+			"name": "Outline",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "69bef3c976c85be37120b63c9af30b42",
+	"executor": "forgemind-image-executor-1"
+}

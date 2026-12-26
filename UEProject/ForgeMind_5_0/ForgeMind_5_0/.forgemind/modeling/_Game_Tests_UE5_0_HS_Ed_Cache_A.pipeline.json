@@ -1,0 +1,20 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ed_Cache_A",
+	"pipeline": [
+		{
+			"name": "Box",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"on": "Box",
+			"op": "scale",
+			"sx": 2,
+			"sy": 1,
+			"sz": 1
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "070ce4f7d082041b90660d2f021c38f956263f80"
+}

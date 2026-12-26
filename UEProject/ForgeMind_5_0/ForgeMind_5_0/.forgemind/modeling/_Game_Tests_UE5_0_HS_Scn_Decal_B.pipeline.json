@@ -1,0 +1,27 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Scn_Decal_B",
+	"pipeline": [
+		{
+			"op": "units",
+			"unit": "cm"
+		},
+		{
+			"name": "Crate",
+			"op": "box",
+			"size": [ 50, 20, 60 ]
+		},
+		{
+			"at": [ 0, 10, 30 ],
+			"mode": "foil_sticker",
+			"name": "label",
+			"normal": [ 0, 1, 0 ],
+			"on": "Crate",
+			"op": "decal_anchor",
+			"size": [ 20, 10, 1 ],
+			"up": [ 0, 0, 1 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "2dfc866aceb127a4367fee7ff26a139f8b09be57"
+}

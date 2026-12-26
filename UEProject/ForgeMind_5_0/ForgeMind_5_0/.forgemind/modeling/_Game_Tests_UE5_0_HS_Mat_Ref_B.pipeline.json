@@ -1,0 +1,41 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Mat_Ref_B",
+	"pipeline": [
+		{
+			"axis": "z",
+			"height": 300,
+			"name": "Column",
+			"op": "cylinder",
+			"radius": 40,
+			"segments": 16
+		},
+		{
+			"angle": 45,
+			"margin": 0.01,
+			"on": "Column",
+			"op": "unwrap"
+		},
+		{
+			"alpha": 1,
+			"color": [ 0.59999999999999998, 0.57999999999999996, 0.55000000000000004 ],
+			"double_sided": false,
+			"metallic": 0,
+			"name": "stone",
+			"on": "Column",
+			"op": "mat",
+			"roughness": 0.69999999999999996,
+			"transmission": 0
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"settings":
+	{
+		"material": "/Game/Materials/M_Stone",
+		"material_override":
+		{
+			"1": "/Game/Materials/M_Gold"
+		}
+	},
+	"cacheHash": "300ca2b8c443899c85de7922c924e675939632ed"
+}

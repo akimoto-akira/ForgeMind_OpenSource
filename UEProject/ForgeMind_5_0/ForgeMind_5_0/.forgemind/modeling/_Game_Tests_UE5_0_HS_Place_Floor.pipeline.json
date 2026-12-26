@@ -1,0 +1,12 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Place_Floor",
+	"pipeline": [
+		{
+			"op": "box",
+			"size": [ 600, 600, 20 ],
+			"name": "Floor"
+		}
+	],
+	"cacheHash": "f8252eef50cbdb257c12fa07daf5f2445897b4e6"
+}

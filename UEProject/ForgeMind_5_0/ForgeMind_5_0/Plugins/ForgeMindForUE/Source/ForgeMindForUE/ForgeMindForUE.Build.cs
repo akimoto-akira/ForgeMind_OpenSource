@@ -72,6 +72,14 @@ public class ForgeMindForUE : ModuleRules
 				"AutomationDriver",
 				// image authoring executor: external Source decode via ImageWrapper
 				"ImageWrapper",
+				// modeling executor: FDynamicMesh3 + geometry operators for the 14 hard-surface ops
+				"GeometryCore",
+				"DynamicMesh",
+				"GeometryAlgorithms",
+				"ModelingOperators",
+				// StaticMesh materialization: FMeshDescription vertex/polygon fill
+				"MeshDescription",
+				"StaticMeshDescription",
 				// add_blueprint_variable: UEdGraphSchema_K2 pin category constants
 				"BlueprintGraph",
 				// instruction-level editor panel: IDetailsView / FPropertyEditorModule

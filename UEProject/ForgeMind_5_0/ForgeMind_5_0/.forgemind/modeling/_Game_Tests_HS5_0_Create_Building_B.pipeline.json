@@ -1,0 +1,24 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/HS5_0/Create_Building_B",
+	"pipeline": [
+		{
+			"op": "create",
+			"primitive": "stair",
+			"size": [ 200, 100, 150 ],
+			"steps": 5
+		},
+		{
+			"op": "create",
+			"primitive": "wall",
+			"size": [ 300, 20, 250 ]
+		},
+		{
+			"op": "create",
+			"primitive": "door_frame",
+			"size": [ 100, 20, 210 ],
+			"thickness": 10
+		}
+	],
+	"cacheHash": "20a7749ee5d2bef37d55cc3246e377f20d4ad838"
+}

@@ -1,0 +1,32 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Export_Alpha_A",
+	"canvas":
+	{
+		"width": 64,
+		"height": 64,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "draw_ellipse",
+			"center": [ 32, 32 ],
+			"radius": [ 20, 20 ],
+			"segments": 32,
+			"color": [ 0.90000000000000002, 0.69999999999999996, 0.20000000000000001, 1 ],
+			"fill": true,
+			"name": "Disc",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "55f851996dec81ee9413cb624f637152",
+	"executor": "forgemind-image-executor-1"
+}

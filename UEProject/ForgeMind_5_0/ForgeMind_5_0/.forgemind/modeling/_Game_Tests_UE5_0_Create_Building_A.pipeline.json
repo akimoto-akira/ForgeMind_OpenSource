@@ -1,0 +1,64 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/Create_Building_A",
+	"pipeline": [
+		{
+			"op": "create",
+			"primitive": "stair",
+			"size": [ 200, 100, 150 ],
+			"steps": 5,
+			"name": "Stair"
+		},
+		{
+			"op": "create",
+			"primitive": "wall",
+			"size": [ 300, 20, 250 ],
+			"name": "Wall"
+		},
+		{
+			"op": "create",
+			"primitive": "door_frame",
+			"size": [ 100, 20, 210 ],
+			"thickness": 10,
+			"name": "DoorFrame"
+		},
+		{
+			"op": "face_set",
+			"on": [
+				"Stair",
+				"Wall"
+			],
+			"slot": 0,
+			"name": "Structure"
+		},
+		{
+			"op": "face_set",
+			"on": [
+				"DoorFrame"
+			],
+			"slot": 1,
+			"name": "FrameFaces"
+		},
+		{
+			"op": "uv_project",
+			"method": "box",
+			"layer": 0,
+			"on": [
+				"Structure"
+			]
+		},
+		{
+			"op": "face_normals",
+			"on": "FrameFaces"
+		},
+		{
+			"op": "uv_project",
+			"method": "cylinder",
+			"layer": 1,
+			"on": [
+				"FrameFaces"
+			]
+		}
+	],
+	"cacheHash": "20a7749ee5d2bef37d55cc3246e377f20d4ad838"
+}

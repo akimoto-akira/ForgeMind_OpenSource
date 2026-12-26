@@ -1,27 +1,27 @@
 # ForgeMind 開発ロードマップ
 
-このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-12-07 実行）。
+このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-12-21 実行）。
 
 ## 概要
 
 | ステータス | 件数 |
 | --- | ---: |
-| 完了 | 173 |
-| 開発中 | 6 |
-| 計画中 | 72 |
-| 合計 | 251 |
+| 完了 | 211 |
+| 開発中 | 17 |
+| 計画中 | 21 |
+| 合計 | 249 |
 
 ## 分野別
 
 | 分野 | 完了 | 開発中 | 計画中 |
 | --- | ---: | ---: | ---: |
 | ブループリント | 73 | 0 | 0 |
-| マテリアル | 55 | 0 | 0 |
+| マテリアル | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| キャラクターモデリング | 0 | 0 | 19 |
-| ハードサーフェスモデリング | 0 | 0 | 19 |
-| 画像制作 | 0 | 0 | 22 |
-| インフラストラクチャ | 26 | 6 | 12 |
+| キャラクターモデリング | 0 | 0 | 20 |
+| ハードサーフェスモデリング | 6 | 17 | 0 |
+| 画像制作 | 26 | 0 | 0 |
+| インフラストラクチャ | 32 | 0 | 0 |
 
 ## ブループリント
 
@@ -161,6 +161,10 @@
 - マテリアル Material VolumeCloud
 - マテリアル Material WorldPosition
 
+### 計画中（1）
+
+- マテリアルと外観 クロスドメイン連結
+
 ## UMG
 
 ### 完了（19）
@@ -187,7 +191,7 @@
 
 ## キャラクターモデリング
 
-### 計画中（19）
+### 計画中（20）
 
 - キャラクターモデリング 顎、頬、耳
 - キャラクターモデリング 体型プロファイルとホルモン量
@@ -199,6 +203,7 @@
 - キャラクターモデリング 対称と非対称
 - キャラクターモデリング 寸法逆算と実測
 - キャラクターモデリング 腕と手
+- キャラクターモデリング マテリアル写実と雰囲気
 - キャラクターモデリング 眼部
 - キャラクターモデリング 人種重心と肌色
 - キャラクターモデリング 胸部と性別特徴
@@ -211,39 +216,54 @@
 
 ## ハードサーフェスモデリング
 
-### 計画中（19）
+### 完了（6）
 
-- ハードサーフェス UE エディットモード
-- ハードサーフェス array
-- ハードサーフェス bevel
-- ハードサーフェス boolean
-- ハードサーフェス bridge
-- ハードサーフェス canonical IR と A/B 口径
-- ハードサーフェス create
-- ハードサーフェス deform
-- ハードサーフェス extrude
-- ハードサーフェス inset
-- ハードサーフェス loop_cut
-- ハードサーフェス merge
-- ハードサーフェス mirror
-- ハードサーフェス solidify
-- ハードサーフェス subdivide
-- ハードサーフェス transform
-- ハードサーフェス プリミティブと StaticMesh
-- ハードサーフェス パイプライン宣言
-- ハードサーフェス 組み合わせパイプライン
+- ハードサーフェス Modeling EditMode
+- ハードサーフェス Modeling IrAb
+- ハードサーフェス Modeling Placement
+- ハードサーフェス Modeling PrimitiveBasic
+- ハードサーフェス Modeling PrimitiveEngineering
+- ハードサーフェス Modeling UVNormals
+
+### 開発中（17）
+
+- ハードサーフェス Modeling Array
+- ハードサーフェス Modeling Bevel
+- ハードサーフェス Modeling Boolean
+- ハードサーフェス Modeling Combo
+- ハードサーフェス Modeling Assets
+- ハードサーフェス Modeling CurveSweep
+- ハードサーフェス Modeling ExtrudeInset
+- ハードサーフェス Modeling MeshProcess
+- ハードサーフェス Modeling PrimitiveProfile
+- ハードサーフェス Modeling Query
+- ハードサーフェス Modeling Scene
+- ハードサーフェス Modeling ShellSubdiv
+- ハードサーフェス Modeling SpaceConstraint
+- ハードサーフェス Modeling Deform
+- ハードサーフェス Modeling Material
+- ハードサーフェス Modeling Mirror
+- ハードサーフェス Modeling Transform
 
 ## 画像制作
 
-### 計画中（22）
+### 完了（26）
 
+- 画像制作 AssetTypes
+- 画像制作 BarSliderTextures
 - 画像制作 Blend
+- 画像制作 CanonicalIr
+- 画像制作 CanvasOutput
 - 画像制作 ChannelPack
+- 画像制作 CombinedPipeline
+- 画像制作 ContainerInputTextures
+- 画像制作 ControlStateTextures
 - 画像制作 DrawEllipse
 - 画像制作 DrawLine
 - 画像制作 DrawPolygon
 - 画像制作 DrawRect
 - 画像制作 DrawTriangle
+- 画像制作 EditorMode
 - 画像制作 FillRect
 - 画像制作 Gradient
 - 画像制作 HeightField
@@ -253,16 +273,12 @@
 - 画像制作 PoissonScatter
 - 画像制作 Source
 - 画像制作 Text
-- 画像制作 UE エディットモード
+- 画像制作 TextureExport
 - 画像制作 Voronoi
-- 画像制作 canonical IR と A/B 口径
-- 画像制作 texture2d と texture_set
-- 画像制作 キャンバスと出力設定
-- 画像制作 組み合わせパイプライン
 
 ## インフラストラクチャ
 
-### 完了（26）
+### 完了（32）
 
 - エンジン基礎 Engine List
 - 基本操作 ActorSelectionTransform
@@ -285,34 +301,16 @@
 - 基本操作 PIE ParamsNetMode
 - 基本操作 PIE PauseResumeLateJoin
 - 基本操作 PIE PlayFromHere
-- 基本操作 PIE SIE
-- 基本操作 PIE StartStop
-- 基本操作 PIE WorldLifecycle
-- 基本操作 ScreenshotHighRes
-- 基本操作 WorldSettings
-
-### 開発中（6）
-
-- 基本操作 SourceControl
 - 基本操作 PIE PlayMenuNetMode
 - 基本操作 PIE PlayMenuPlayerLocation
 - 基本操作 PIE PlayMenuPreview
 - 基本操作 PIE PlayMenuQuickLaunch
 - 基本操作 PIE PlayMenuViewport
-
-### 計画中（12）
-
-- 基本操作 ShaderCompile
-- 基本操作 Toolchain Archive
-- 基本操作 Toolchain BuildCookRun
-- 基本操作 Toolchain BuildGraphCook
-- 基本操作 Toolchain CookCommandLine
-- 基本操作 Toolchain CookOnTheFly
-- 基本操作 Toolchain CookParamsManifest
-- 基本操作 Toolchain DeployRun
-- 基本操作 Toolchain GlobalShaderCook
-- 基本操作 Toolchain Package
-- 基本操作 Toolchain RunUAT
-- 基本操作 Toolchain Stage
+- 基本操作 PIE SIE
+- 基本操作 PIE StartStop
+- 基本操作 PIE WorldLifecycle
+- 基本操作 ScreenshotHighRes
+- 基本操作 SourceControl
+- 基本操作 WorldSettings
 
 > このロードマップはプロジェクトの表示名のみを記載しており、詳細な進捗データは最新の素材収集スナップショットに従います。

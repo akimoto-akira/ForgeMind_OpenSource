@@ -1,0 +1,21 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Place_Geo_B",
+	"pipeline": [
+		{
+			"m": 0,
+			"name": "Floor",
+			"op": "box",
+			"size": [ 600, 600, 20 ]
+		},
+		{
+			"location": [ 0, -400, 125 ],
+			"m": 1,
+			"name": "Wall_N",
+			"op": "box",
+			"size": [ 600, 20, 250 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+	"cacheHash": "149fb7dc6b7dd3a76bbb8b759e482745d4f3d59f"
+}

@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ir_Iso_A",
+	"pipeline": [
+		{
+			"name": "Base",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"location": [ 0, 0, 50 ],
+			"name": "_Cut",
+			"op": "box",
+			"size": [ 40, 40, 40 ]
+		},
+		{
+			"edges": "all",
+			"on": "Base",
+			"op": "bevel",
+			"segments": 2,
+			"width": 4
+		},
+		{
+			"on": "Base",
+			"op": "cut",
+			"target": "_Cut"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "ba0f7bc29fe61e8a946f5884c91445c2e291552c"
+}

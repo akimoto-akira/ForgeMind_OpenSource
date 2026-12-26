@@ -1,0 +1,23 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Arr_Linear_A",
+	"pipeline": [
+		{
+			"axis": "z",
+			"height": 30,
+			"location": [ -90, 0, 55 ],
+			"name": "Rail1",
+			"op": "cylinder",
+			"radius": 2,
+			"segments": 8
+		},
+		{
+			"count": 3,
+			"on": "Rail1",
+			"op": "array",
+			"step": [ 30, 0, 0 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "1813ac24ae866128dac3be6dbbc0ec5ac3912da7"
+}

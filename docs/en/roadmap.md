@@ -1,27 +1,27 @@
 # ForgeMind Development Roadmap
 
-This roadmap shows the development progress of ForgeMind asset generation capabilities, grouped by domain and status, updated as development proceeds. Data source: Step 3 asset snapshot (executed 2026-12-07).
+This roadmap shows the development progress of ForgeMind asset generation capabilities, grouped by domain and status, updated as development proceeds. Data source: Step 3 asset snapshot (executed 2026-12-21).
 
 ## Overview
 
 | Status | Count |
 | --- | ---: |
-| Completed | 173 |
-| In Progress | 6 |
-| Planned | 72 |
-| Total | 251 |
+| Completed | 211 |
+| In Progress | 17 |
+| Planned | 21 |
+| Total | 249 |
 
 ## Browse by Domain
 
 | Domain | Completed | In Progress | Planned |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Material | 55 | 0 | 0 |
+| Material | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Character Modeling | 0 | 0 | 19 |
-| Hard Surface Modeling | 0 | 0 | 19 |
-| Image Creation | 0 | 0 | 22 |
-| Infrastructure | 26 | 6 | 12 |
+| Character Modeling | 0 | 0 | 20 |
+| Hard Surface Modeling | 6 | 17 | 0 |
+| Image Creation | 26 | 0 | 0 |
+| Infrastructure | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 - Material Material VolumeCloud
 - Material Material WorldPosition
 
+### Planned (1)
+
+- Material and Appearance Cross-Domain Chaining
+
 ## UMG
 
 ### Completed (19)
@@ -187,7 +191,7 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 
 ## Character Modeling
 
-### Planned (19)
+### Planned (20)
 
 - Character Modeling Jaw, Cheeks and Ears
 - Character Modeling Body Shape Profiles and Hormone Weights
@@ -199,6 +203,7 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 - Character Modeling Symmetry and Asymmetry
 - Character Modeling Measurement Inversion and Verification
 - Character Modeling Arms and Hands
+- Character Modeling Material Realism and Atmosphere
 - Character Modeling Eyes
 - Character Modeling Ethnic Centroids and Skin Tone
 - Character Modeling Chest and Sex Characteristics
@@ -211,39 +216,54 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 
 ## Hard Surface Modeling
 
-### Planned (19)
+### Completed (6)
 
-- Hard Surface UE Editor Mode
-- Hard Surface array
-- Hard Surface bevel
-- Hard Surface boolean
-- Hard Surface bridge
-- Hard Surface canonical IR and A/B Conventions
-- Hard Surface create
-- Hard Surface deform
-- Hard Surface extrude
-- Hard Surface inset
-- Hard Surface loop_cut
-- Hard Surface merge
-- Hard Surface mirror
-- Hard Surface solidify
-- Hard Surface subdivide
-- Hard Surface transform
-- Hard Surface Primitives and StaticMesh
-- Hard Surface Pipeline Declaration
-- Hard Surface Composite Pipeline
+- Hard Surface Modeling EditMode
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
+- Hard Surface Modeling UVNormals
+
+### In Progress (17)
+
+- Hard Surface Modeling Array
+- Hard Surface Modeling Bevel
+- Hard Surface Modeling Boolean
+- Hard Surface Modeling Combo
+- Hard Surface Modeling Assets
+- Hard Surface Modeling CurveSweep
+- Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling MeshProcess
+- Hard Surface Modeling PrimitiveProfile
+- Hard Surface Modeling Query
+- Hard Surface Modeling Scene
+- Hard Surface Modeling ShellSubdiv
+- Hard Surface Modeling SpaceConstraint
+- Hard Surface Modeling Deform
+- Hard Surface Modeling Material
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Transform
 
 ## Image Creation
 
-### Planned (22)
+### Completed (26)
 
+- Image Creation AssetTypes
+- Image Creation BarSliderTextures
 - Image Creation Blend
+- Image Creation CanonicalIr
+- Image Creation CanvasOutput
 - Image Creation ChannelPack
+- Image Creation CombinedPipeline
+- Image Creation ContainerInputTextures
+- Image Creation ControlStateTextures
 - Image Creation DrawEllipse
 - Image Creation DrawLine
 - Image Creation DrawPolygon
 - Image Creation DrawRect
 - Image Creation DrawTriangle
+- Image Creation EditorMode
 - Image Creation FillRect
 - Image Creation Gradient
 - Image Creation HeightField
@@ -253,16 +273,12 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 - Image Creation PoissonScatter
 - Image Creation Source
 - Image Creation Text
-- Image Creation UE Editor Mode
+- Image Creation TextureExport
 - Image Creation Voronoi
-- Image Creation Canonical IR and A/B Conventions
-- Image Creation Texture2D and texture_set
-- Image Creation Canvas and Output Settings
-- Image Creation Composite Pipeline
 
 ## Infrastructure
 
-### Completed (26)
+### Completed (32)
 
 - Engine Basics Engine List
 - Basic Operations ActorSelectionTransform
@@ -285,34 +301,16 @@ This roadmap shows the development progress of ForgeMind asset generation capabi
 - Basic Operations PIE ParamsNetMode
 - Basic Operations PIE PauseResumeLateJoin
 - Basic Operations PIE PlayFromHere
-- Basic Operations PIE SIE
-- Basic Operations PIE StartStop
-- Basic Operations PIE WorldLifecycle
-- Basic Operations ScreenshotHighRes
-- Basic Operations WorldSettings
-
-### In Progress (6)
-
-- Basic Operations SourceControl
 - Basic Operations PIE PlayMenuNetMode
 - Basic Operations PIE PlayMenuPlayerLocation
 - Basic Operations PIE PlayMenuPreview
 - Basic Operations PIE PlayMenuQuickLaunch
 - Basic Operations PIE PlayMenuViewport
-
-### Planned (12)
-
-- Basic Operations ShaderCompile
-- Basic Operations Toolchain Archive
-- Basic Operations Toolchain BuildCookRun
-- Basic Operations Toolchain BuildGraphCook
-- Basic Operations Toolchain CookCommandLine
-- Basic Operations Toolchain CookOnTheFly
-- Basic Operations Toolchain CookParamsManifest
-- Basic Operations Toolchain DeployRun
-- Basic Operations Toolchain GlobalShaderCook
-- Basic Operations Toolchain Package
-- Basic Operations Toolchain RunUAT
-- Basic Operations Toolchain Stage
+- Basic Operations PIE SIE
+- Basic Operations PIE StartStop
+- Basic Operations PIE WorldLifecycle
+- Basic Operations ScreenshotHighRes
+- Basic Operations SourceControl
+- Basic Operations WorldSettings
 
 > This roadmap lists display names only; exact progress data follows the latest asset collection snapshot.

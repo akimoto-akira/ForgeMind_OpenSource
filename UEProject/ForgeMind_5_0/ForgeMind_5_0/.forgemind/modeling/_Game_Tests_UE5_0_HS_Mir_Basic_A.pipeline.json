@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Mir_Basic_A",
+	"pipeline": [
+		{
+			"location": [ 50, 0, 30 ],
+			"name": "Wing",
+			"op": "box",
+			"size": [ 40, 20, 60 ]
+		},
+		{
+			"axis": "x",
+			"on": "Wing",
+			"op": "mirror"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "093d0212ba1e6712bff92dc4c35f3c35822ad1fe"
+}

@@ -1,0 +1,37 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Btn_Pressed_A",
+	"canvas":
+	{
+		"width": 128,
+		"height": 64,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 128, 64 ],
+			"color": [ 0.10000000000000001, 0.20000000000000001, 0.40000000000000002, 1 ],
+			"name": "Face",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_rect",
+			"rect": [ 0, 0, 128, 64 ],
+			"color": [ 1, 1, 1, 1 ],
+			"thickness": 2,
+			"name": "Edge",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "b59256891c963e112010553c5987511a",
+	"executor": "forgemind-image-executor-1"
+}

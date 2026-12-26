@@ -1,0 +1,11 @@
+{
+	"assetType": "level_placement",
+	"path": "/Game/Tests/UE5_0/HS_Place_Del_A",
+	"placements": [
+		{
+			"mesh": "/Game/Tests/UE5_0/HS_Place_Geo_A",
+			"location": [ 0, 0, 0 ]
+		}
+	],
+	"cacheHash": ""
+}

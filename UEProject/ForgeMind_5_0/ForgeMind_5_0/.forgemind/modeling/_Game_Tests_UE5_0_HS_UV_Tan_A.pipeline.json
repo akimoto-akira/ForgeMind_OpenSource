@@ -1,0 +1,35 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_UV_Tan_A",
+	"pipeline": [
+		{
+			"axis": "z",
+			"height": 100,
+			"name": "Column",
+			"op": "cylinder",
+			"radius": 30,
+			"segments": 24
+		},
+		{
+			"angle": 45,
+			"margin": 0.01,
+			"on": "Column",
+			"op": "unwrap"
+		},
+		{
+			"angle": 35,
+			"on": "Column",
+			"op": "smooth",
+			"weighted": true
+		},
+		{
+			"axis": "z",
+			"mode": "radial",
+			"on": "Column",
+			"op": "tangents",
+			"origin": [ 0, 0, 0 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "d05a969a58186f083ff10ed1b44931664b27a65f"
+}

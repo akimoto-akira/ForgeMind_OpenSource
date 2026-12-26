@@ -1,0 +1,26 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Msh_Load_A",
+	"pipeline": [
+		{
+			"name": "Bracket",
+			"op": "load",
+			"path": "Meshes/Bracket.glb",
+			"yup": true
+		},
+		{
+			"edges": "sharp",
+			"on": "Bracket",
+			"op": "bevel",
+			"segments": 1,
+			"width": 2
+		},
+		{
+			"on": "Bracket",
+			"op": "decimate",
+			"ratio": 0.5
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "891df10bbed2b86c2a2d3d0a6fe3ee65f51e6068"
+}

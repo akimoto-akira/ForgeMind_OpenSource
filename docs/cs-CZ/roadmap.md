@@ -1,27 +1,27 @@
 # Plán vývoje ForgeMind
 
-Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-12-07).
+Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-12-21).
 
 ## Přehled
 
 | Stav | Počet |
 | --- | ---: |
-| Dokončeno | 173 |
-| Ve vývoji | 6 |
-| Plánováno | 72 |
-| Celkem | 251 |
+| Dokončeno | 211 |
+| Ve vývoji | 17 |
+| Plánováno | 21 |
+| Celkem | 249 |
 
 ## Podle oblastí
 
 | Oblast | Dokončeno | Ve vývoji | Plánováno |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Materiál | 55 | 0 | 0 |
+| Materiál | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Modelování postav | 0 | 0 | 19 |
-| Modelování hard surface | 0 | 0 | 19 |
-| Tvorba obrázků | 0 | 0 | 22 |
-| Infrastruktura | 26 | 6 | 12 |
+| Modelování postav | 0 | 0 | 20 |
+| Modelování hard surface | 6 | 17 | 0 |
+| Tvorba obrázků | 26 | 0 | 0 |
+| Infrastruktura | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 - Materiál Material VolumeCloud
 - Materiál Material WorldPosition
 
+### Plánováno (1)
+
+- Materiál a vzhled průřezové propojení
+
 ## UMG
 
 ### Dokončeno (19)
@@ -187,7 +191,7 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 
 ## Modelování postav
 
-### Plánováno (19)
+### Plánováno (20)
 
 - Modelování postav čelist, tváře a uši
 - Modelování postav profily postavy a hormonální podíly
@@ -199,6 +203,7 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 - Modelování postav symetrie a asymetrie
 - Modelování postav zpětný výpočet měr a měření
 - Modelování postav paže a ruce
+- Modelování postav materiálová realističnost a atmosféra
 - Modelování postav oči
 - Modelování postav etnické centroidy a odstín pleti
 - Modelování postav hrudník a pohlavní znaky
@@ -211,39 +216,54 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 
 ## Modelování hard surface
 
-### Plánováno (19)
+### Dokončeno (6)
 
-- Hard Surface režim úprav v UE
-- Hard Surface array
-- Hard Surface bevel
-- Hard Surface boolean
-- Hard Surface bridge
-- Hard Surface kanonický IR a konvence A/B
-- Hard Surface create
-- Hard Surface deform
-- Hard Surface extrude
-- Hard Surface inset
-- Hard Surface loop_cut
-- Hard Surface merge
-- Hard Surface mirror
-- Hard Surface solidify
-- Hard Surface subdivide
-- Hard Surface transform
-- Hard Surface primitiva a StaticMesh
-- Hard Surface deklarace pipeline
-- Hard Surface kombinovaná pipeline
+- Hard Surface Modeling EditMode
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
+- Hard Surface Modeling UVNormals
+
+### Ve vývoji (17)
+
+- Hard Surface Modeling Array
+- Hard Surface Modeling Bevel
+- Hard Surface Modeling Boolean
+- Hard Surface Modeling Combo
+- Hard Surface Modeling Assets
+- Hard Surface Modeling CurveSweep
+- Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling MeshProcess
+- Hard Surface Modeling PrimitiveProfile
+- Hard Surface Modeling Query
+- Hard Surface Modeling Scene
+- Hard Surface Modeling ShellSubdiv
+- Hard Surface Modeling SpaceConstraint
+- Hard Surface Modeling Deform
+- Hard Surface Modeling Material
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Transform
 
 ## Tvorba obrázků
 
-### Plánováno (22)
+### Dokončeno (26)
 
+- Tvorba obrázků AssetTypes
+- Tvorba obrázků BarSliderTextures
 - Tvorba obrázků Blend
+- Tvorba obrázků CanonicalIr
+- Tvorba obrázků CanvasOutput
 - Tvorba obrázků ChannelPack
+- Tvorba obrázků CombinedPipeline
+- Tvorba obrázků ContainerInputTextures
+- Tvorba obrázků ControlStateTextures
 - Tvorba obrázků DrawEllipse
 - Tvorba obrázků DrawLine
 - Tvorba obrázků DrawPolygon
 - Tvorba obrázků DrawRect
 - Tvorba obrázků DrawTriangle
+- Tvorba obrázků EditorMode
 - Tvorba obrázků FillRect
 - Tvorba obrázků Gradient
 - Tvorba obrázků HeightField
@@ -253,16 +273,12 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 - Tvorba obrázků PoissonScatter
 - Tvorba obrázků Source
 - Tvorba obrázků Text
-- Tvorba obrázků režim úprav v UE
+- Tvorba obrázků TextureExport
 - Tvorba obrázků Voronoi
-- Tvorba obrázků kanonický IR a konvence A/B
-- Tvorba obrázků texture2d a texture_set
-- Tvorba obrázků plátno a nastavení výstupu
-- Tvorba obrázků kombinovaná pipeline
 
 ## Infrastruktura
 
-### Dokončeno (26)
+### Dokončeno (32)
 
 - Základy enginu Engine List
 - Základní operace ActorSelectionTransform
@@ -285,34 +301,16 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 - Základní operace PIE ParamsNetMode
 - Základní operace PIE PauseResumeLateJoin
 - Základní operace PIE PlayFromHere
-- Základní operace PIE SIE
-- Základní operace PIE StartStop
-- Základní operace PIE WorldLifecycle
-- Základní operace ScreenshotHighRes
-- Základní operace WorldSettings
-
-### Ve vývoji (6)
-
-- Základní operace SourceControl
 - Základní operace PIE PlayMenuNetMode
 - Základní operace PIE PlayMenuPlayerLocation
 - Základní operace PIE PlayMenuPreview
 - Základní operace PIE PlayMenuQuickLaunch
 - Základní operace PIE PlayMenuViewport
-
-### Plánováno (12)
-
-- Základní operace ShaderCompile
-- Základní operace Toolchain Archive
-- Základní operace Toolchain BuildCookRun
-- Základní operace Toolchain BuildGraphCook
-- Základní operace Toolchain CookCommandLine
-- Základní operace Toolchain CookOnTheFly
-- Základní operace Toolchain CookParamsManifest
-- Základní operace Toolchain DeployRun
-- Základní operace Toolchain GlobalShaderCook
-- Základní operace Toolchain Package
-- Základní operace Toolchain RunUAT
-- Základní operace Toolchain Stage
+- Základní operace PIE SIE
+- Základní operace PIE StartStop
+- Základní operace PIE WorldLifecycle
+- Základní operace ScreenshotHighRes
+- Základní operace SourceControl
+- Základní operace WorldSettings
 
 > Tento plán uvádí pouze zobrazované názvy projektů; přesná data o postupu vycházejí z nejnovějšího snímku sběru materiálů.

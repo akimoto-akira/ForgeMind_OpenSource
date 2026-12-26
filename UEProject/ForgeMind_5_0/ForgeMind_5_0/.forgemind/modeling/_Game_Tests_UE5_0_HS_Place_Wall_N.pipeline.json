@@ -1,0 +1,12 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Place_Wall_N",
+	"pipeline": [
+		{
+			"op": "box",
+			"size": [ 600, 20, 250 ],
+			"name": "Wall_N"
+		}
+	],
+	"cacheHash": "45841a88756388f07eacc6dfe908141dc64e1316"
+}

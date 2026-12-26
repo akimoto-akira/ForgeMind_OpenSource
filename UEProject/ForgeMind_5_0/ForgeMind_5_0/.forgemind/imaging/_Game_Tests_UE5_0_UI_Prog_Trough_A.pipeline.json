@@ -1,0 +1,29 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Prog_Trough_A",
+	"canvas":
+	{
+		"width": 256,
+		"height": 32,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 256, 32 ],
+			"color": [ 0.10000000000000001, 0.10000000000000001, 0.10000000000000001, 1 ],
+			"name": "Trough",
+			"stepId": "step-1"
+		}
+	],
+	"cacheHash": "d1ac958103a196028707953e7b0b10c8",
+	"executor": "forgemind-image-executor-1"
+}

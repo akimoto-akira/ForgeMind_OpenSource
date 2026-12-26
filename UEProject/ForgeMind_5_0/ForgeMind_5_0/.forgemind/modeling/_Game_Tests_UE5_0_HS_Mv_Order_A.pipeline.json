@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Mv_Order_A",
+	"pipeline": [
+		{
+			"name": "Body",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"location": [ 120, 0, 0 ],
+			"name": "_Cut",
+			"op": "box",
+			"size": [ 40, 40, 40 ]
+		},
+		{
+			"on": "_Cut",
+			"op": "move",
+			"x": -120,
+			"y": 0,
+			"z": 0
+		},
+		{
+			"on": "Body",
+			"op": "cut",
+			"target": "_Cut"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "d733e7b78c7c0844621824ffc38c671eefcd5362"
+}

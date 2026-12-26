@@ -1,0 +1,40 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ext_Order_B",
+	"pipeline": [
+		{
+			"name": "Housing",
+			"op": "box",
+			"size": [ 100, 100, 20 ]
+		},
+		{
+			"depth": 20,
+			"faces": "top",
+			"on": "Housing",
+			"op": "extrude"
+		},
+		{
+			"edges": "all",
+			"on": "Housing",
+			"op": "bevel",
+			"segments": 2,
+			"width": 2
+		},
+		{
+			"axis": "z",
+			"height": 80,
+			"location": [ 0, 0, 40 ],
+			"name": "_Hole",
+			"op": "cylinder",
+			"radius": 10,
+			"segments": 12
+		},
+		{
+			"on": "Housing",
+			"op": "cut",
+			"target": "_Hole"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "959ed6f3d87115396f0475d91fd81f7a1f33619b"
+}

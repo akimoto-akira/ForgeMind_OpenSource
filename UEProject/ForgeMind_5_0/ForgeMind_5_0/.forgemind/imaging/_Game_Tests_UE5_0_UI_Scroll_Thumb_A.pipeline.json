@@ -1,0 +1,38 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Scroll_Thumb_A",
+	"canvas":
+	{
+		"width": 16,
+		"height": 32,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 16, 32 ],
+			"color": [ 0.59999999999999998, 0.59999999999999998, 0.59999999999999998, 1 ],
+			"name": "Body",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_line",
+			"from": [ 2, 2 ],
+			"to": [ 2, 30 ],
+			"color": [ 1, 1, 1, 1 ],
+			"thickness": 1,
+			"name": "Highlight",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "3580e0625dc698c6af1d5c4c2be9d129",
+	"executor": "forgemind-image-executor-1"
+}

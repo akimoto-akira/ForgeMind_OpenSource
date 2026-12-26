@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Decl_Src_A_Mod",
+	"pipeline": [
+		{
+			"edges": "sharp",
+			"on": "Base",
+			"op": "bevel",
+			"segments": 1,
+			"width": 2
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"settings":
+	{
+		"source": "/Game/Tests/UE5_0/HS_Decl_Src_A"
+	},
+	"cacheHash": "81d1e768d5a96ac301a8b6434a716f80e3e37255"
+}

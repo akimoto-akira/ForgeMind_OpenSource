@@ -45,6 +45,11 @@ public sealed class BasicOps_AssetQueryAndLoad : ITestCase
 
         BlueprintTestHelper.VerifyIrSnapshot(ctx, assetPath);
 
+        // This case creates the asset but never saves it. Release the in-memory
+        // asset so the next case (Asset Save) can create the same path fresh.
+        StepOk(ctx, EditorCall(ctx, "delete_asset", new { path = assetPath }),
+            "deleted", "delete_asset BasicOps_Asset_A after query");
+
         await Task.CompletedTask;
     }
 }

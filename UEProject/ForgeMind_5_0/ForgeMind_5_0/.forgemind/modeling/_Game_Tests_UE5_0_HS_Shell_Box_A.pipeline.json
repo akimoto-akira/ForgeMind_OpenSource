@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Shell_Box_A",
+	"pipeline": [
+		{
+			"name": "Floor",
+			"op": "box",
+			"size": [ 1000, 800, 10 ]
+		},
+		{
+			"on": "Floor",
+			"op": "shell",
+			"open_top": true,
+			"thickness": 10
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "6df3e0a5ae3aac78c56569f6e062461022d94fe9"
+}

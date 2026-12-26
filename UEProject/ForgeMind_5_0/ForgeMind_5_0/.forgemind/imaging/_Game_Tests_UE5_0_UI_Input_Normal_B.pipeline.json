@@ -1,0 +1,37 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Input_Normal_B",
+	"canvas":
+	{
+		"width": 128,
+		"height": 32,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 128, 32 ],
+			"color": [ 0.080000000000000002, 0.080000000000000002, 0.080000000000000002, 1 ],
+			"name": "Field",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_rect",
+			"rect": [ 0, 0, 128, 32 ],
+			"color": [ 0.5, 0.5, 0.5, 1 ],
+			"thickness": 1,
+			"name": "Outline",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "4e3cb6c52f6a95ab84a14bcd6b269dde",
+	"executor": "forgemind-image-executor-1"
+}

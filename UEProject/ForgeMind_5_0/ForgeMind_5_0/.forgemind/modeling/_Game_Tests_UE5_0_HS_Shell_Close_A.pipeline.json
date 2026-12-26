@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Shell_Close_A",
+	"pipeline": [
+		{
+			"name": "Crate",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"on": "Crate",
+			"op": "shell",
+			"open_top": false,
+			"thickness": 5
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "6d805ffdc8d3ccbdc8151e4bd82f00279b09cf5e"
+}

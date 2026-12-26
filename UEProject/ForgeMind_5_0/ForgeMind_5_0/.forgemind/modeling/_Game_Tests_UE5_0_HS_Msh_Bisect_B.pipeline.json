@@ -1,0 +1,20 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Msh_Bisect_B",
+	"pipeline": [
+		{
+			"name": "Block",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"clear_inner": false,
+			"normal": [ 0, 0, 1 ],
+			"offset": 0,
+			"on": "Block",
+			"op": "bisect"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "3609a995acec2e24baf838ad0906a066c2e65af4"
+}

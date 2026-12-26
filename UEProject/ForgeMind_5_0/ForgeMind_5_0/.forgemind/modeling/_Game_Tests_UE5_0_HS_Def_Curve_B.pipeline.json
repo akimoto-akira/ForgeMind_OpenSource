@@ -1,0 +1,33 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Def_Curve_B",
+	"pipeline": [
+		{
+			"name": "Spine",
+			"op": "bezier",
+			"points": [
+				[ -100, 0, 0 ],
+				[ 0, 20, 20 ],
+				[ 100, 0, 0 ]
+			],
+			"segs": 24
+		},
+		{
+			"name": "Strip",
+			"op": "box",
+			"size": [ 40, 10, 4 ]
+		},
+		{
+			"angle": 45,
+			"axis": "x",
+			"factor": 0.5,
+			"on": "Strip",
+			"op": "deform",
+			"path": "Spine",
+			"subdivs": 0,
+			"type": "curve"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "57fd350d9ddbdf7ca1403ac0f8c60ffc76db5f62"
+}

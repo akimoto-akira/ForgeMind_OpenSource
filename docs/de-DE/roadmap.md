@@ -1,27 +1,27 @@
 # ForgeMind – Entwicklungs-Roadmap
 
-Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-12-07).
+Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-12-21).
 
 ## Überblick
 
 | Status | Anzahl |
 | --- | ---: |
-| Abgeschlossen | 173 |
-| In Entwicklung | 6 |
-| Geplant | 72 |
-| Gesamt | 251 |
+| Abgeschlossen | 211 |
+| In Entwicklung | 17 |
+| Geplant | 21 |
+| Gesamt | 249 |
 
 ## Nach Bereichen
 
 | Bereich | Abgeschlossen | In Entwicklung | Geplant |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Material | 55 | 0 | 0 |
+| Material | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Charakter-Modellierung | 0 | 0 | 19 |
-| Hard-Surface-Modellierung | 0 | 0 | 19 |
-| Bilderzeugung | 0 | 0 | 22 |
-| Infrastruktur | 26 | 6 | 12 |
+| Charakter-Modellierung | 0 | 0 | 20 |
+| Hard-Surface-Modellierung | 6 | 17 | 0 |
+| Bilderzeugung | 26 | 0 | 0 |
+| Infrastruktur | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 - Material Material VolumeCloud
 - Material Material WorldPosition
 
+### Geplant (1)
+
+- Material und Erscheinungsbild bereichsübergreifende Verkettung
+
 ## UMG
 
 ### Abgeschlossen (19)
@@ -187,7 +191,7 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 
 ## Charakter-Modellierung
 
-### Geplant (19)
+### Geplant (20)
 
 - Charakter-Modellierung Kiefer, Wangen und Ohren
 - Charakter-Modellierung Körperbauprofile und Hormonanteile
@@ -199,6 +203,7 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 - Charakter-Modellierung Symmetrie und Asymmetrie
 - Charakter-Modellierung Maßrückrechnung und Messung
 - Charakter-Modellierung Arme und Hände
+- Charakter-Modellierung Materialrealismus und Atmosphäre
 - Charakter-Modellierung Augen
 - Charakter-Modellierung Ethnische Zentren und Hautton
 - Charakter-Modellierung Brust und Geschlechtsmerkmale
@@ -211,39 +216,54 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 
 ## Hard-Surface-Modellierung
 
-### Geplant (19)
+### Abgeschlossen (6)
 
-- Hard Surface UE-Editor-Modus
-- Hard Surface array
-- Hard Surface bevel
-- Hard Surface boolean
-- Hard Surface bridge
-- Hard Surface kanonischer IR und A/B-Konvention
-- Hard Surface create
-- Hard Surface deform
-- Hard Surface extrude
-- Hard Surface inset
-- Hard Surface loop_cut
-- Hard Surface merge
-- Hard Surface mirror
-- Hard Surface solidify
-- Hard Surface subdivide
-- Hard Surface transform
-- Hard Surface Primitive und StaticMesh
-- Hard Surface Pipeline-Deklaration
-- Hard Surface kombinierte Pipeline
+- Hard Surface Modeling EditMode
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
+- Hard Surface Modeling UVNormals
+
+### In Entwicklung (17)
+
+- Hard Surface Modeling Array
+- Hard Surface Modeling Bevel
+- Hard Surface Modeling Boolean
+- Hard Surface Modeling Combo
+- Hard Surface Modeling Assets
+- Hard Surface Modeling CurveSweep
+- Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling MeshProcess
+- Hard Surface Modeling PrimitiveProfile
+- Hard Surface Modeling Query
+- Hard Surface Modeling Scene
+- Hard Surface Modeling ShellSubdiv
+- Hard Surface Modeling SpaceConstraint
+- Hard Surface Modeling Deform
+- Hard Surface Modeling Material
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Transform
 
 ## Bilderzeugung
 
-### Geplant (22)
+### Abgeschlossen (26)
 
+- Bilderzeugung AssetTypes
+- Bilderzeugung BarSliderTextures
 - Bilderzeugung Blend
+- Bilderzeugung CanonicalIr
+- Bilderzeugung CanvasOutput
 - Bilderzeugung ChannelPack
+- Bilderzeugung CombinedPipeline
+- Bilderzeugung ContainerInputTextures
+- Bilderzeugung ControlStateTextures
 - Bilderzeugung DrawEllipse
 - Bilderzeugung DrawLine
 - Bilderzeugung DrawPolygon
 - Bilderzeugung DrawRect
 - Bilderzeugung DrawTriangle
+- Bilderzeugung EditorMode
 - Bilderzeugung FillRect
 - Bilderzeugung Gradient
 - Bilderzeugung HeightField
@@ -253,16 +273,12 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 - Bilderzeugung PoissonScatter
 - Bilderzeugung Source
 - Bilderzeugung Text
-- Bilderzeugung UE-Editor-Modus
+- Bilderzeugung TextureExport
 - Bilderzeugung Voronoi
-- Bilderzeugung kanonischer IR und A/B-Konvention
-- Bilderzeugung texture2d und texture_set
-- Bilderzeugung Canvas und Ausgabeeinstellungen
-- Bilderzeugung kombinierte Pipeline
 
 ## Infrastruktur
 
-### Abgeschlossen (26)
+### Abgeschlossen (32)
 
 - Engine-Grundlagen Engine List
 - Grundoperationen ActorSelectionTransform
@@ -285,34 +301,16 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 - Grundoperationen PIE ParamsNetMode
 - Grundoperationen PIE PauseResumeLateJoin
 - Grundoperationen PIE PlayFromHere
-- Grundoperationen PIE SIE
-- Grundoperationen PIE StartStop
-- Grundoperationen PIE WorldLifecycle
-- Grundoperationen ScreenshotHighRes
-- Grundoperationen WorldSettings
-
-### In Entwicklung (6)
-
-- Grundoperationen SourceControl
 - Grundoperationen PIE PlayMenuNetMode
 - Grundoperationen PIE PlayMenuPlayerLocation
 - Grundoperationen PIE PlayMenuPreview
 - Grundoperationen PIE PlayMenuQuickLaunch
 - Grundoperationen PIE PlayMenuViewport
-
-### Geplant (12)
-
-- Grundoperationen ShaderCompile
-- Grundoperationen Toolchain Archive
-- Grundoperationen Toolchain BuildCookRun
-- Grundoperationen Toolchain BuildGraphCook
-- Grundoperationen Toolchain CookCommandLine
-- Grundoperationen Toolchain CookOnTheFly
-- Grundoperationen Toolchain CookParamsManifest
-- Grundoperationen Toolchain DeployRun
-- Grundoperationen Toolchain GlobalShaderCook
-- Grundoperationen Toolchain Package
-- Grundoperationen Toolchain RunUAT
-- Grundoperationen Toolchain Stage
+- Grundoperationen PIE SIE
+- Grundoperationen PIE StartStop
+- Grundoperationen PIE WorldLifecycle
+- Grundoperationen ScreenshotHighRes
+- Grundoperationen SourceControl
+- Grundoperationen WorldSettings
 
 > Diese Roadmap nennt nur die Anzeigenamen der Projekte; die genauen Fortschrittsdaten folgen der neuesten Materialaufnahme.

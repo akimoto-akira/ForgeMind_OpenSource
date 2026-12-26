@@ -1,27 +1,27 @@
 # Plan rozwoju ForgeMind
 
-Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeMind, pogrupowany według dziedzin i statusów, i jest aktualizowany wraz z rozwojem projektu. Źródło danych: migawka materiałów z kroku 3 (wykonano 2026-12-07).
+Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeMind, pogrupowany według dziedzin i statusów, i jest aktualizowany wraz z rozwojem projektu. Źródło danych: migawka materiałów z kroku 3 (wykonano 2026-12-21).
 
 ## Przegląd
 
 | Status | Liczba |
 | --- | ---: |
-| Ukończone | 173 |
-| W toku | 6 |
-| Planowane | 72 |
-| Razem | 251 |
+| Ukończone | 211 |
+| W toku | 17 |
+| Planowane | 21 |
+| Razem | 249 |
 
 ## Według dziedzin
 
 | Dziedzina | Ukończone | W toku | Planowane |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Materiał | 55 | 0 | 0 |
+| Materiał | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Modelowanie postaci | 0 | 0 | 19 |
-| Modelowanie hard surface | 0 | 0 | 19 |
-| Tworzenie obrazów | 0 | 0 | 22 |
-| Infrastruktura | 26 | 6 | 12 |
+| Modelowanie postaci | 0 | 0 | 20 |
+| Modelowanie hard surface | 6 | 17 | 0 |
+| Tworzenie obrazów | 26 | 0 | 0 |
+| Infrastruktura | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 - Materiał Material VolumeCloud
 - Materiał Material WorldPosition
 
+### Planowane (1)
+
+- Materiał i wygląd łączenie międzydziedzinowe
+
 ## UMG
 
 ### Ukończone (19)
@@ -187,7 +191,7 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 
 ## Modelowanie postaci
 
-### Planowane (19)
+### Planowane (20)
 
 - Modelowanie postaci szczęka, policzki i uszy
 - Modelowanie postaci profile sylwetki i udziały hormonalne
@@ -199,6 +203,7 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 - Modelowanie postaci symetria i asymetria
 - Modelowanie postaci odwrotne wyliczanie wymiarów i pomiary
 - Modelowanie postaci ramiona i dłonie
+- Modelowanie postaci realizm materiałowy i atmosfera
 - Modelowanie postaci oczy
 - Modelowanie postaci centroidy etniczne i odcień skóry
 - Modelowanie postaci klatka piersiowa i cechy płciowe
@@ -211,39 +216,54 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 
 ## Modelowanie hard surface
 
-### Planowane (19)
+### Ukończone (6)
 
-- Hard Surface tryb edycji UE
-- Hard Surface array
-- Hard Surface bevel
-- Hard Surface boolean
-- Hard Surface bridge
-- Hard Surface kanoniczny IR i konwencja A/B
-- Hard Surface create
-- Hard Surface deform
-- Hard Surface extrude
-- Hard Surface inset
-- Hard Surface loop_cut
-- Hard Surface merge
-- Hard Surface mirror
-- Hard Surface solidify
-- Hard Surface subdivide
-- Hard Surface transform
-- Hard Surface prymitywy i StaticMesh
-- Hard Surface deklaracja potoku
-- Hard Surface potok łączony
+- Hard Surface Modeling EditMode
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
+- Hard Surface Modeling UVNormals
+
+### W toku (17)
+
+- Hard Surface Modeling Array
+- Hard Surface Modeling Bevel
+- Hard Surface Modeling Boolean
+- Hard Surface Modeling Combo
+- Hard Surface Modeling Assets
+- Hard Surface Modeling CurveSweep
+- Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling MeshProcess
+- Hard Surface Modeling PrimitiveProfile
+- Hard Surface Modeling Query
+- Hard Surface Modeling Scene
+- Hard Surface Modeling ShellSubdiv
+- Hard Surface Modeling SpaceConstraint
+- Hard Surface Modeling Deform
+- Hard Surface Modeling Material
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Transform
 
 ## Tworzenie obrazów
 
-### Planowane (22)
+### Ukończone (26)
 
+- Tworzenie obrazów AssetTypes
+- Tworzenie obrazów BarSliderTextures
 - Tworzenie obrazów Blend
+- Tworzenie obrazów CanonicalIr
+- Tworzenie obrazów CanvasOutput
 - Tworzenie obrazów ChannelPack
+- Tworzenie obrazów CombinedPipeline
+- Tworzenie obrazów ContainerInputTextures
+- Tworzenie obrazów ControlStateTextures
 - Tworzenie obrazów DrawEllipse
 - Tworzenie obrazów DrawLine
 - Tworzenie obrazów DrawPolygon
 - Tworzenie obrazów DrawRect
 - Tworzenie obrazów DrawTriangle
+- Tworzenie obrazów EditorMode
 - Tworzenie obrazów FillRect
 - Tworzenie obrazów Gradient
 - Tworzenie obrazów HeightField
@@ -253,16 +273,12 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 - Tworzenie obrazów PoissonScatter
 - Tworzenie obrazów Source
 - Tworzenie obrazów Text
-- Tworzenie obrazów tryb edycji UE
+- Tworzenie obrazów TextureExport
 - Tworzenie obrazów Voronoi
-- Tworzenie obrazów kanoniczny IR i konwencja A/B
-- Tworzenie obrazów texture2d i texture_set
-- Tworzenie obrazów kanwa i ustawienia wyjścia
-- Tworzenie obrazów potok łączony
 
 ## Infrastruktura
 
-### Ukończone (26)
+### Ukończone (32)
 
 - Podstawy silnika Engine List
 - Podstawowe operacje ActorSelectionTransform
@@ -285,34 +301,16 @@ Ten plan pokazuje postęp prac nad możliwościami generowania assetów w ForgeM
 - Podstawowe operacje PIE ParamsNetMode
 - Podstawowe operacje PIE PauseResumeLateJoin
 - Podstawowe operacje PIE PlayFromHere
-- Podstawowe operacje PIE SIE
-- Podstawowe operacje PIE StartStop
-- Podstawowe operacje PIE WorldLifecycle
-- Podstawowe operacje ScreenshotHighRes
-- Podstawowe operacje WorldSettings
-
-### W toku (6)
-
-- Podstawowe operacje SourceControl
 - Podstawowe operacje PIE PlayMenuNetMode
 - Podstawowe operacje PIE PlayMenuPlayerLocation
 - Podstawowe operacje PIE PlayMenuPreview
 - Podstawowe operacje PIE PlayMenuQuickLaunch
 - Podstawowe operacje PIE PlayMenuViewport
-
-### Planowane (12)
-
-- Podstawowe operacje ShaderCompile
-- Podstawowe operacje Toolchain Archive
-- Podstawowe operacje Toolchain BuildCookRun
-- Podstawowe operacje Toolchain BuildGraphCook
-- Podstawowe operacje Toolchain CookCommandLine
-- Podstawowe operacje Toolchain CookOnTheFly
-- Podstawowe operacje Toolchain CookParamsManifest
-- Podstawowe operacje Toolchain DeployRun
-- Podstawowe operacje Toolchain GlobalShaderCook
-- Podstawowe operacje Toolchain Package
-- Podstawowe operacje Toolchain RunUAT
-- Podstawowe operacje Toolchain Stage
+- Podstawowe operacje PIE SIE
+- Podstawowe operacje PIE StartStop
+- Podstawowe operacje PIE WorldLifecycle
+- Podstawowe operacje ScreenshotHighRes
+- Podstawowe operacje SourceControl
+- Podstawowe operacje WorldSettings
 
 > Ten plan wymienia wyłącznie nazwy wyświetlane projektów; dokładne dane o postępie pochodzą z najnowszej migawki zbierania materiałów.

@@ -1,0 +1,20 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Bev_All_A",
+	"pipeline": [
+		{
+			"name": "Box",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"edges": "all",
+			"on": "Box",
+			"op": "bevel",
+			"segments": 1,
+			"width": 3
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "2347ebef86f10e856f269cdbb2b78ed066182229"
+}

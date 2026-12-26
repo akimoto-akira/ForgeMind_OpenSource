@@ -33,10 +33,32 @@ public static class UnrealEngineLocator
         @"SOFTWARE\Epic Games\Unreal Engine\Builds";
 
     /// <summary>
-    /// Collects all Unreal Engine installations:
+    /// New Epic Games Launcher (EGL v2) installation journal, relative to
+    /// %LOCALAPPDATA%. Replaces LauncherInstalled.dat on newer launcher builds.
+    /// </summary>
+    private const string EglInstallationsRelativePath =
+        @"com.epicgames.eglv2\installations.jsonl";
+
+    /// <summary>One installation record line from EGL v2 installations.jsonl.</summary>
+    private sealed class EglInstallationEntry
+    {
+        public string InstallationId { get; set; } = "";
+        public bool Complete { get; set; }
+        public string Dir { get; set; } = "";
+        public string Platform { get; set; } = "";
+        public string Namespace { get; set; } = "";
+        public string ItemId { get; set; } = "";
+        public string ArtifactId { get; set; } = "";
+        public string Version { get; set; } = "";
+        public string WrittenAt { get; set; } = "";
+    }
+
+    /// <summary>
+    /// Collects all Unreal Engine installations (deduplicated):
     /// ① Epic Launcher record file (LauncherInstalled.dat);
     /// ② source builds registered under HKCU\SOFTWARE\Epic Games\Unreal Engine\Builds
-    ///    (Windows-only, requires Capability.Registry).
+    ///    (Windows-only, requires Capability.Registry);
+    /// ③ new Epic Games Launcher v2 journal (%LOCALAPPDATA%\com.epicgames.eglv2\installations.jsonl).
     /// </summary>
     public static UnrealEngineInstallInfo[] GetAllUnrealApplications()
     {
@@ -120,7 +142,106 @@ public static class UnrealEngineLocator
             }
         }
 
-        return result.ToArray();
+        // ③ New Epic Games Launcher v2 installation journal
+        result.AddRange(ReadEglInstallations());
+
+        // Deduplicate across all sources: the same installation can appear
+        // multiple times in the EGL journal and in both launcher files.
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var unique = new List<UnrealEngineInstallInfo>(result.Count);
+        foreach (UnrealEngineInstallInfo info in result)
+        {
+            string key = $"{info.NamespaceId}|{info.AppName}|{NormalizeInstallLocation(info.InstallLocation)}";
+            if (seen.Add(key))
+                unique.Add(info);
+        }
+
+        return unique.ToArray();
+    }
+
+    /// <summary>
+    /// Reads the EGL v2 JSONL installation journal. Only complete engine
+    /// installations (artifactId "UE_&lt;version&gt;") are returned; plugin
+    /// sidecars such as FabPlugin_* / QuixelBridge_* are ignored. Repeated
+    /// snapshots of the same installationId are collapsed to the latest one.
+    /// </summary>
+    private static IEnumerable<UnrealEngineInstallInfo> ReadEglInstallations()
+    {
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(localAppData))
+            return Array.Empty<UnrealEngineInstallInfo>();
+
+        string path = Path.Combine(localAppData, EglInstallationsRelativePath);
+        if (!File.Exists(path))
+            return Array.Empty<UnrealEngineInstallInfo>();
+
+        var latestById = new Dictionary<string, EglInstallationEntry>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (string line in File.ReadLines(path, Encoding.UTF8))
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                EglInstallationEntry? entry;
+                try
+                {
+                    entry = JsonSerializer.Deserialize<EglInstallationEntry>(line, JsonOptions);
+                }
+                catch
+                {
+                    // Skip malformed lines (including the journal header line)
+                    continue;
+                }
+
+                if (entry == null || !entry.Complete || string.IsNullOrWhiteSpace(entry.Dir))
+                    continue;
+                // Only engine installments, not FabPlugin_* / QuixelBridge_* sidecars.
+                if (!entry.ArtifactId.StartsWith("UE_", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (string.IsNullOrWhiteSpace(entry.Version))
+                    continue;
+
+                string id = string.IsNullOrWhiteSpace(entry.InstallationId)
+                    ? NormalizeInstallLocation(entry.Dir)
+                    : entry.InstallationId;
+
+                if (!latestById.TryGetValue(id, out EglInstallationEntry? existing) ||
+                    string.CompareOrdinal(entry.WrittenAt, existing.WrittenAt) >= 0)
+                {
+                    latestById[id] = entry;
+                }
+            }
+        }
+        catch
+        {
+            // Journal unavailable or locked — other sources still apply
+        }
+
+        return latestById.Values.Select(e => new UnrealEngineInstallInfo
+        {
+            AppName = e.ArtifactId,
+            AppVersion = e.Version,
+            InstallLocation = e.Dir,
+            NamespaceId = string.IsNullOrWhiteSpace(e.Namespace) ? "ue" : e.Namespace,
+            ItemId = e.ItemId,
+            ArtifactId = e.ArtifactId
+        }).ToArray();
+    }
+
+    private static string NormalizeInstallLocation(string location)
+    {
+        if (string.IsNullOrWhiteSpace(location))
+            return "";
+        try
+        {
+            return Path.GetFullPath(location)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch
+        {
+            return location.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
     }
 
     /// <summary>

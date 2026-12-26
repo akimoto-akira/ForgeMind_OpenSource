@@ -1,0 +1,27 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Cst_OnBase_B",
+	"pipeline": [
+		{
+			"name": "Desk",
+			"op": "box",
+			"size": [ 200, 100, 20 ]
+		},
+		{
+			"axis": "z",
+			"height": 30,
+			"location": [ 0, 0, 40 ],
+			"name": "Cup",
+			"op": "cylinder",
+			"radius": 10,
+			"segments": 16
+		},
+		{
+			"base": "Desk",
+			"on": "Cup",
+			"op": "on_base"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "e98bc290885edb46c2cee612c190c3eaef8984eb"
+}

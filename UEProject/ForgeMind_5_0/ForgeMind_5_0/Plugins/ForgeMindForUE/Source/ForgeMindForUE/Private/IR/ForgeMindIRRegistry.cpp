@@ -6,9 +6,11 @@
 // (IR rules.md section 2 / section 3 / section 4 / section 5 / section 6 / section 8).
 
 #include "ForgeMindIRHandler.h"
+#include "ForgeMindSnapshotStore.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Blueprint.h"
+#include "Engine/DataAsset.h"
 #include "Engine/Texture2D.h"
 #include "Engine/UserDefinedEnum.h"
 #include "HAL/PlatformTime.h"
@@ -117,6 +119,18 @@ namespace
 		// (base path + one per Map suffix), and the shared image handler's
 		// Read answers from the snapshot store, so texture2d routes both.
 		if (Class->IsChildOf(UTexture2D::StaticClass())) return TEXT("texture2d");
+		// Modeling domain: a generated hard-surface asset is a UStaticMesh.
+		if (Class->IsChildOf(UStaticMesh::StaticClass())) return TEXT("static_mesh");
+		// level_placement uses a UDataAsset carrier whose IR lives in the
+		// modeling snapshot store. Only claim it when a modeling snapshot
+		// exists at its package path, so unrelated UDataAsset assets keep
+		// their own type instead of being misrouted here.
+		if (Class->IsChildOf(UDataAsset::StaticClass())
+			&& FForgeMindSnapshotStore::SnapshotExists(FForgeMindSnapshotStore::DomainRootModeling(),
+				Asset->GetOutermost()->GetName()))
+		{
+			return TEXT("level_placement");
+		}
 
 		// Everything else: let the handlers claim it by class name so new
 		// domains can be added without touching this table.
@@ -198,6 +212,10 @@ void FForgeMindIRRegistry::RegisterBuiltinHandlers()
 	Register(MakeSequencerIRHandler());
 	// Image authoring: texture2d / texture_set (pipeline executor + .forgemind/imaging snapshots)
 	Register(MakeImageIRHandler());
+	// Modeling: static_mesh (pipeline executor + .forgemind/modeling snapshots)
+	Register(MakeModelingIRHandler());
+	// Modeling: level_placement (placement records in .forgemind/modeling snapshots)
+	Register(MakeLevelPlacementIRHandler());
 
 	UE_LOG(LogForgeMindIR, Log, TEXT("Registered %d asset IR handlers"), Handlers.Num());
 }

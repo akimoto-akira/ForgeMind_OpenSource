@@ -44,6 +44,7 @@ public static class ParserFactory
         ("Enum",                "user_defined_enum"),
         ("Struct",              "user_defined_struct"),
         ("Image",               "image"),
+        ("Modeling",            "modeling"),
         ("Material",            "material"),
         ("LevelBlueprint",      "level_blueprint"),
         ("BlueprintFunctionLibrary", "blueprint_function_library"),

@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Def_Lattice_A",
+	"pipeline": [
+		{
+			"name": "Panel",
+			"op": "box",
+			"size": [ 100, 100, 20 ]
+		},
+		{
+			"angle": 45,
+			"corners": [
+				[ -60, -60, -10 ],
+				[ 60, -60, -10 ],
+				[ -60, 60, -10 ],
+				[ 60, 60, -10 ],
+				[ -60, -60, 30 ],
+				[ 70, -60, 30 ],
+				[ -60, 70, 30 ],
+				[ 60, 60, 30 ]
+			],
+			"factor": 0.5,
+			"on": "Panel",
+			"op": "deform",
+			"subdivs": 0,
+			"type": "lattice"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "37128d03d98a822e34ad6af9ecabd117db6b7120"
+}

@@ -1,0 +1,20 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Def_Solid_B",
+	"pipeline": [
+		{
+			"name": "Ground",
+			"op": "box",
+			"size": [ 200, 200, 10 ]
+		},
+		{
+			"offset": -1,
+			"on": "Ground",
+			"op": "solidify",
+			"open_top": false,
+			"thickness": 10
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "fcba1759cc7921288e58452143d580fabf268d0f"
+}

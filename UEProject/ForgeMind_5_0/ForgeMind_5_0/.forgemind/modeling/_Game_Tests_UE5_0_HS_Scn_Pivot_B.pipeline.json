@@ -1,0 +1,24 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Scn_Pivot_B",
+	"pipeline": [
+		{
+			"location": [ 0, 0, 125 ],
+			"name": "Door",
+			"op": "box",
+			"size": [ 100, 20, 250 ]
+		},
+		{
+			"mode": "base",
+			"on": "Door",
+			"op": "pivot"
+		},
+		{
+			"on": "Door",
+			"op": "pivot",
+			"point": [ -50, 0, 0 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "f94a32399fad64e08b2841dd35bc933b4c226d13"
+}

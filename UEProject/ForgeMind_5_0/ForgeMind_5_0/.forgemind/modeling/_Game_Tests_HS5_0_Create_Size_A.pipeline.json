@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/HS5_0/Create_Size_A",
+	"pipeline": [
+		{
+			"op": "create",
+			"primitive": "cube",
+			"size": [ 200, 100, 50 ]
+		},
+		{
+			"op": "create",
+			"primitive": "cylinder",
+			"radius": 50,
+			"height": 200,
+			"segments": 12
+		}
+	],
+	"cacheHash": "37d096a620fe91fd5eee201616d5e83154376f31"
+}

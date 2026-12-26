@@ -1,0 +1,33 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/Create_Named_B",
+	"pipeline": [
+		{
+			"op": "create",
+			"primitive": "cube",
+			"size": [ 100, 100, 100 ],
+			"name": "Base"
+		},
+		{
+			"op": "face_set",
+			"on": [
+				"Base"
+			],
+			"slot": 0,
+			"name": "BaseFaces"
+		},
+		{
+			"op": "uv_project",
+			"method": "box",
+			"layer": 0,
+			"on": [
+				"BaseFaces"
+			]
+		},
+		{
+			"op": "face_normals",
+			"on": "BaseFaces"
+		}
+	],
+	"cacheHash": "e603be70451706661f0fb3636a6a0998a70a7f9a"
+}

@@ -1,0 +1,21 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Arr_Radial_B",
+	"pipeline": [
+		{
+			"location": [ 0, -60, 20 ],
+			"name": "Slat",
+			"op": "box",
+			"size": [ 10, 10, 40 ]
+		},
+		{
+			"axis": "z",
+			"count": 6,
+			"on": "Slat",
+			"op": "radial",
+			"radius": 60
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "b5a6ff2f76aff71e452367f62ea2636622346a80"
+}

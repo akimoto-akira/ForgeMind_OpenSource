@@ -1,27 +1,27 @@
 # Roteiro de desenvolvimento do ForgeMind
 
-Este roteiro mostra o progresso das capacidades de geração de assets do ForgeMind, agrupado por domínio e estado, e é atualizado à medida que o desenvolvimento avança. Fonte dos dados: instantâneo de materiais do passo 3 (executado a 2026-12-07).
+Este roteiro mostra o progresso das capacidades de geração de assets do ForgeMind, agrupado por domínio e estado, e é atualizado à medida que o desenvolvimento avança. Fonte dos dados: instantâneo de materiais do passo 3 (executado a 2026-12-21).
 
 ## Visão geral
 
 | Estado | Quantidade |
 | --- | ---: |
-| Concluído | 173 |
-| Em desenvolvimento | 6 |
-| Planeado | 72 |
-| Total | 251 |
+| Concluído | 211 |
+| Em desenvolvimento | 17 |
+| Planeado | 21 |
+| Total | 249 |
 
 ## Por domínio
 
 | Domínio | Concluído | Em desenvolvimento | Planeado |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Material | 55 | 0 | 0 |
+| Material | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Modelação de personagens | 0 | 0 | 19 |
-| Modelação hard surface | 0 | 0 | 19 |
-| Criação de imagens | 0 | 0 | 22 |
-| Infraestrutura | 26 | 6 | 12 |
+| Modelação de personagens | 0 | 0 | 20 |
+| Modelação hard surface | 6 | 17 | 0 |
+| Criação de imagens | 26 | 0 | 0 |
+| Infraestrutura | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 - Material Material VolumeCloud
 - Material Material WorldPosition
 
+### Planeado (1)
+
+- Material e aparência encadeamento transversal
+
 ## UMG
 
 ### Concluído (19)
@@ -187,7 +191,7 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 
 ## Modelação de personagens
 
-### Planeado (19)
+### Planeado (20)
 
 - Modelação de personagens mandíbula, bochechas e orelhas
 - Modelação de personagens perfis de compleição e quotas hormonais
@@ -199,6 +203,7 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 - Modelação de personagens simetria e assimetria
 - Modelação de personagens cálculo inverso de medidas e medições
 - Modelação de personagens braços e mãos
+- Modelação de personagens realismo material e atmosfera
 - Modelação de personagens olhos
 - Modelação de personagens centroides étnicos e tom de pele
 - Modelação de personagens peito e caracteres sexuais
@@ -211,39 +216,54 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 
 ## Modelação hard surface
 
-### Planeado (19)
+### Concluído (6)
 
-- Hard Surface modo de edição do UE
-- Hard Surface array
-- Hard Surface bevel
-- Hard Surface boolean
-- Hard Surface bridge
-- Hard Surface IR canónico e convenção A/B
-- Hard Surface create
-- Hard Surface deform
-- Hard Surface extrude
-- Hard Surface inset
-- Hard Surface loop_cut
-- Hard Surface merge
-- Hard Surface mirror
-- Hard Surface solidify
-- Hard Surface subdivide
-- Hard Surface transform
-- Hard Surface primitivas e StaticMesh
-- Hard Surface declaração de pipeline
-- Hard Surface pipeline combinado
+- Hard Surface Modeling EditMode
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
+- Hard Surface Modeling UVNormals
+
+### Em desenvolvimento (17)
+
+- Hard Surface Modeling Array
+- Hard Surface Modeling Bevel
+- Hard Surface Modeling Boolean
+- Hard Surface Modeling Combo
+- Hard Surface Modeling Assets
+- Hard Surface Modeling CurveSweep
+- Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling MeshProcess
+- Hard Surface Modeling PrimitiveProfile
+- Hard Surface Modeling Query
+- Hard Surface Modeling Scene
+- Hard Surface Modeling ShellSubdiv
+- Hard Surface Modeling SpaceConstraint
+- Hard Surface Modeling Deform
+- Hard Surface Modeling Material
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Transform
 
 ## Criação de imagens
 
-### Planeado (22)
+### Concluído (26)
 
+- Criação de imagens AssetTypes
+- Criação de imagens BarSliderTextures
 - Criação de imagens Blend
+- Criação de imagens CanonicalIr
+- Criação de imagens CanvasOutput
 - Criação de imagens ChannelPack
+- Criação de imagens CombinedPipeline
+- Criação de imagens ContainerInputTextures
+- Criação de imagens ControlStateTextures
 - Criação de imagens DrawEllipse
 - Criação de imagens DrawLine
 - Criação de imagens DrawPolygon
 - Criação de imagens DrawRect
 - Criação de imagens DrawTriangle
+- Criação de imagens EditorMode
 - Criação de imagens FillRect
 - Criação de imagens Gradient
 - Criação de imagens HeightField
@@ -253,16 +273,12 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 - Criação de imagens PoissonScatter
 - Criação de imagens Source
 - Criação de imagens Text
-- Criação de imagens modo de edição do UE
+- Criação de imagens TextureExport
 - Criação de imagens Voronoi
-- Criação de imagens IR canónico e convenção A/B
-- Criação de imagens texture2d e texture_set
-- Criação de imagens tela e definições de saída
-- Criação de imagens pipeline combinado
 
 ## Infraestrutura
 
-### Concluído (26)
+### Concluído (32)
 
 - Fundamentos do motor Engine List
 - Operações básicas ActorSelectionTransform
@@ -285,34 +301,16 @@ Este roteiro mostra o progresso das capacidades de geração de assets do ForgeM
 - Operações básicas PIE ParamsNetMode
 - Operações básicas PIE PauseResumeLateJoin
 - Operações básicas PIE PlayFromHere
-- Operações básicas PIE SIE
-- Operações básicas PIE StartStop
-- Operações básicas PIE WorldLifecycle
-- Operações básicas ScreenshotHighRes
-- Operações básicas WorldSettings
-
-### Em desenvolvimento (6)
-
-- Operações básicas SourceControl
 - Operações básicas PIE PlayMenuNetMode
 - Operações básicas PIE PlayMenuPlayerLocation
 - Operações básicas PIE PlayMenuPreview
 - Operações básicas PIE PlayMenuQuickLaunch
 - Operações básicas PIE PlayMenuViewport
-
-### Planeado (12)
-
-- Operações básicas ShaderCompile
-- Operações básicas Toolchain Archive
-- Operações básicas Toolchain BuildCookRun
-- Operações básicas Toolchain BuildGraphCook
-- Operações básicas Toolchain CookCommandLine
-- Operações básicas Toolchain CookOnTheFly
-- Operações básicas Toolchain CookParamsManifest
-- Operações básicas Toolchain DeployRun
-- Operações básicas Toolchain GlobalShaderCook
-- Operações básicas Toolchain Package
-- Operações básicas Toolchain RunUAT
-- Operações básicas Toolchain Stage
+- Operações básicas PIE SIE
+- Operações básicas PIE StartStop
+- Operações básicas PIE WorldLifecycle
+- Operações básicas ScreenshotHighRes
+- Operações básicas SourceControl
+- Operações básicas WorldSettings
 
 > Este roteiro enumera apenas os nomes de apresentação dos projetos; os dados exatos de progresso seguem o instantâneo de recolha mais recente.

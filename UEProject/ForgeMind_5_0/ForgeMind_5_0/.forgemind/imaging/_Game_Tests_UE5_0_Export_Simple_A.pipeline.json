@@ -1,0 +1,37 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/Export_Simple_A",
+	"canvas":
+	{
+		"width": 128,
+		"height": 128,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 1 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 16, 16, 96, 96 ],
+			"color": [ 1, 0, 0, 1 ],
+			"name": "Red",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_rect",
+			"rect": [ 8, 8, 112, 112 ],
+			"color": [ 1, 1, 1, 1 ],
+			"thickness": 2,
+			"name": "Edge",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "d268ab1b8411230756f435e44312ce65",
+	"executor": "forgemind-image-executor-1"
+}

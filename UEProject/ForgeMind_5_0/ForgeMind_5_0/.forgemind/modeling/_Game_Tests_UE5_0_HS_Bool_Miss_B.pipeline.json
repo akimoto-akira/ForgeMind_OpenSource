@@ -1,0 +1,24 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Bool_Miss_B",
+	"pipeline": [
+		{
+			"name": "Body",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"location": [ 500, 0, 0 ],
+			"name": "_Cut",
+			"op": "box",
+			"size": [ 40, 40, 40 ]
+		},
+		{
+			"on": "Body",
+			"op": "cut",
+			"target": "_Cut"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "e603be70451706661f0fb3636a6a0998a70a7f9a"
+}

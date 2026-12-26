@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Combo_Batch_B",
+	"pipeline": [
+		{
+			"name": "Floor",
+			"op": "box",
+			"size": [ 1000, 800, 10 ]
+		},
+		{
+			"location": [ 0, -400, 125 ],
+			"name": "Wall",
+			"op": "box",
+			"size": [ 1000, 20, 250 ]
+		},
+		{
+			"name": [
+				"Floor",
+				"Wall"
+			],
+			"op": "group",
+			"path": "Room"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"settings":
+	{
+		"collision": "box"
+	},
+	"cacheHash": "2a95d5fa51dccb961477d8a99198e3d74db72329"
+}

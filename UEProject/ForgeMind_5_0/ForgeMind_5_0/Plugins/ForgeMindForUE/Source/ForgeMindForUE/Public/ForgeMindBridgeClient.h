@@ -280,6 +280,10 @@ public:
 	TSharedPtr<FJsonObject> HandleTakeScreenshot(const TSharedPtr<FJsonObject>& Payload);
 	/** High-resolution viewport capture via the editor's HighResShot config. */
 	TSharedPtr<FJsonObject> HandleHighResShot(const TSharedPtr<FJsonObject>& Payload);
+	/** Export an existing UTexture2D to a caller-specified PNG path for image analysis. */
+	TSharedPtr<FJsonObject> HandleExportTexturePng(const TSharedPtr<FJsonObject>& Payload);
+	/** Open a static mesh at a chosen camera pose and capture its editor window to a caller-specified PNG path. */
+	TSharedPtr<FJsonObject> HandleInspectModelView(const TSharedPtr<FJsonObject>& Payload);
 	TSharedPtr<FJsonObject> HandleListWindows(const TSharedPtr<FJsonObject>& Payload);
 
 	/**

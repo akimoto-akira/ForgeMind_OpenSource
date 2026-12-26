@@ -1,0 +1,36 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Bev_Sel2_B",
+	"pipeline": [
+		{
+			"name": "Body",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"edges": "sharp",
+			"on": "Body",
+			"op": "bevel",
+			"segments": 1,
+			"width": 2
+		},
+		{
+			"edges": "between(Body, _Trim)",
+			"on": "Body",
+			"op": "bevel",
+			"segments": 1,
+			"width": 2
+		},
+		{
+			"axis": "z",
+			"height": 80,
+			"location": [ 0, 0, 60 ],
+			"name": "_Trim",
+			"op": "cylinder",
+			"radius": 10,
+			"segments": 32
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "87a6dc6b70b3ad98106d3dd5d501bd1e42daed99"
+}

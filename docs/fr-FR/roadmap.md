@@ -1,27 +1,27 @@
 # Feuille de route de développement ForgeMind
 
-Cette feuille de route présente l'avancement des capacités de génération d'assets de ForgeMind, regroupé par domaine et par statut, et mise à jour au fil du développement. Source des données : instantané des matériaux de l'étape 3 (exécuté le 2026-12-07).
+Cette feuille de route présente l'avancement des capacités de génération d'assets de ForgeMind, regroupé par domaine et par statut, et mise à jour au fil du développement. Source des données : instantané des matériaux de l'étape 3 (exécuté le 2026-12-21).
 
 ## Vue d'ensemble
 
 | Statut | Nombre |
 | --- | ---: |
-| Terminé | 173 |
-| En cours | 6 |
-| Planifié | 72 |
-| Total | 251 |
+| Terminé | 211 |
+| En cours | 17 |
+| Planifié | 21 |
+| Total | 249 |
 
 ## Par domaine
 
 | Domaine | Terminé | En cours | Planifié |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Matériau | 55 | 0 | 0 |
+| Matériau | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Modélisation de personnages | 0 | 0 | 19 |
-| Modélisation hard surface | 0 | 0 | 19 |
-| Création d'images | 0 | 0 | 22 |
-| Infrastructure | 26 | 6 | 12 |
+| Modélisation de personnages | 0 | 0 | 20 |
+| Modélisation hard surface | 6 | 17 | 0 |
+| Création d'images | 26 | 0 | 0 |
+| Infrastructure | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 - Matériau Material VolumeCloud
 - Matériau Material WorldPosition
 
+### Planifié (1)
+
+- Matériau et apparence chaînage transversal
+
 ## UMG
 
 ### Terminé (19)
@@ -187,7 +191,7 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 
 ## Modélisation de personnages
 
-### Planifié (19)
+### Planifié (20)
 
 - Modélisation de personnages mâchoire, joues et oreilles
 - Modélisation de personnages profils de silhouette et parts hormonales
@@ -199,6 +203,7 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 - Modélisation de personnages symétrie et asymétrie
 - Modélisation de personnages inversion des mesures et relevés
 - Modélisation de personnages bras et mains
+- Modélisation de personnages réalisme matériel et atmosphère
 - Modélisation de personnages yeux
 - Modélisation de personnages centroïdes ethniques et teint de peau
 - Modélisation de personnages poitrine et caractères sexuels
@@ -211,39 +216,54 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 
 ## Modélisation hard surface
 
-### Planifié (19)
+### Terminé (6)
 
-- Hard Surface mode édition UE
-- Hard Surface array
-- Hard Surface bevel
-- Hard Surface boolean
-- Hard Surface bridge
-- Hard Surface IR canonique et convention A/B
-- Hard Surface create
-- Hard Surface deform
-- Hard Surface extrude
-- Hard Surface inset
-- Hard Surface loop_cut
-- Hard Surface merge
-- Hard Surface mirror
-- Hard Surface solidify
-- Hard Surface subdivide
-- Hard Surface transform
-- Hard Surface primitives et StaticMesh
-- Hard Surface déclaration de pipeline
-- Hard Surface pipeline combiné
+- Hard Surface Modeling EditMode
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
+- Hard Surface Modeling UVNormals
+
+### En cours (17)
+
+- Hard Surface Modeling Array
+- Hard Surface Modeling Bevel
+- Hard Surface Modeling Boolean
+- Hard Surface Modeling Combo
+- Hard Surface Modeling Assets
+- Hard Surface Modeling CurveSweep
+- Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling MeshProcess
+- Hard Surface Modeling PrimitiveProfile
+- Hard Surface Modeling Query
+- Hard Surface Modeling Scene
+- Hard Surface Modeling ShellSubdiv
+- Hard Surface Modeling SpaceConstraint
+- Hard Surface Modeling Deform
+- Hard Surface Modeling Material
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Transform
 
 ## Création d'images
 
-### Planifié (22)
+### Terminé (26)
 
+- Création d'images AssetTypes
+- Création d'images BarSliderTextures
 - Création d'images Blend
+- Création d'images CanonicalIr
+- Création d'images CanvasOutput
 - Création d'images ChannelPack
+- Création d'images CombinedPipeline
+- Création d'images ContainerInputTextures
+- Création d'images ControlStateTextures
 - Création d'images DrawEllipse
 - Création d'images DrawLine
 - Création d'images DrawPolygon
 - Création d'images DrawRect
 - Création d'images DrawTriangle
+- Création d'images EditorMode
 - Création d'images FillRect
 - Création d'images Gradient
 - Création d'images HeightField
@@ -253,16 +273,12 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 - Création d'images PoissonScatter
 - Création d'images Source
 - Création d'images Text
-- Création d'images mode édition UE
+- Création d'images TextureExport
 - Création d'images Voronoi
-- Création d'images IR canonique et convention A/B
-- Création d'images texture2d et texture_set
-- Création d'images canevas et réglages de sortie
-- Création d'images pipeline combiné
 
 ## Infrastructure
 
-### Terminé (26)
+### Terminé (32)
 
 - Fondations du moteur Engine List
 - Opérations de base ActorSelectionTransform
@@ -285,34 +301,16 @@ Cette feuille de route présente l'avancement des capacités de génération d'a
 - Opérations de base PIE ParamsNetMode
 - Opérations de base PIE PauseResumeLateJoin
 - Opérations de base PIE PlayFromHere
-- Opérations de base PIE SIE
-- Opérations de base PIE StartStop
-- Opérations de base PIE WorldLifecycle
-- Opérations de base ScreenshotHighRes
-- Opérations de base WorldSettings
-
-### En cours (6)
-
-- Opérations de base SourceControl
 - Opérations de base PIE PlayMenuNetMode
 - Opérations de base PIE PlayMenuPlayerLocation
 - Opérations de base PIE PlayMenuPreview
 - Opérations de base PIE PlayMenuQuickLaunch
 - Opérations de base PIE PlayMenuViewport
-
-### Planifié (12)
-
-- Opérations de base ShaderCompile
-- Opérations de base Toolchain Archive
-- Opérations de base Toolchain BuildCookRun
-- Opérations de base Toolchain BuildGraphCook
-- Opérations de base Toolchain CookCommandLine
-- Opérations de base Toolchain CookOnTheFly
-- Opérations de base Toolchain CookParamsManifest
-- Opérations de base Toolchain DeployRun
-- Opérations de base Toolchain GlobalShaderCook
-- Opérations de base Toolchain Package
-- Opérations de base Toolchain RunUAT
-- Opérations de base Toolchain Stage
+- Opérations de base PIE SIE
+- Opérations de base PIE StartStop
+- Opérations de base PIE WorldLifecycle
+- Opérations de base ScreenshotHighRes
+- Opérations de base SourceControl
+- Opérations de base WorldSettings
 
 > Cette feuille de route ne liste que les noms d'affichage des projets ; les données de progression exactes suivent le dernier instantané de collecte.

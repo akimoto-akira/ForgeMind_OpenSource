@@ -1,0 +1,37 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Spin_BG_B",
+	"canvas":
+	{
+		"width": 128,
+		"height": 32,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "fill_rect",
+			"rect": [ 0, 0, 128, 32 ],
+			"color": [ 0.10000000000000001, 0.10000000000000001, 0.10000000000000001, 1 ],
+			"name": "Field",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_rect",
+			"rect": [ 0, 0, 128, 32 ],
+			"color": [ 0.40000000000000002, 0.40000000000000002, 0.40000000000000002, 1 ],
+			"thickness": 1,
+			"name": "Outline",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "5c6ec2f059ee324924cac61148b9f1ea",
+	"executor": "forgemind-image-executor-1"
+}

@@ -25,24 +25,11 @@ public sealed class BasicOps_PIE_PlayMenuViewport : ITestCase
     {
         // Cleanup precondition; a redundant stop reports requested=false.
         EditorCall(ctx, "set_pie", new { action = "stop" });
+        // The previous case ran PIE sessions; give the editor a moment to
+        // restore its active level viewport before a selectedViewport request.
+        await Task.Delay(TimeSpan.FromSeconds(2));
 
-        var newWindowStart = EditorCall(ctx, "set_pie", new
-        {
-            action = "start",
-            mode = "newEditorWindow",
-        });
-        StepOk(ctx, newWindowStart, "requested", "set_pie start newEditorWindow");
-        ctx.AssertTrue(GetStr(newWindowStart, "mode") == "newEditorWindow",
-            "set_pie start newEditorWindow -> mode echo must be newEditorWindow");
-        ctx.AssertTrue(GetStr(newWindowStart, "viewportMode") == "newEditorWindow",
-            "set_pie start newEditorWindow -> viewportMode must be newEditorWindow");
-
-        // UE needs time to spin up the session, and the gap makes the running
-        // window observable. Async delay keeps the host answering keepalive pings.
-        await Task.Delay(TimeSpan.FromSeconds(10));
-
-        StepOk(ctx, EditorCall(ctx, "set_pie", new { action = "stop" }), "requested", "set_pie stop after newEditorWindow");
-
+        // selectedViewport first, while the main editor viewport is active.
         var selectedViewportStart = EditorCall(ctx, "set_pie", new
         {
             action = "start",
@@ -57,6 +44,24 @@ public sealed class BasicOps_PIE_PlayMenuViewport : ITestCase
         await Task.Delay(TimeSpan.FromSeconds(10));
 
         StepOk(ctx, EditorCall(ctx, "set_pie", new { action = "stop" }), "requested", "set_pie stop after selectedViewport");
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        // newEditorWindow last: it takes the active viewport away, so any
+        // viewport-dependent mode must be exercised before it.
+        var newWindowStart = EditorCall(ctx, "set_pie", new
+        {
+            action = "start",
+            mode = "newEditorWindow",
+        });
+        StepOk(ctx, newWindowStart, "requested", "set_pie start newEditorWindow");
+        ctx.AssertTrue(GetStr(newWindowStart, "mode") == "newEditorWindow",
+            "set_pie start newEditorWindow -> mode echo must be newEditorWindow");
+        ctx.AssertTrue(GetStr(newWindowStart, "viewportMode") == "newEditorWindow",
+            "set_pie start newEditorWindow -> viewportMode must be newEditorWindow");
+
+        await Task.Delay(TimeSpan.FromSeconds(10));
+
+        StepOk(ctx, EditorCall(ctx, "set_pie", new { action = "stop" }), "requested", "set_pie stop after newEditorWindow");
 
         await Task.CompletedTask;
     }

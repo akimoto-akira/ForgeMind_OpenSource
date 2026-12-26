@@ -12,8 +12,8 @@
 	"output":
 	{
 		"srgb": false,
-		"mip_gen": true,
-		"compression": "Normalmap"
+		"compression": "Normalmap",
+		"mip_gen": true
 	},
 	"pipeline": [
 		{

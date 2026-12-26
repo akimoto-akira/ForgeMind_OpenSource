@@ -1,0 +1,39 @@
+{
+	"assetType": "texture2d",
+	"path": "/Game/Tests/UE5_0/UI_Icon_B",
+	"canvas":
+	{
+		"width": 64,
+		"height": 64,
+		"color_space": "sRGB",
+		"background": [ 0, 0, 0, 0 ],
+		"tileable": false
+	},
+	"output":
+	{
+		"srgb": true,
+		"compression": "Default",
+		"mip_gen": false
+	},
+	"pipeline": [
+		{
+			"op": "draw_ellipse",
+			"center": [ 32, 32 ],
+			"radius": [ 28, 28 ],
+			"segments": 32,
+			"color": [ 0.90000000000000002, 0.69999999999999996, 0.20000000000000001, 1 ],
+			"fill": true,
+			"name": "IconBase",
+			"stepId": "step-1"
+		},
+		{
+			"op": "draw_rect",
+			"rect": [ 24, 24, 16, 16 ],
+			"color": [ 1, 1, 1, 1 ],
+			"name": "Mark",
+			"stepId": "step-2"
+		}
+	],
+	"cacheHash": "06dfaefdb58e7ea9bf5c83926a351f62",
+	"executor": "forgemind-image-executor-1"
+}

@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Bev_Order_B",
+	"pipeline": [
+		{
+			"name": "Wall",
+			"op": "box",
+			"size": [ 1000, 20, 250 ]
+		},
+		{
+			"location": [ 0, 0, 105 ],
+			"name": "_DoorCut",
+			"op": "box",
+			"size": [ 100, 40, 210 ]
+		},
+		{
+			"edges": "all",
+			"on": "Wall",
+			"op": "bevel",
+			"segments": 2,
+			"width": 2
+		},
+		{
+			"on": "Wall",
+			"op": "cut",
+			"target": "_DoorCut"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "a4a08fbc72bf97f424570e9afee2ab856177f22a"
+}

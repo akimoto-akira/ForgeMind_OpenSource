@@ -60,6 +60,10 @@ public sealed class BasicOps_AssetMetadataReferencers : ITestCase
 
         BlueprintTestHelper.VerifyIrSnapshot(ctx, assetPath);
 
+        // Release the asset so a later case can create the same path.
+        StepOk(ctx, EditorCall(ctx, "delete_asset", new { path = assetPath }),
+            "deleted", "delete_asset BasicOps_Asset_A after metadata checks");
+
         await Task.CompletedTask;
     }
 }

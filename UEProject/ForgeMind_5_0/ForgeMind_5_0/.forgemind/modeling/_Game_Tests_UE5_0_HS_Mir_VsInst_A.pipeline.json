@@ -1,0 +1,19 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Mir_VsInst_A",
+	"pipeline": [
+		{
+			"location": [ -40, 0, 0 ],
+			"name": "EdgeL",
+			"op": "box",
+			"size": [ 4, 4, 180 ]
+		},
+		{
+			"axis": "x",
+			"on": "EdgeL",
+			"op": "mirror"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "c29c233deb2da428a3a0c9e20d15a25559c73b13"
+}

@@ -1,0 +1,12 @@
+{
+	"assetType": "level_placement",
+	"path": "/Game/Tests/UE5_0/HS_Place_Bad_B",
+	"placements": [
+		{
+			"mesh": "/Game/Tests/UE5_0/HS_Place_Geo_A",
+			"location": [ 0, 0, 0 ],
+			"parent": "RoomAnchor"
+		}
+	],
+	"cacheHash": ""
+}

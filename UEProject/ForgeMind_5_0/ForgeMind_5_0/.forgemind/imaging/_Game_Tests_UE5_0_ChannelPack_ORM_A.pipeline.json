@@ -12,8 +12,8 @@
 	"output":
 	{
 		"srgb": false,
-		"mip_gen": true,
-		"compression": "Masks"
+		"compression": "Masks",
+		"mip_gen": true
 	},
 	"pipeline": [
 		{

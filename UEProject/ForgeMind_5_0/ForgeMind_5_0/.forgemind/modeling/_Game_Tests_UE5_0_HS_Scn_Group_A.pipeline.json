@@ -1,0 +1,31 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Scn_Group_A",
+	"pipeline": [
+		{
+			"location": [ 0, 0, 40 ],
+			"name": "Top",
+			"op": "box",
+			"size": [ 200, 100, 20 ]
+		},
+		{
+			"axis": "z",
+			"height": 40,
+			"location": [ -90, -40, 0 ],
+			"name": "Leg1",
+			"op": "cylinder",
+			"radius": 5,
+			"segments": 12
+		},
+		{
+			"name": [
+				"Top",
+				"Leg1"
+			],
+			"op": "group",
+			"path": "bed"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "5548c3317f94cc59edcc6cf0278a0626a1a27f5f"
+}

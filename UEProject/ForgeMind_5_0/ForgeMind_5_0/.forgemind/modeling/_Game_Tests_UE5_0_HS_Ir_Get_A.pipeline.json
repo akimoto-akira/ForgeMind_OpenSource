@@ -1,0 +1,30 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ir_Get_A",
+	"pipeline": [
+		{
+			"op": "units",
+			"unit": "mm"
+		},
+		{
+			"name": "Plate",
+			"op": "box",
+			"size": [ 40, 20, 10 ]
+		},
+		{
+			"on": "Plate",
+			"op": "shell",
+			"open_top": true,
+			"thickness": 2
+		},
+		{
+			"name": [
+				"Plate"
+			],
+			"op": "group",
+			"path": "kit"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "a24ceb5aeb0942c268730ee12471bb770b0b4894"
+}

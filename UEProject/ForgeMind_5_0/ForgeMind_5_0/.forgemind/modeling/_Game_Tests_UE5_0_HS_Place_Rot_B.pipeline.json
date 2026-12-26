@@ -1,0 +1,20 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Place_Rot_B",
+	"pipeline": [
+		{
+			"name": "Wall",
+			"op": "box",
+			"size": [ 1000, 20, 250 ]
+		},
+		{
+			"on": "Wall",
+			"op": "rot",
+			"rx": 0,
+			"ry": 0,
+			"rz": 90
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "868916174e3484dcdb8c8213b444681759bfe01f"
+}

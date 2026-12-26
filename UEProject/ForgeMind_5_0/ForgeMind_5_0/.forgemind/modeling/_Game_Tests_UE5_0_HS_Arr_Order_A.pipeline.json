@@ -1,0 +1,38 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Arr_Order_A",
+	"pipeline": [
+		{
+			"location": [ 0, -80, 20 ],
+			"name": "Rail",
+			"op": "box",
+			"size": [ 200, 10, 40 ]
+		},
+		{
+			"count": 4,
+			"on": "Rail",
+			"op": "array",
+			"step": [ 50, 0, 0 ]
+		},
+		{
+			"location": [ 0, -80, 45 ],
+			"name": "_Notch",
+			"op": "box",
+			"size": [ 400, 10, 10 ]
+		},
+		{
+			"on": "Rail",
+			"op": "cut",
+			"target": "_Notch"
+		},
+		{
+			"name": [
+				"Rail"
+			],
+			"op": "group",
+			"path": "fence"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "57bf41cb1a1be6ff4ae453dead2c39baf912ae06"
+}

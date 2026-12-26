@@ -12,19 +12,10 @@
 	"output":
 	{
 		"srgb": true,
-		"mip_gen": true,
-		"compression": "Default"
+		"compression": "Default",
+		"mip_gen": true
 	},
 	"pipeline": [
-		{
-			"op": "noise",
-			"type": "FBM",
-			"seed": 1,
-			"scale": 0.080000000000000002,
-			"octaves": 3,
-			"name": "noise_2",
-			"stepId": "step-1"
-		},
 		{
 			"op": "draw_polygon",
 			"points": [
@@ -37,9 +28,9 @@
 			"color": [ 0.20000000000000001, 0.80000000000000004, 0.20000000000000001, 1 ],
 			"fill": true,
 			"name": "Concave",
-			"stepId": "step-2"
+			"stepId": "step-1"
 		}
 	],
-	"cacheHash": "2b5eff5cd774f1b31f21de0c73bc33c7",
+	"cacheHash": "e090e5c3749d14d82cb6a50cb2140e2a",
 	"executor": "forgemind-image-executor-1"
 }

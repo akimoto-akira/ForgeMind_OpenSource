@@ -1,27 +1,27 @@
 # Roadmap di sviluppo di ForgeMind
 
-Questa roadmap mostra l'avanzamento delle capacità di generazione asset di ForgeMind, raggruppate per dominio e stato, e viene aggiornata con il procedere dello sviluppo. Fonte dei dati: snapshot dei materiali dello Step 3 (eseguito il 2026-12-07).
+Questa roadmap mostra l'avanzamento delle capacità di generazione asset di ForgeMind, raggruppate per dominio e stato, e viene aggiornata con il procedere dello sviluppo. Fonte dei dati: snapshot dei materiali dello Step 3 (eseguito il 2026-12-21).
 
 ## Panoramica
 
 | Stato | Quantità |
 | --- | ---: |
-| Completato | 173 |
-| In sviluppo | 6 |
-| Pianificato | 72 |
-| Totale | 251 |
+| Completato | 211 |
+| In sviluppo | 17 |
+| Pianificato | 21 |
+| Totale | 249 |
 
 ## Per dominio
 
 | Dominio | Completato | In sviluppo | Pianificato |
 | --- | ---: | ---: | ---: |
 | Blueprint | 73 | 0 | 0 |
-| Materiale | 55 | 0 | 0 |
+| Materiale | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
-| Modellazione personaggi | 0 | 0 | 19 |
-| Modellazione hard surface | 0 | 0 | 19 |
-| Creazione di immagini | 0 | 0 | 22 |
-| Infrastruttura | 26 | 6 | 12 |
+| Modellazione personaggi | 0 | 0 | 20 |
+| Modellazione hard surface | 6 | 17 | 0 |
+| Creazione di immagini | 26 | 0 | 0 |
+| Infrastruttura | 32 | 0 | 0 |
 
 ## Blueprint
 
@@ -161,6 +161,10 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 - Materiale Material VolumeCloud
 - Materiale Material WorldPosition
 
+### Pianificato (1)
+
+- Materiale e aspetto concatenamento trasversale
+
 ## UMG
 
 ### Completato (19)
@@ -187,7 +191,7 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 
 ## Modellazione personaggi
 
-### Pianificato (19)
+### Pianificato (20)
 
 - Modellazione personaggi mascella, guance e orecchie
 - Modellazione personaggi profili di corporatura e quote ormonali
@@ -199,6 +203,7 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 - Modellazione personaggi simmetria e asimmetria
 - Modellazione personaggi calcolo inverso delle misure e rilevamenti
 - Modellazione personaggi braccia e mani
+- Modellazione personaggi realismo materiale e atmosfera
 - Modellazione personaggi occhi
 - Modellazione personaggi centroidi etnici e tonalità della pelle
 - Modellazione personaggi torace e caratteri sessuali
@@ -211,39 +216,54 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 
 ## Modellazione hard surface
 
-### Pianificato (19)
+### Completato (6)
 
-- Hard Surface modalità editor UE
-- Hard Surface array
-- Hard Surface bevel
-- Hard Surface boolean
-- Hard Surface bridge
-- Hard Surface IR canonico e convenzione A/B
-- Hard Surface create
-- Hard Surface deform
-- Hard Surface extrude
-- Hard Surface inset
-- Hard Surface loop_cut
-- Hard Surface merge
-- Hard Surface mirror
-- Hard Surface solidify
-- Hard Surface subdivide
-- Hard Surface transform
-- Hard Surface primitive e StaticMesh
-- Hard Surface dichiarazione della pipeline
-- Hard Surface pipeline combinata
+- Hard Surface Modeling EditMode
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
+- Hard Surface Modeling UVNormals
+
+### In sviluppo (17)
+
+- Hard Surface Modeling Array
+- Hard Surface Modeling Bevel
+- Hard Surface Modeling Boolean
+- Hard Surface Modeling Combo
+- Hard Surface Modeling Assets
+- Hard Surface Modeling CurveSweep
+- Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling MeshProcess
+- Hard Surface Modeling PrimitiveProfile
+- Hard Surface Modeling Query
+- Hard Surface Modeling Scene
+- Hard Surface Modeling ShellSubdiv
+- Hard Surface Modeling SpaceConstraint
+- Hard Surface Modeling Deform
+- Hard Surface Modeling Material
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Transform
 
 ## Creazione di immagini
 
-### Pianificato (22)
+### Completato (26)
 
+- Creazione di immagini AssetTypes
+- Creazione di immagini BarSliderTextures
 - Creazione di immagini Blend
+- Creazione di immagini CanonicalIr
+- Creazione di immagini CanvasOutput
 - Creazione di immagini ChannelPack
+- Creazione di immagini CombinedPipeline
+- Creazione di immagini ContainerInputTextures
+- Creazione di immagini ControlStateTextures
 - Creazione di immagini DrawEllipse
 - Creazione di immagini DrawLine
 - Creazione di immagini DrawPolygon
 - Creazione di immagini DrawRect
 - Creazione di immagini DrawTriangle
+- Creazione di immagini EditorMode
 - Creazione di immagini FillRect
 - Creazione di immagini Gradient
 - Creazione di immagini HeightField
@@ -253,16 +273,12 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 - Creazione di immagini PoissonScatter
 - Creazione di immagini Source
 - Creazione di immagini Text
-- Creazione di immagini modalità editor UE
+- Creazione di immagini TextureExport
 - Creazione di immagini Voronoi
-- Creazione di immagini IR canonico e convenzione A/B
-- Creazione di immagini texture2d e texture_set
-- Creazione di immagini tela e impostazioni di output
-- Creazione di immagini pipeline combinata
 
 ## Infrastruttura
 
-### Completato (26)
+### Completato (32)
 
 - Fondamenti del motore Engine List
 - Operazioni di base ActorSelectionTransform
@@ -285,34 +301,16 @@ Questa roadmap mostra l'avanzamento delle capacità di generazione asset di Forg
 - Operazioni di base PIE ParamsNetMode
 - Operazioni di base PIE PauseResumeLateJoin
 - Operazioni di base PIE PlayFromHere
-- Operazioni di base PIE SIE
-- Operazioni di base PIE StartStop
-- Operazioni di base PIE WorldLifecycle
-- Operazioni di base ScreenshotHighRes
-- Operazioni di base WorldSettings
-
-### In sviluppo (6)
-
-- Operazioni di base SourceControl
 - Operazioni di base PIE PlayMenuNetMode
 - Operazioni di base PIE PlayMenuPlayerLocation
 - Operazioni di base PIE PlayMenuPreview
 - Operazioni di base PIE PlayMenuQuickLaunch
 - Operazioni di base PIE PlayMenuViewport
-
-### Pianificato (12)
-
-- Operazioni di base ShaderCompile
-- Operazioni di base Toolchain Archive
-- Operazioni di base Toolchain BuildCookRun
-- Operazioni di base Toolchain BuildGraphCook
-- Operazioni di base Toolchain CookCommandLine
-- Operazioni di base Toolchain CookOnTheFly
-- Operazioni di base Toolchain CookParamsManifest
-- Operazioni di base Toolchain DeployRun
-- Operazioni di base Toolchain GlobalShaderCook
-- Operazioni di base Toolchain Package
-- Operazioni di base Toolchain RunUAT
-- Operazioni di base Toolchain Stage
+- Operazioni di base PIE SIE
+- Operazioni di base PIE StartStop
+- Operazioni di base PIE WorldLifecycle
+- Operazioni di base ScreenshotHighRes
+- Operazioni di base SourceControl
+- Operazioni di base WorldSettings
 
 > Questa roadmap elenca solo i nomi visualizzati dei progetti; i dati esatti di avanzamento seguono l'ultimo snapshot di raccolta.

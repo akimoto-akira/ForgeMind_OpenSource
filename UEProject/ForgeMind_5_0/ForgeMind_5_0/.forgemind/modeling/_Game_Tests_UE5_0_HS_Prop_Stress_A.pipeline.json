@@ -1,0 +1,94 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Prop_Stress_A",
+	"pipeline": [
+		{
+			"location": [ 0, 0, 120 ],
+			"name": "Shell",
+			"op": "icosphere",
+			"radius": 60,
+			"subdiv": 3
+		},
+		{
+			"angle": 60,
+			"axis": "x",
+			"factor": 0.5,
+			"on": "Shell",
+			"op": "deform",
+			"subdivs": 2,
+			"type": "bend"
+		},
+		{
+			"on": "Shell",
+			"op": "remesh",
+			"voxel_size": 4
+		},
+		{
+			"on": "Shell",
+			"op": "decimate",
+			"ratio": 0.34999999999999998
+		},
+		{
+			"clear_inner": false,
+			"normal": [ 0, 0, 1 ],
+			"offset": 0,
+			"on": "Shell",
+			"op": "bisect"
+		},
+		{
+			"ambient": 0.34999999999999998,
+			"ao": 1,
+			"axis": "z",
+			"color": [ 0.10000000000000001, 0.5, 0.90000000000000002 ],
+			"faces": "all",
+			"high": [ 0.90000000000000002, 0.90000000000000002, 0.90000000000000002 ],
+			"low": [ 0.20000000000000001, 0.20000000000000001, 0.20000000000000001 ],
+			"multiply": false,
+			"on": "Shell",
+			"op": "vcolor",
+			"shadow": [ 0.10000000000000001, 0.10000000000000001, 0.20000000000000001 ],
+			"steps": 8,
+			"sun": [ 0.40000000000000002, 0.69999999999999996, 0.90000000000000002 ]
+		},
+		{
+			"alpha": 1,
+			"color": [ 0.29999999999999999, 0.59999999999999998, 0.90000000000000002 ],
+			"double_sided": false,
+			"metallic": 0.20000000000000001,
+			"name": "shell_mat",
+			"on": "Shell",
+			"op": "mat",
+			"roughness": 0.40000000000000002,
+			"transmission": 0
+		},
+		{
+			"location": [ 0, 0, 10 ],
+			"m": 0,
+			"name": "Plinth",
+			"op": "box",
+			"size": [ 120, 120, 20 ]
+		},
+		{
+			"location": [ 0, 0, 180 ],
+			"m": 1,
+			"name": "Cap",
+			"op": "box",
+			"size": [ 40, 40, 40 ]
+		},
+		{
+			"name": [
+				"Shell",
+				"Plinth",
+				"Cap"
+			],
+			"op": "group",
+			"path": "stress/root"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+	"settings":
+	{
+		"collision": "box"
+	},
+	"cacheHash": "9df59bb34e313502af0ba08e70ef9022f357153d"
+}

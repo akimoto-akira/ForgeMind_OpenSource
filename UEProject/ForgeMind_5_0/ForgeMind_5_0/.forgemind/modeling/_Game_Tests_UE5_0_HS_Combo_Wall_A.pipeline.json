@@ -1,0 +1,17 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Combo_Wall_A",
+	"pipeline": [
+		{
+			"name": "Wall",
+			"op": "box",
+			"size": [ 1000, 20, 250 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"settings":
+	{
+		"collision": "box"
+	},
+	"cacheHash": "a0db8802ba1dbb5e6ac4924ae1ce04bcf8aa52ff"
+}

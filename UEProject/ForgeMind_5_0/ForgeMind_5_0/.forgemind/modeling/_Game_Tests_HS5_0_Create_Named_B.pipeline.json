@@ -1,0 +1,13 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/HS5_0/Create_Named_B",
+	"pipeline": [
+		{
+			"op": "create",
+			"primitive": "cube",
+			"size": [ 100, 100, 100 ],
+			"name": "Base"
+		}
+	],
+	"cacheHash": "e603be70451706661f0fb3636a6a0998a70a7f9a"
+}

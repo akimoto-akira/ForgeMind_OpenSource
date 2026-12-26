@@ -39,11 +39,20 @@ public sealed class BasicOps_ActorSpawnDestroyDuplicate : ITestCase
         StepOk(ctx, EditorCall(ctx, "get_actor_details", new { name = actorName }),
             "found", "get_actor_details BasicOps_Actor_A");
 
-        StepOk(ctx, EditorCall(ctx, "duplicate_actor", new { name = actorName }),
-            "duplicated", "duplicate_actor BasicOps_Actor_A");
+        var duplicate = EditorCall(ctx, "duplicate_actor", new { name = actorName });
+        StepOk(ctx, duplicate, "duplicated", "duplicate_actor BasicOps_Actor_A");
 
         StepOk(ctx, EditorCall(ctx, "delete_actor", new { name = actorName }),
             "deleted", "delete_actor BasicOps_Actor_A");
+
+        // Remove the duplicate too, so no actor lingers in the level for
+        // subsequent cases. A missing newName is an interface gap: fail on it
+        // rather than silently skipping the cleanup.
+        var duplicateName = GetStr(duplicate, "newName");
+        ctx.AssertTrue(!string.IsNullOrEmpty(duplicateName),
+            "duplicate_actor must echo the new actor name (newName) for cleanup");
+        StepOk(ctx, EditorCall(ctx, "delete_actor", new { name = duplicateName }),
+            "deleted", $"delete_actor {duplicateName}");
 
         StepOk(ctx, EditorCall(ctx, "list_level_actors", new { }),
             "found", "list_level_actors");

@@ -1,0 +1,21 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Decl_Col_A",
+	"pipeline": [
+		{
+			"op": "units",
+			"unit": "mm"
+		},
+		{
+			"name": "Plate",
+			"op": "box",
+			"size": [ 40, 20, 10 ]
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"settings":
+	{
+		"collision": "convex"
+	},
+	"cacheHash": "93237ad01c27127a775c5f225e543581d4d5a520"
+}

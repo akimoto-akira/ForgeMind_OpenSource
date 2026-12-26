@@ -1,0 +1,20 @@
+{
+	"assetType": "static_mesh",
+	"path": "/Game/Tests/UE5_0/HS_Ed_White_B",
+	"pipeline": [
+		{
+			"name": "Base",
+			"op": "box",
+			"size": [ 100, 100, 100 ]
+		},
+		{
+			"amount": 1,
+			"depth": 0,
+			"faces": "top",
+			"on": "Base",
+			"op": "inset"
+		}
+	],
+	"face_slots": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+	"cacheHash": "27f9a2d38177e36046925198b275b14b37a046f6"
+}
