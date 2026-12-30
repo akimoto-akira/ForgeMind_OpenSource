@@ -7,7 +7,7 @@ Todos os passos deste guia podem ser concluídos com base no **recorte open sour
 ## 1. Requisitos de ambiente
 
 - .NET SDK (compilação do anfitrião e dos plugins).
-- Unreal Engine 5.0–5.8 (com editor); o projeto de exemplo é `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9 (com editor); o projeto de exemplo é `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - Um cliente com suporte de MCP (Claude Desktop / Cursor / cliente personalizado).
 
 ## 2. Compilar o servidor e os plugins

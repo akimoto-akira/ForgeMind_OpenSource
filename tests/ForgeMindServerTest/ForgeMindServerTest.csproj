@@ -10,6 +10,9 @@
     <Company>Hoshino Kennji</Company>
     <Version>1.0.0.0</Version>
     <Description>ForgeMindServer test runner — ITestCase harness + Task cases, extracted from ForgeMindServer/Test</Description>
+    <!-- Test helpers and cases intentionally rely on assert-then-use flows; deref-possibly-null
+         noise (CS8602) is suppressed project-wide. AssertTrue already carries DoesNotReturnIf. -->
+    <NoWarn>$(NoWarn);CS8602</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,10 +21,8 @@
                       AdditionalProperties="BuildPluginsOnHostBuild=false" />
   </ItemGroup>
 
-  <!-- The demo plays on the console: the recording surface is the terminal, so no UI toolkit is
-       referenced here at all. The demo window this project used to carry needed Avalonia, a message
-       pump and a layout pass to show the same three lines a turn produces, and every one of them was
-       a way for the run to go wrong. -->
+  <!-- Console test runner: the recording surface is the terminal, so no UI toolkit is
+       referenced here at all. Test cases report progress and results as plain text lines. -->
 
 </Project>
 

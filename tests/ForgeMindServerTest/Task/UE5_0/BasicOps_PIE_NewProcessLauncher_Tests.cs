@@ -22,7 +22,7 @@ public sealed class BasicOps_PIE_NewProcessLauncher : ITestCase
     public string Name => "PIE New Process and Launcher (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 155;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         var standaloneStart = EditorCall(ctx, "set_pie", new

@@ -339,23 +339,35 @@ namespace
 		}
 		if (Primitive == TEXT("cylinder") || Primitive == TEXT("cone") || Primitive == TEXT("capsule"))
 		{
-			// Revolve a rectangle (cylinder) or triangle (cone) around Z.
+			// Revolve a rectangle (cylinder) or triangle (cone) around the
+			// declared axis. U x V == AxisVec keeps the winding identical for
+			// x / y / z so downstream booleans see a consistently oriented solid.
 			const double R = Radius;
 			const double TopR = (Primitive == TEXT("cone"))
 				? NumField(Params, TEXT("r1"), 0.0) : R;
 			const double Half = Height * 0.5;
+			FVector3d AxisVec(0, 0, 1), U(1, 0, 0), V(0, 1, 0);
+			const FString Axis = StrField(Params, TEXT("axis"), TEXT("z")).ToLower();
+			if (Axis == TEXT("x"))
+			{
+				AxisVec = FVector3d(1, 0, 0); U = FVector3d(0, 1, 0); V = FVector3d(0, 0, 1);
+			}
+			else if (Axis == TEXT("y"))
+			{
+				AxisVec = FVector3d(0, 1, 0); U = FVector3d(0, 0, 1); V = FVector3d(1, 0, 0);
+			}
 			FDynamicMesh3 Mesh;
 			Mesh.EnableAttributes();
 			TArray<int> Bottom, Top;
 			for (int32 i = 0; i < Segments; ++i)
 			{
 				const double A = 2.0 * PI * i / Segments;
-				const FVector3d Dir(FMath::Cos(A), FMath::Sin(A), 0);
-				Bottom.Add(Mesh.AppendVertex(Location + Dir * R + FVector3d(0, 0, -Half)));
-				Top.Add(Mesh.AppendVertex(Location + Dir * TopR + FVector3d(0, 0, Half)));
+				const double C = FMath::Cos(A), S = FMath::Sin(A);
+				Bottom.Add(Mesh.AppendVertex(Location + U * (C * R) + V * (S * R) - AxisVec * Half));
+				Top.Add(Mesh.AppendVertex(Location + U * (C * TopR) + V * (S * TopR) + AxisVec * Half));
 			}
-			const int32 BC = Mesh.AppendVertex(Location + FVector3d(0, 0, -Half));
-			const int32 TC = Mesh.AppendVertex(Location + FVector3d(0, 0, Half));
+			const int32 BC = Mesh.AppendVertex(Location - AxisVec * Half);
+			const int32 TC = Mesh.AppendVertex(Location + AxisVec * Half);
 			for (int32 i = 0; i < Segments; ++i)
 			{
 				const int32 J = (i + 1) % Segments;
@@ -2349,8 +2361,42 @@ namespace
 				if (!B.IsEmpty())
 				{
 					const double Z = NumField(Step, TEXT("z"), NumField(Step, TEXT("value"), 0.0));
-					const double Dz = (Op == TEXT("align_z0")) ? (Z - B.Min.Z) : (-B.Min.Z);
-					for (int32 V : Mesh->VertexIndicesItr()) Mesh->SetVertex(V, Mesh->GetVertex(V) + FVector3d(0, 0, Dz));
+					FVector3d Shift = FVector3d::Zero();
+					if (Op == TEXT("align"))
+					{
+						// Honor axis and mode: min / max / center on the named
+						// axis. Previously axis="x", mode="center" silently
+						// aligned Z-min instead, dropping vertical position.
+						const FString Axis = StrField(Step, TEXT("axis"), TEXT("z")).ToLower();
+						const FString Mode = StrField(Step, TEXT("mode"), TEXT("min")).ToLower();
+						const double Min = (Axis == TEXT("x")) ? B.Min.X : (Axis == TEXT("y") ? B.Min.Y : B.Min.Z);
+						const double Max = (Axis == TEXT("x")) ? B.Max.X : (Axis == TEXT("y") ? B.Max.Y : B.Max.Z);
+						const double Ref = (Mode == TEXT("center")) ? (Min + Max) * 0.5
+							: ((Mode == TEXT("max")) ? Max : Min);
+						const double D = Z - Ref;
+						Shift = (Axis == TEXT("x")) ? FVector3d(D, 0, 0)
+							: ((Axis == TEXT("y")) ? FVector3d(0, D, 0) : FVector3d(0, 0, D));
+					}
+					else if (Op == TEXT("on_base"))
+					{
+						// Place this part on top of the named base part.
+						const FString BaseName = StrField(Step, TEXT("base"));
+						const FDynamicMesh3* Base = !BaseName.IsEmpty() ? State.Find(BaseName) : nullptr;
+						if (Base == nullptr)
+						{
+							Ctx.Fail(TEXT("E010"), FString::Printf(TEXT("on_base base '%s' not found"), *BaseName));
+							return false;
+						}
+						TAxisAlignedBox3<double> BaseBounds;
+						for (int32 V : Base->VertexIndicesItr()) BaseBounds.Contain(Base->GetVertex(V));
+						const double TargetZ = BaseBounds.IsEmpty() ? 0.0 : BaseBounds.Max.Z;
+						Shift = FVector3d(0, 0, TargetZ - B.Min.Z);
+					}
+					else
+					{
+						Shift = FVector3d(0, 0, Z - B.Min.Z);
+					}
+					for (int32 V : Mesh->VertexIndicesItr()) Mesh->SetVertex(V, Mesh->GetVertex(V) + Shift);
 				}
 				continue;
 			}

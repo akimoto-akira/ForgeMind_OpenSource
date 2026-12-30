@@ -17,7 +17,7 @@ public sealed class BasicOps_Overview : ITestCase
     public string Name => "Basic Editor Bridge Overview (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 148;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-11-30 no IR to diff; ran UE5.0 148 by hand and checked every response in TestRuns/20261130_2005

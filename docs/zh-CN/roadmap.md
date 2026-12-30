@@ -1,15 +1,15 @@
 # ForgeMind 开发路线图
 
-本路线图展示 ForgeMind 资产生成能力的开发进度，按领域与状态分组，随开发进展持续更新。数据来源：Step 3 素材快照（2026-12-21 执行）。
+本路线图展示 ForgeMind 资产生成能力的开发进度，按领域与状态分组，随开发进展持续更新。数据来源：Step 3 素材快照（2026-12-28 执行）。
 
 ## 总览
 
 | 状态 | 数量 |
 | --- | ---: |
-| 已完成 | 211 |
-| 开发中 | 17 |
-| 计划中 | 21 |
-| 合计 | 249 |
+| 已完成 | 229 |
+| 开发中 | 1 |
+| 计划中 | 45 |
+| 合计 | 275 |
 
 ## 按领域浏览
 
@@ -19,7 +19,7 @@
 | 材质 | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
 | 人物建模 | 0 | 0 | 20 |
-| 硬表面建模 | 6 | 17 | 0 |
+| 硬表面建模 | 24 | 1 | 24 |
 | 图片制作 | 26 | 0 | 0 |
 | 基础设施 | 32 | 0 | 0 |
 
@@ -216,34 +216,63 @@
 
 ## 硬表面建模
 
-### 已完成（6）
-
-- 硬表面 Modeling EditMode
-- 硬表面 Modeling IrAb
-- 硬表面 Modeling Placement
-- 硬表面 Modeling PrimitiveBasic
-- 硬表面 Modeling PrimitiveEngineering
-- 硬表面 Modeling UVNormals
-
-### 开发中（17）
+### 已完成（24）
 
 - 硬表面 Modeling Array
+- 硬表面 Modeling Assets
 - 硬表面 Modeling Bevel
 - 硬表面 Modeling Boolean
 - 硬表面 Modeling Combo
-- 硬表面 Modeling Assets
 - 硬表面 Modeling CurveSweep
+- 硬表面 Modeling Deform
+- 硬表面 Modeling EditMode
 - 硬表面 Modeling ExtrudeInset
+- 硬表面 Modeling IrAb
+- 硬表面 Modeling LargeProp
+- 硬表面 Modeling Material
 - 硬表面 Modeling MeshProcess
+- 硬表面 Modeling Mirror
+- 硬表面 Modeling Placement
+- 硬表面 Modeling PrimitiveBasic
+- 硬表面 Modeling PrimitiveEngineering
 - 硬表面 Modeling PrimitiveProfile
 - 硬表面 Modeling Query
 - 硬表面 Modeling Scene
 - 硬表面 Modeling ShellSubdiv
 - 硬表面 Modeling SpaceConstraint
-- 硬表面 Modeling Deform
-- 硬表面 Modeling Material
-- 硬表面 Modeling Mirror
 - 硬表面 Modeling Transform
+- 硬表面 Modeling UVNormals
+
+### 开发中（1）
+
+- 硬表面 Modeling LargeArchitecture
+
+### 计划中（24）
+
+- 硬表面 canonical IR 与 A/B 口径
+- 硬表面 level_placement 关卡摆放
+- 硬表面 UE 编辑模式
+- 硬表面 UV 与法线
+- 硬表面 倒角与边选择器
+- 硬表面 变换
+- 硬表面 场景与实例
+- 硬表面 壳与细分
+- 硬表面 大型建筑综合
+- 硬表面 大型道具综合
+- 硬表面 布尔
+- 硬表面 形变与加厚
+- 硬表面 挤出与内凹
+- 硬表面 曲线与扫掠
+- 硬表面 材质
+- 硬表面 查询
+- 硬表面 基元 · 基础体
+- 硬表面 基元 · 工程件
+- 硬表面 基元 · 轮廓与面
+- 硬表面 空间约束
+- 硬表面 网格处理与导入
+- 硬表面 资产声明与 CRUD
+- 硬表面 镜像
+- 硬表面 阵列
 
 ## 图片制作
 

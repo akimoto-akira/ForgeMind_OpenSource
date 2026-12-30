@@ -7,7 +7,7 @@ Všechny kroky v tomto průvodci lze provést na základě **open source výseku
 ## 1. Požadavky na prostředí
 
 - .NET SDK (sestavení hostitele a pluginů).
-- Unreal Engine 5.0–5.8 (včetně editoru), ukázkový projekt je `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9 (včetně editoru), ukázkový projekt je `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - Klient podporující MCP (Claude Desktop / Cursor / vlastní klient).
 
 ## 2. Sestavení serveru a pluginů

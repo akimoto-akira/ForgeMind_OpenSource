@@ -1,6 +1,7 @@
 ﻿// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Hoshino Kennji
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForgeMindServer.Compat;
@@ -46,6 +47,13 @@ public interface ITestCase
     /// <remarks>Task uses fully-qualified name: the child namespace ForgeMindServer.Test.Task would shadow
     /// the simple name of System.Threading.Tasks.Task.</remarks>
     System.Threading.Tasks.Task Run(TestContext ctx);
+
+    /// <summary>
+    /// When true, the case is skipped unless the command line specifies an explicit order
+    /// filter (for example <c>--Test Group 230</c> or <c>--Test Group 230-*</c>).
+    /// Default false: the case participates in group and full runs as usual.
+    /// </summary>
+    bool RequiresOrderFilter => false;
 }
 
 /// <summary>
@@ -177,8 +185,11 @@ public sealed class TestContext
 
     /// <summary>
     /// Assert that a condition is true, otherwise throw <see cref="TestFailureException"/>.
+    /// <para><see cref="DoesNotReturnIfAttribute"/> lets the compiler treat a passing assert as
+    /// "condition was true", so null-check asserts flow into the nullable analysis of the
+    /// caller's following statements.</para>
     /// </summary>
-    public void AssertTrue(bool condition, string message)
+    public void AssertTrue([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition)
         {

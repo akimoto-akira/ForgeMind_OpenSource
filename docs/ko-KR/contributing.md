@@ -21,7 +21,7 @@ OpenSource\                            # 오픈소스 프로젝트
   ForgeMind.Scan.Unreal\               # UE 스캔 구현(DocumentEngine)
   ForgeMind.Speedy\                    # SPK 패키징 형식
 UEProject\
-  ForgeMind_5_0\                       # 예제 UE 프로젝트(5.0–5.8 호환)
+  ForgeMind_5_0\                       # 예제 UE 프로젝트(5.0–5.9 호환)
 tests\
   ForgeMind.PublicTests\               # 공용 단위 테스트(SPK / 스캔 데이터)
   ForgeMind.SpkTool\                   # SPK 읽기 / 이름 해석 중재 명령줄(Commercial\ForgeMind.Dsl 참조, 공개 슬라이스에서는 독립 빌드 불가)

@@ -19,7 +19,7 @@ public sealed class BasicOps_HotReload : ITestCase
     public string Name => "Hot Reload (UE 5.0)";
     public string Group => "UE5.0";
     public int Order => 156;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         StepOk(ctx, EditorCall(ctx, "hot_reload", new

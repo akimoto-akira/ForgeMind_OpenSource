@@ -7,7 +7,7 @@ ForgeMind — это **платформа управления игровым д
 ## 1. Требования к окружению
 
 - .NET SDK (для сборки хоста и плагинов).
-- Unreal Engine 5.0–5.8 (с редактором); пример проекта — `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9 (с редактором); пример проекта — `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - Клиент с поддержкой MCP (подойдут Claude Desktop / Cursor / собственный клиент).
 
 ## 2. Сборка сервера и плагинов

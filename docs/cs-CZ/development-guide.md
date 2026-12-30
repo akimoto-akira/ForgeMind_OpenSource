@@ -18,7 +18,7 @@ Pro vývojáře, kteří chtějí rozšiřovat ForgeMind: jak sestavit, ladit, p
 | `tests\ForgeMind.PublicTests` | Veřejné unit testy (bez závislosti na enginu) |
 | `tests\ForgeMind.SpkTool` | Čtení SPK / dotazy na třídy a funkce / arbitráž při řešení názvů / offline CLI pro DSL→IR dump (odkazuje na `Commercial\ForgeMind.Dsl`; tento komerční projekt ve veřejném výřezu chybí, nelze jej sestavit samostatně) |
 | `tests\ForgeMindServerTest` | Integrační testy serveru (vyžadují editor UE) |
-| `UEProject\ForgeMind_5_0` | Ukázkový projekt UE (5.0–5.8) |
+| `UEProject\ForgeMind_5_0` | Ukázkový projekt UE (5.0–5.9) |
 
 ## 2. Sestavení
 

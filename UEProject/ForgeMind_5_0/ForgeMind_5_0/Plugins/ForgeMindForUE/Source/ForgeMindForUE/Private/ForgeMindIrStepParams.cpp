@@ -92,6 +92,10 @@ namespace
 			{
 				*static_cast<FVector2D*>(Address) = FVector2D(Numbers[0], Numbers[1]);
 			}
+			else if (StructProperty->Struct == TBaseStructure<FVector>::Get() && Numbers.Num() >= 3)
+			{
+				*static_cast<FVector*>(Address) = FVector(Numbers[0], Numbers[1], Numbers[2]);
+			}
 			else if (StructProperty->Struct == FForgeMindIrRect::StaticStruct() && Numbers.Num() == 4)
 			{
 				FForgeMindIrRect& Rect = *static_cast<FForgeMindIrRect*>(Address);
@@ -151,6 +155,20 @@ namespace
 						static_cast<float>(Rgba[2]), static_cast<float>(Rgba[3]));
 					const int32 Index = Helper.AddValue();
 					*reinterpret_cast<FForgeMindIrGradientStop*>(Helper.GetRawPtr(Index)) = Stop;
+				}
+			}
+			else if (ArrayProperty->Inner->IsA<FDoubleProperty>())
+			{
+				TArray<double> Numbers;
+				if (!JsonNumbers(Value, Numbers))
+				{
+					return;
+				}
+				Helper.EmptyValues();
+				for (const double Number : Numbers)
+				{
+					const int32 Index = Helper.AddValue();
+					*reinterpret_cast<double*>(Helper.GetRawPtr(Index)) = Number;
 				}
 			}
 			return;
@@ -243,6 +261,11 @@ namespace
 				const FVector2D& Vector = *static_cast<const FVector2D*>(Address);
 				return MakeNumbers({ Vector.X, Vector.Y });
 			}
+			if (StructProperty->Struct == TBaseStructure<FVector>::Get())
+			{
+				const FVector& Vector = *static_cast<const FVector*>(Address);
+				return MakeNumbers({ Vector.X, Vector.Y, Vector.Z });
+			}
 			if (StructProperty->Struct == FForgeMindIrRect::StaticStruct())
 			{
 				const FForgeMindIrRect& Rect = *static_cast<const FForgeMindIrRect*>(Address);
@@ -274,6 +297,15 @@ namespace
 					Pair.Add(MakeNumbers({ Stop.Color.R, Stop.Color.G, Stop.Color.B, Stop.Color.A }));
 					Items.Add(MakeShared<FJsonValueArray>(Pair));
 				}
+			}
+			else if (ArrayProperty->Inner->IsA<FDoubleProperty>())
+			{
+				TArray<double> Numbers;
+				for (int32 Index = 0; Index < Helper.Num(); ++Index)
+				{
+					Numbers.Add(*reinterpret_cast<const double*>(Helper.GetRawPtr(Index)));
+				}
+				return MakeNumbers(Numbers);
 			}
 			return MakeShared<FJsonValueArray>(Items);
 		}
@@ -343,6 +375,7 @@ UObject* ForgeMindIrStepParams::CreateForOp(const FString& Op)
 	else if (Op == TEXT("channel_pack"))         { Class = UForgeMindStepChannelPack::StaticClass(); }
 	else if (Op == TEXT("blend"))                { Class = UForgeMindStepBlend::StaticClass(); }
 	else if (Op == TEXT("text"))                 { Class = UForgeMindStepText::StaticClass(); }
+	else                                         { Class = UForgeMindStepGeneric::StaticClass(); }
 
 	return Class != nullptr ? NewObject<UObject>(GetTransientPackage(), Class) : nullptr;
 }

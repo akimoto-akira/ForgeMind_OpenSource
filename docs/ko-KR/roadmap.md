@@ -1,15 +1,15 @@
 # ForgeMind 개발 로드맵
 
-이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-12-21 실행).
+이 로드맵은 ForgeMind 자산 생성 기능의 개발 진척 상황을 분야와 상태별로 정리한 것입니다. 개발 진행에 따라 계속 갱신됩니다. 데이터 출처: Step 3 소재 스냅샷(2026-12-28 실행).
 
 ## 개요
 
 | 상태 | 개수 |
 | --- | ---: |
-| 완료 | 211 |
-| 개발 중 | 17 |
-| 계획 중 | 21 |
-| 합계 | 249 |
+| 완료 | 229 |
+| 개발 중 | 1 |
+| 계획 중 | 45 |
+| 합계 | 275 |
 
 ## 분야별
 
@@ -19,7 +19,7 @@
 | 머티리얼 | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
 | 캐릭터 모델링 | 0 | 0 | 20 |
-| 하드 서피스 모델링 | 6 | 17 | 0 |
+| 하드 서피스 모델링 | 24 | 1 | 24 |
 | 이미지 제작 | 26 | 0 | 0 |
 | 인프라 | 32 | 0 | 0 |
 
@@ -216,34 +216,63 @@
 
 ## 하드 서피스 모델링
 
-### 완료 (6)
-
-- 하드 서피스 Modeling EditMode
-- 하드 서피스 Modeling IrAb
-- 하드 서피스 Modeling Placement
-- 하드 서피스 Modeling PrimitiveBasic
-- 하드 서피스 Modeling PrimitiveEngineering
-- 하드 서피스 Modeling UVNormals
-
-### 개발 중 (17)
+### 완료 (24)
 
 - 하드 서피스 Modeling Array
+- 하드 서피스 Modeling Assets
 - 하드 서피스 Modeling Bevel
 - 하드 서피스 Modeling Boolean
 - 하드 서피스 Modeling Combo
-- 하드 서피스 Modeling Assets
 - 하드 서피스 Modeling CurveSweep
+- 하드 서피스 Modeling Deform
+- 하드 서피스 Modeling EditMode
 - 하드 서피스 Modeling ExtrudeInset
+- 하드 서피스 Modeling IrAb
+- 하드 서피스 Modeling LargeProp
+- 하드 서피스 Modeling Material
 - 하드 서피스 Modeling MeshProcess
+- 하드 서피스 Modeling Mirror
+- 하드 서피스 Modeling Placement
+- 하드 서피스 Modeling PrimitiveBasic
+- 하드 서피스 Modeling PrimitiveEngineering
 - 하드 서피스 Modeling PrimitiveProfile
 - 하드 서피스 Modeling Query
 - 하드 서피스 Modeling Scene
 - 하드 서피스 Modeling ShellSubdiv
 - 하드 서피스 Modeling SpaceConstraint
-- 하드 서피스 Modeling Deform
-- 하드 서피스 Modeling Material
-- 하드 서피스 Modeling Mirror
 - 하드 서피스 Modeling Transform
+- 하드 서피스 Modeling UVNormals
+
+### 개발 중 (1)
+
+- 하드 서피스 Modeling LargeArchitecture
+
+### 계획 중 (24)
+
+- 하드 서피스 Canonical IR 및 A/B 규약
+- 하드 서피스 레벨 배치
+- 하드 서피스 프리미티브 · 기본 형상
+- 하드 서피스 프리미티브 · 엔지니어링 부품
+- 하드 서피스 프리미티브 · 프로파일과 면
+- 하드 서피스 UE 편집 모드
+- 하드 서피스 UV 및 노멀
+- 하드 서피스 베벨 및 에지 선택
+- 하드 서피스 트랜스폼
+- 하드 서피스 씬과 인스턴스
+- 하드 서피스 셸과 세분화
+- 하드 서피스 대형 건축 종합
+- 하드 서피스 대형 소품 종합
+- 하드 서피스 불리언
+- 하드 서피스 변형과 두께
+- 하드 서피스 돌출과 인셋
+- 하드 서피스 커브와 스윕
+- 하드 서피스 머티리얼
+- 하드 서피스 쿼리
+- 하드 서피스 공간 제약
+- 하드 서피스 메시 처리와 임포트
+- 하드 서피스 에셋 선언과 CRUD
+- 하드 서피스 미러
+- 하드 서피스 배열
 
 ## 이미지 제작
 

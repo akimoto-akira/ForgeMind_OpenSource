@@ -18,7 +18,7 @@ Para desarrolladores que desean ampliar ForgeMind: cómo compilar, depurar, aña
 | `tests\ForgeMind.PublicTests` | Pruebas unitarias públicas (sin dependencia del motor) |
 | `tests\ForgeMind.SpkTool` | Línea de comandos para lectura de SPK / consulta de clases y funciones / arbitraje de resolución de nombres / volcado DSL→IR offline (referencia `Commercial\ForgeMind.Dsl`; como ese proyecto comercial falta en el fragmento público, no se puede compilar de forma independiente) |
 | `tests\ForgeMindServerTest` | Pruebas de integración del servidor (requieren editor de UE) |
-| `UEProject\ForgeMind_5_0` | Proyecto UE de ejemplo (5.0–5.8) |
+| `UEProject\ForgeMind_5_0` | Proyecto UE de ejemplo (5.0–5.9) |
 
 ## 2. Compilación
 

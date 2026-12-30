@@ -60,6 +60,14 @@ public sealed class TestSuite
     {
         // Discover all ITestCase implementations
         List<ITestCase> allCases = DiscoverImplementations<ITestCase>();
+        // Cases marked RequiresOrderFilter only run when the command line names an order
+        // (--Test Group Order / --Test Group Start-End / --Test Group Start-*).
+        // Without an order filter (--Test or --Test Group) they are excluded from
+        // discovery before grouping, so reported counts match what actually executes.
+        if (orderFilter == null)
+        {
+            allCases = allCases.Where(c => !c.RequiresOrderFilter).ToList();
+        }
 
         // Bucket cases by Group (null / whitespace -> NoGroup = "")
         var grouped = new Dictionary<string, List<ITestCase>>();

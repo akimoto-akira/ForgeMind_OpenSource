@@ -21,7 +21,7 @@ OpenSource\                            # 开源项目
   ForgeMind.Scan.Unreal\               # UE 扫描实现（DocumentEngine）
   ForgeMind.Speedy\                    # SPK 打包格式
 UEProject\
-  ForgeMind_5_0\                       # 示例 UE 工程（5.0–5.8 兼容）
+  ForgeMind_5_0\                       # 示例 UE 工程（5.0–5.9 兼容）
 tests\
   ForgeMind.PublicTests\               # 公共单元测试（SPK / 扫描数据）
   ForgeMind.SpkTool\                   # SPK 读取 / 名称解析仲裁命令行（引用 Commercial\ForgeMind.Dsl，公开切片中无法独立构建）

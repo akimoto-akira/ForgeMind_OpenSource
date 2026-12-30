@@ -21,7 +21,7 @@ OpenSource\                            # open source projekty
   ForgeMind.Scan.Unreal\               # implementace skenování UE (DocumentEngine)
   ForgeMind.Speedy\                    # formát balíčků SPK
 UEProject\
-  ForgeMind_5_0\                       # ukázkový projekt UE (kompatibilní s 5.0–5.8)
+  ForgeMind_5_0\                       # ukázkový projekt UE (kompatibilní s 5.0–5.9)
 tests\
   ForgeMind.PublicTests\               # veřejné unit testy (SPK / data skenování)
   ForgeMind.SpkTool\                   # příkazový řádek pro čtení SPK / rozhodování o překladu názvů (odkazuje na Commercial\ForgeMind.Dsl, ve veřejném výseku nelze sestavit samostatně)

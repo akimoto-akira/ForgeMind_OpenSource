@@ -1,6 +1,6 @@
 ﻿# ForgeMind 한국어 문서
 
-ForgeMind — MCP를 인터페이스로 삼는 게임 엔진 제어 플랫폼입니다. MCP 프로토콜을 통해 Unreal Engine의 프로젝트 관리, 에셋 읽기, 실행/빌드/에디터 조작 등의 기능을 AI 클라이언트에 개방합니다. 현재 구현은 UE(5.0–5.8)이며, 플랫폼 설계는 다른 엔진으로도 확장 가능합니다.
+ForgeMind — MCP를 인터페이스로 삼는 게임 엔진 제어 플랫폼입니다. MCP 프로토콜을 통해 Unreal Engine의 프로젝트 관리, 에셋 읽기, 실행/빌드/에디터 조작 등의 기능을 AI 클라이언트에 개방합니다. 현재 구현은 UE(5.0–5.9)이며, 플랫폼 설계는 다른 엔진으로도 확장 가능합니다.
 
 > 이 문서는 **공개 오픈소스 슬라이스**를 대상으로 합니다: `OpenSource\`(호스트 및 플러그인), `UEProject\`(예제 프로젝트), `tests\`(테스트). 상용 기능(DSL 에셋 생성, 상용 라이선스 구현)은 개요만 다루며 OpenSource 배포물에는 포함되지 않습니다. OpenSource는 필요한 라이선스 추상화와 공개 구현을 유지합니다.
 
@@ -34,7 +34,7 @@ OpenSource\
   ForgeMind.Scan.Unreal         Unreal Engine 스캔 구현
   ForgeMind.EngineScanner       독립 스캔 CLI, .spk 직접 출력
   ForgeMind.Speedy              SPK 하위 인프라
-UEProject\ForgeMind_5_0         예제 UE 프로젝트 (5.0–5.8)
+UEProject\ForgeMind_5_0         예제 UE 프로젝트 (5.0–5.9)
 tests\                          공용 단위 테스트 + 서버 통합 테스트
 ```
 

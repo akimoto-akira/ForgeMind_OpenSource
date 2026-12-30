@@ -20,7 +20,7 @@ public sealed class BasicOps_PIE_PlayMenuViewport : ITestCase
     public string Name => "PIE Play Menu Viewport Choice (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 175;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // Cleanup precondition; a redundant stop reports requested=false.

@@ -1,15 +1,15 @@
 # Plán vývoje ForgeMind
 
-Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-12-21).
+Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind, rozdělený podle oblastí a stavů, a je aktualizován s postupem vývoje. Zdroj dat: snímek materiálů z kroku 3 (provedeno 2026-12-28).
 
 ## Přehled
 
 | Stav | Počet |
 | --- | ---: |
-| Dokončeno | 211 |
-| Ve vývoji | 17 |
-| Plánováno | 21 |
-| Celkem | 249 |
+| Dokončeno | 229 |
+| Ve vývoji | 1 |
+| Plánováno | 45 |
+| Celkem | 275 |
 
 ## Podle oblastí
 
@@ -19,7 +19,7 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 | Materiál | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
 | Modelování postav | 0 | 0 | 20 |
-| Modelování hard surface | 6 | 17 | 0 |
+| Modelování hard surface | 24 | 1 | 24 |
 | Tvorba obrázků | 26 | 0 | 0 |
 | Infrastruktura | 32 | 0 | 0 |
 
@@ -216,34 +216,63 @@ Tento plán ukazuje postup vývoje možností generování assetů ve ForgeMind,
 
 ## Modelování hard surface
 
-### Dokončeno (6)
-
-- Hard Surface Modeling EditMode
-- Hard Surface Modeling IrAb
-- Hard Surface Modeling Placement
-- Hard Surface Modeling PrimitiveBasic
-- Hard Surface Modeling PrimitiveEngineering
-- Hard Surface Modeling UVNormals
-
-### Ve vývoji (17)
+### Dokončeno (24)
 
 - Hard Surface Modeling Array
+- Hard Surface Modeling Assets
 - Hard Surface Modeling Bevel
 - Hard Surface Modeling Boolean
 - Hard Surface Modeling Combo
-- Hard Surface Modeling Assets
 - Hard Surface Modeling CurveSweep
+- Hard Surface Modeling Deform
+- Hard Surface Modeling EditMode
 - Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling LargeProp
+- Hard Surface Modeling Material
 - Hard Surface Modeling MeshProcess
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
 - Hard Surface Modeling PrimitiveProfile
 - Hard Surface Modeling Query
 - Hard Surface Modeling Scene
 - Hard Surface Modeling ShellSubdiv
 - Hard Surface Modeling SpaceConstraint
-- Hard Surface Modeling Deform
-- Hard Surface Modeling Material
-- Hard Surface Modeling Mirror
 - Hard Surface Modeling Transform
+- Hard Surface Modeling UVNormals
+
+### Ve vývoji (1)
+
+- Hard Surface Modeling LargeArchitecture
+
+### Plánováno (24)
+
+- Hard Surface Modeling Kanonické IR a konvence A/B
+- Hard Surface Modeling Umístění v levelu
+- Hard Surface Modeling Primitiva · základní tělesa
+- Hard Surface Modeling Primitiva · technické díly
+- Hard Surface Modeling Primitiva · profily a plochy
+- Hard Surface Modeling Režim úprav UE
+- Hard Surface Modeling UV a normály
+- Hard Surface Modeling Zkosení a výběr hran
+- Hard Surface Modeling Transformace
+- Hard Surface Modeling Scéna a instance
+- Hard Surface Modeling Skořepina a dělení
+- Hard Surface Modeling Velká architektura (celek)
+- Hard Surface Modeling Velké rekvizity (celek)
+- Hard Surface Modeling Booleovské operace
+- Hard Surface Modeling Deformace a zpevnění
+- Hard Surface Modeling Vysunutí a vsazení
+- Hard Surface Modeling Křivky a tažení
+- Hard Surface Modeling Materiál
+- Hard Surface Modeling Dotaz
+- Hard Surface Modeling Prostorová omezení
+- Hard Surface Modeling Zpracování meshe a import
+- Hard Surface Modeling Deklarace assetů a CRUD
+- Hard Surface Modeling Zrcadlení
+- Hard Surface Modeling Pole (array)
 
 ## Tvorba obrázků
 

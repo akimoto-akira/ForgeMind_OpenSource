@@ -7,7 +7,7 @@ Wszystkie kroki tego przewodnika można wykonać w oparciu o **wycinek open sour
 ## 1. Wymagania środowiska
 
 - .NET SDK (budowanie hosta i wtyczek).
-- Unreal Engine 5.0–5.8 (z edytorem), projekt przykładowy to `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9 (z edytorem), projekt przykładowy to `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - Klient obsługujący MCP (Claude Desktop / Cursor / klient własny — dowolny).
 
 ## 2. Budowanie serwera i wtyczek

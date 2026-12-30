@@ -5,7 +5,12 @@
 
 #include "Dom/JsonObject.h"
 #include "DetailsViewArgs.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "AdvancedPreviewScene.h"
+#include "Components/StaticMeshComponent.h"
+#include "EditorViewportClient.h"
+#include "SEditorViewport.h"
 #include "ForgeMindBridgeClient.h"
 #include "IR/ForgeMindIRHandler.h"
 #include "ForgeMindIrStepParams.h"
@@ -59,7 +64,7 @@ namespace
 	}
 
 	/** Editor-state pipeline steps (ir_list_steps); ids are synthesized when absent. */
-	TArray<TSharedPtr<FIrStepItem>> ReadSteps(const FString& AssetPath, FString& OutError)
+	TArray<TSharedPtr<FIrStepItem>> ReadSteps(const FString& AssetPath, const FString& Domain, FString& OutError)
 	{
 		TArray<TSharedPtr<FIrStepItem>> Steps;
 
@@ -72,6 +77,7 @@ namespace
 
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 		Payload->SetStringField(TEXT("path"), AssetPath);
+		Payload->SetStringField(TEXT("domain"), Domain);
 		const TSharedPtr<FJsonObject> Response = Client->HandleIrListSteps(Payload);
 		if (!Response.IsValid() || !Response->HasField(TEXT("found")))
 		{
@@ -224,16 +230,30 @@ namespace
 	}
 
 	/** The command vocabulary the panel can append (contract 7.9: domain adapter). */
-	const TArray<FString>& AvailableOps()
+	const TArray<FString>& AvailableOps(const FString& Domain)
 	{
-		static const TArray<FString> Ops = {
+		static const TArray<FString> ImagingOps = {
 			TEXT("source"), TEXT("fill_rect"), TEXT("draw_rect"), TEXT("draw_line"),
 			TEXT("draw_triangle"), TEXT("draw_ellipse"), TEXT("draw_polygon"),
 			TEXT("gradient"), TEXT("noise"), TEXT("voronoi"), TEXT("poisson_scatter"),
 			TEXT("height_field"), TEXT("height_to_normal"), TEXT("channel_pack"),
 			TEXT("blend"), TEXT("text"), TEXT("map"),
 		};
-		return Ops;
+		static const TArray<FString> ModelingOps = {
+			TEXT("box"), TEXT("cylinder"), TEXT("cone"), TEXT("sphere"),
+			TEXT("icosphere"), TEXT("torus"), TEXT("pipe"), TEXT("revolve"),
+			TEXT("extrude2d"), TEXT("loft"), TEXT("sheet"), TEXT("gear"),
+			TEXT("arc_tube"), TEXT("tube"), TEXT("thread"), TEXT("text3d"),
+			TEXT("extrude"), TEXT("bevel"), TEXT("inset"), TEXT("array"),
+			TEXT("radial"), TEXT("mirror"), TEXT("move"), TEXT("rot"),
+			TEXT("scale"), TEXT("align"), TEXT("add"), TEXT("cut"),
+			TEXT("intersect"), TEXT("unwrap"), TEXT("tangents"), TEXT("smooth"),
+			TEXT("remesh"), TEXT("decimate"), TEXT("bisect"), TEXT("deform"),
+			TEXT("subsurf"), TEXT("shell"), TEXT("vcolor"), TEXT("mat"),
+			TEXT("color"), TEXT("units"), TEXT("group"), TEXT("inst"), TEXT("del"),
+			TEXT("bezier"), TEXT("nurbs"), TEXT("sweep"),
+		};
+		return Domain == TEXT("modeling") ? ModelingOps : ImagingOps;
 	}
 
 	TArray<TSharedPtr<FJsonValue>> Vec(const TArray<double>& Numbers)
@@ -261,9 +281,100 @@ namespace
 	 * (height_field / height_to_normal / blend / map) point at the layer that
 	 * already exists, so an appended step can run without further typing.
 	 */
-	TSharedPtr<FJsonObject> DefaultParamsFor(const FString& Op, const FString& PriorLayer,
-		const FString& AssetPath, const FString& SourceHash)
+	/** Starting parameters for one modeling command (empty uses executor defaults). */
+	TSharedPtr<FJsonObject> DefaultModelingParamsFor(const FString& Op, const FString& PriorPart)
 	{
+		TSharedPtr<FJsonObject> Params = MakeShared<FJsonObject>();
+		const FString On = PriorPart.IsEmpty() ? TEXT("Base") : PriorPart;
+		if (Op == TEXT("box"))
+		{
+			Params->SetArrayField(TEXT("size"), Vec({ 100.0, 100.0, 100.0 }));
+			Params->SetStringField(TEXT("name"), TEXT("Box"));
+		}
+		else if (Op == TEXT("cylinder"))
+		{
+			Params->SetNumberField(TEXT("radius"), 30.0);
+			Params->SetNumberField(TEXT("height"), 100.0);
+			Params->SetNumberField(TEXT("segments"), 32.0);
+			Params->SetStringField(TEXT("axis"), TEXT("z"));
+			Params->SetStringField(TEXT("name"), TEXT("Cylinder"));
+		}
+		else if (Op == TEXT("cone"))
+		{
+			Params->SetNumberField(TEXT("r0"), 30.0);
+			Params->SetNumberField(TEXT("r1"), 0.0);
+			Params->SetNumberField(TEXT("height"), 100.0);
+			Params->SetStringField(TEXT("name"), TEXT("Cone"));
+		}
+		else if (Op == TEXT("sphere") || Op == TEXT("icosphere"))
+		{
+			Params->SetNumberField(TEXT("radius"), 30.0);
+			Params->SetStringField(TEXT("name"), Op);
+		}
+		else if (Op == TEXT("bevel"))
+		{
+			Params->SetStringField(TEXT("edges"), TEXT("all"));
+			Params->SetNumberField(TEXT("width"), 2.0);
+			Params->SetNumberField(TEXT("segments"), 1.0);
+			Params->SetStringField(TEXT("on"), On);
+		}
+		else if (Op == TEXT("inset"))
+		{
+			Params->SetStringField(TEXT("faces"), TEXT("top"));
+			Params->SetNumberField(TEXT("amount"), 2.0);
+			Params->SetStringField(TEXT("on"), On);
+		}
+		else if (Op == TEXT("array"))
+		{
+			Params->SetNumberField(TEXT("count"), 3.0);
+			Params->SetArrayField(TEXT("step"), Vec({ 120.0, 0.0, 0.0 }));
+			Params->SetStringField(TEXT("on"), On);
+		}
+		else if (Op == TEXT("radial") || Op == TEXT("mirror"))
+		{
+			Params->SetNumberField(TEXT("count"), 4.0);
+			Params->SetNumberField(TEXT("radius"), 100.0);
+			Params->SetStringField(TEXT("axis"), TEXT("z"));
+			Params->SetStringField(TEXT("on"), On);
+		}
+		else if (Op == TEXT("move") || Op == TEXT("rot") || Op == TEXT("scale"))
+		{
+			Params->SetArrayField(TEXT("step"), Vec({ 10.0, 0.0, 0.0 }));
+			Params->SetStringField(TEXT("on"), On);
+		}
+		else if (Op == TEXT("cut") || Op == TEXT("add") || Op == TEXT("intersect"))
+		{
+			Params->SetStringField(TEXT("target"), TEXT("Tool"));
+			Params->SetStringField(TEXT("on"), On);
+		}
+		else if (Op == TEXT("mat") || Op == TEXT("color"))
+		{
+			Params->SetArrayField(TEXT("color"), Vec({ 0.6, 0.6, 0.6, 1.0 }));
+			Params->SetStringField(TEXT("name"), TEXT("style"));
+			Params->SetStringField(TEXT("on"), On);
+		}
+		else if (Op == TEXT("units"))
+		{
+			Params->SetStringField(TEXT("unit"), TEXT("cm"));
+		}
+		else if (Op == TEXT("group"))
+		{
+			Params->SetStringField(TEXT("path"), TEXT("root"));
+		}
+		else if (Op == TEXT("del"))
+		{
+			Params->SetStringField(TEXT("name"), On);
+		}
+		return Params;
+	}
+
+	TSharedPtr<FJsonObject> DefaultParamsFor(const FString& Domain, const FString& Op,
+		const FString& PriorLayer, const FString& AssetPath, const FString& SourceHash)
+	{
+		if (Domain == TEXT("modeling"))
+		{
+			return DefaultModelingParamsFor(Op, PriorLayer);
+		}
 		TSharedPtr<FJsonObject> Params = MakeShared<FJsonObject>();
 		// "One"/"Zero" are executor constants that always resolve; a named layer
 		// reference only works when that layer already exists in the pipeline.
@@ -400,6 +511,85 @@ namespace
 	}
 }
 
+/**
+ * Real-time 3D preview viewport for modeling assets. Built on the engine's
+ * SEditorViewport / FEditorViewportClient + FPreviewScene skeleton - the same
+ * foundation used by the engine's Static Mesh Editor - so the model can be
+ * orbited, zoomed and inspected directly inside the instruction editor.
+ */
+class FForgeMindMeshPreviewViewport : public SEditorViewport
+{
+public:
+	SLATE_BEGIN_ARGS(FForgeMindMeshPreviewViewport) {}
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& /*InArgs*/)
+	{
+		// Match the global editor feature level, as the Static Mesh Editor does.
+		if (GEditor != nullptr && PreviewScene.GetWorld() != nullptr)
+		{
+			PreviewScene.GetWorld()->ChangeFeatureLevel(GEditor->DefaultWorldFeatureLevel);
+		}
+		SEditorViewport::Construct(SEditorViewport::FArguments());
+	}
+
+	void SetMesh(const FString& AssetPath)
+	{
+		CurrentAssetPath = AssetPath;
+		if (MeshComponent != nullptr)
+		{
+			PreviewScene.RemoveComponent(MeshComponent);
+			MeshComponent = nullptr;
+		}
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *AssetPath);
+		if (Mesh != nullptr)
+		{
+			// Same floor placement as SStaticMeshEditorViewport: rest the floor
+			// under the mesh's extended bounds.
+			const FBoxSphereBounds ExtendedBounds = Mesh->GetExtendedBounds();
+			PreviewScene.SetFloorOffset(-ExtendedBounds.Origin.Z + ExtendedBounds.BoxExtent.Z);
+			MeshComponent = NewObject<UStaticMeshComponent>();
+			MeshComponent->SetStaticMesh(Mesh);
+			PreviewScene.AddComponent(MeshComponent, FTransform::Identity);
+			// Only frame the camera once on first open. Parameter edits rebuild
+			// the preview component and must leave the user's view untouched.
+			if (!bCameraInitialized && Client.IsValid())
+			{
+				const FBoxSphereBounds Bounds = Mesh->GetBounds();
+				const double Radius = FMath::Max(Bounds.SphereRadius, 1.0);
+				const FVector Center(Bounds.Origin);
+				const FVector Loc = Center + FVector(-Radius * 2.2, Radius * 2.2, Radius * 1.1);
+				Client->SetViewLocation(Loc);
+				Client->SetViewRotation((Center - Loc).Rotation());
+				bCameraInitialized = true;
+			}
+		}
+		if (Client.IsValid())
+		{
+			Client->Invalidate();
+		}
+	}
+
+protected:
+	virtual TSharedRef<FEditorViewportClient> MakeEditorViewportClient() override
+	{
+		TSharedRef<FEditorViewportClient> ViewportClient = MakeShared<FEditorViewportClient>(
+			nullptr, &PreviewScene, TWeakPtr<SEditorViewport>(StaticCastSharedRef<SEditorViewport>(AsShared())));
+		ViewportClient->SetViewMode(VMI_Lit);
+		ViewportClient->EngineShowFlags.SetGrid(true);
+		ViewportClient->bUsingOrbitCamera = false;
+		ViewportClient->ViewFOV = 60.f;
+		ViewportClient->SetRealtime(true);
+		return ViewportClient;
+	}
+
+private:
+	FAdvancedPreviewScene PreviewScene { FPreviewScene::ConstructionValues() };
+	UStaticMeshComponent* MeshComponent = nullptr;
+	FString CurrentAssetPath;
+	bool bCameraInitialized = false;
+};
+
 /** The shared instruction-level editor panel (contract section 7.5). */
 class SForgeMindIrEditor : public SCompoundWidget
 {
@@ -495,11 +685,10 @@ private:
 			+ SSplitter::Slot()
 			.Value(0.44f)
 			[
-				// Middle: the result, decoded from the materialised asset.
+				// Middle: fills the whole slot; imaging shows the decoded
+				// texture, modeling hosts the real-time 3D viewport.
 				SNew(SBorder)
 				.Padding(6.f)
-				.HAlign(HAlign_Center)
-				.VAlign(VAlign_Center)
 				[
 					SAssignNew(PreviewBox, SBox)
 					[
@@ -515,40 +704,51 @@ private:
 				SNew(SBorder)
 				.Padding(6.f)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot()
-					.AutoHeight()
-					.Padding(0.f, 0.f, 0.f, 6.f)
-					[
-						// Every step stored in the snapshot counts, including the
-						// ones a DSL import wrote before this panel was opened.
-						SNew(STextBlock)
-						.Text_Lambda([this]()
-						{
-							return FText::FromString(FString::Printf(TEXT("Applied Commands (%d)"), Steps.Num()));
-						})
-					]
-					+ SVerticalBox::Slot()
-					.AutoHeight()
-					[
-						SNew(SBox)
-						.HeightOverride(170.f)
-						[
-							SAssignNew(StepListView, SListView<TSharedPtr<FIrStepItem>>)
-							.ListItemsSource(&Steps)
-							.SelectionMode(ESelectionMode::Single)
-							.OnGenerateRow(this, &SForgeMindIrEditor::OnGenerateStepRow)
-							.OnSelectionChanged(this, &SForgeMindIrEditor::OnStepSelected)
-						]
-					]
-					+ SVerticalBox::Slot()
-					.FillHeight(1.f)
-					.Padding(0.f, 6.f, 0.f, 0.f)
-					[
-						BuildParamsPanel()
-					]
+					BuildAppliedCommandsColumn()
 				]
 			];
+	}
+
+	TSharedRef<SWidget> BuildAppliedCommandsColumn()
+	{
+		TSharedRef<SWidget> StepListWidget = SAssignNew(StepListView, SListView<TSharedPtr<FIrStepItem>>)
+			.ListItemsSource(&Steps)
+			.SelectionMode(ESelectionMode::Single)
+			.OnGenerateRow(this, &SForgeMindIrEditor::OnGenerateStepRow)
+			.OnSelectionChanged(this, &SForgeMindIrEditor::OnStepSelected);
+
+		TSharedRef<SVerticalBox> Column = SNew(SVerticalBox)
+			+ SVerticalBox::Slot()
+			.AutoHeight()
+			.Padding(0.f, 0.f, 0.f, 6.f)
+			[
+				// Every step stored in the snapshot counts, including the
+				// ones a DSL import wrote before this panel was opened.
+				SNew(STextBlock)
+				.Text_Lambda([this]()
+				{
+					return FText::FromString(FString::Printf(TEXT("Applied Commands (%d)"), Steps.Num()));
+				})
+			];
+
+		// Same layout as the image instruction editor: fixed-height step list
+		// above a details view for editing the selected step's parameters.
+		Column->AddSlot()
+			.AutoHeight()
+			[
+				SNew(SBox)
+				.HeightOverride(170.f)
+				[
+					StepListWidget
+				]
+			];
+		Column->AddSlot()
+			.FillHeight(1.f)
+			.Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				BuildParamsPanel()
+			];
+		return Column;
 	}
 
 	/**
@@ -626,7 +826,7 @@ private:
 	TSharedRef<SWidget> BuildCommandList()
 	{
 		TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-		for (const FString& Op : AvailableOps())
+		for (const FString& Op : AvailableOps(Domain))
 		{
 			List->AddSlot()
 				.AutoHeight()
@@ -678,9 +878,10 @@ private:
 
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 		Payload->SetStringField(TEXT("path"), AssetPath);
+		Payload->SetStringField(TEXT("domain"), Domain);
 		Payload->SetStringField(TEXT("op"), Op);
 		Payload->SetStringField(TEXT("name"), FString::Printf(TEXT("%s_%d"), *Op, Steps.Num() + 1));
-		Payload->SetObjectField(TEXT("params"), DefaultParamsFor(Op, PriorLayer, AssetPath, SourceHash));
+		Payload->SetObjectField(TEXT("params"), DefaultParamsFor(Domain, Op, PriorLayer, AssetPath, SourceHash));
 
 		const TSharedPtr<FJsonObject> Response = Client->HandleIrAddStep(Payload);
 		const bool bAdded = Response.IsValid()
@@ -722,6 +923,7 @@ private:
 		const FString StepId = SelectedStep->StepId;
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 		Payload->SetStringField(TEXT("path"), AssetPath);
+		Payload->SetStringField(TEXT("domain"), Domain);
 		Payload->SetStringField(TEXT("stepId"), StepId);
 		const TSharedPtr<FJsonObject> Response = Client->HandleIrRemoveStep(Payload);
 		const bool bRemoved = Response.IsValid()
@@ -829,6 +1031,7 @@ private:
 
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 		Payload->SetStringField(TEXT("path"), AssetPath);
+		Payload->SetStringField(TEXT("domain"), Domain);
 		Payload->SetStringField(TEXT("stepId"), Item->StepId);
 		Payload->SetNumberField(TEXT("toIndex"), TargetIndex);
 
@@ -869,7 +1072,7 @@ private:
 	void Refresh()
 	{
 		FString Error;
-		const TArray<TSharedPtr<FIrStepItem>> Reloaded = ReadSteps(AssetPath, Error);
+		const TArray<TSharedPtr<FIrStepItem>> Reloaded = ReadSteps(AssetPath, Domain, Error);
 
 		bUpdatingList = true;
 		Steps = Reloaded;
@@ -1053,6 +1256,7 @@ private:
 
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 		Payload->SetStringField(TEXT("path"), AssetPath);
+		Payload->SetStringField(TEXT("domain"), Domain);
 		Payload->SetStringField(TEXT("stepId"), SelectedStep->StepId);
 		Payload->SetStringField(TEXT("param"), Key);
 		Payload->SetField(TEXT("value"), Value);
@@ -1096,11 +1300,29 @@ private:
 		return true;
 	}
 
-	/** Mid-panel preview: the materialised texture, decoded by the engine. */
+	/** Mid-panel preview: the materialised asset for the active domain. */
 	void RefreshPreview()
 	{
 		if (!PreviewBox.IsValid())
 		{
+			return;
+		}
+
+		if (Domain == TEXT("modeling"))
+		{
+			UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *AssetPath);
+			if (Mesh == nullptr)
+			{
+				PreviewBox->SetContent(
+					SNew(STextBlock).Text(LOCTEXT("NoStaticMesh", "No static mesh for this asset")));
+				return;
+			}
+			if (!MeshViewport.IsValid())
+			{
+				SAssignNew(MeshViewport, FForgeMindMeshPreviewViewport);
+			}
+			MeshViewport->SetMesh(AssetPath);
+			PreviewBox->SetContent(MeshViewport.ToSharedRef());
 			return;
 		}
 
@@ -1124,11 +1346,16 @@ private:
 		PreviewBrush = Brush;
 
 		PreviewBox->SetContent(
-			SNew(SBox)
-			.WidthOverride(static_cast<float>(Width))
-			.HeightOverride(static_cast<float>(Height))
+			SNew(SBorder)
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
 			[
-				SNew(SImage).Image(PreviewBrush.Get())
+				SNew(SBox)
+				.WidthOverride(static_cast<float>(Width))
+				.HeightOverride(static_cast<float>(Height))
+				[
+					SNew(SImage).Image(PreviewBrush.Get())
+				]
 			]);
 	}
 
@@ -1146,6 +1373,7 @@ private:
 	UObject* ParamsObject = nullptr;
 	TSharedPtr<SBox> PreviewBox;
 	TSharedPtr<FSlateBrush> PreviewBrush;
+	TSharedPtr<FForgeMindMeshPreviewViewport> MeshViewport;
 
 	/** True while the list is refreshed programmatically (no details rebind). */
 	bool bUpdatingList = false;

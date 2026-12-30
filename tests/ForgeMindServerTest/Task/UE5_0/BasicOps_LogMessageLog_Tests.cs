@@ -20,7 +20,7 @@ public sealed class BasicOps_LogMessageLog : ITestCase
     public string Name => "Log Message Log (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 171;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         StepOk(ctx, EditorCall(ctx, "message_log_write", new

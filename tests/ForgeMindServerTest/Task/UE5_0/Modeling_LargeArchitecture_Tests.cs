@@ -37,27 +37,28 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         AddModelingStep(ctx, a, "cut", null, new { target = "_Window1", on = "MainTower" });
         AddModelingStep(ctx, a, "box", "_Window2", new { size = new object[] { 80, 60, 120 }, @name = "_Window2", location = new object[] { -280, -210, 600 } });
         AddModelingStep(ctx, a, "cut", null, new { target = "_Window2", on = "MainTower" });
-        AddModelingStep(ctx, a, "box", "Crown", new { size = new object[] { 440, 440, 30 }, @name = "Crown", location = new object[] { -400, 0, 1015 }, m = 2 });
-        AddModelingStep(ctx, a, "radial", null, new { count = 8, radius = 220, axis = "z", on = "Crown" });
+        AddModelingStep(ctx, a, "box", "Crown", new { size = new object[] { 80, 80, 30 }, @name = "Crown", location = new object[] { -400, 0, 1015 }, m = 2 });
+        AddModelingStep(ctx, a, "radial", null, new { count = 8, radius = 200, axis = "z", on = "Crown" });
         AddModelingStep(ctx, a, "box", "RoofPlant", new { size = new object[] { 200, 160, 80 }, @name = "RoofPlant", location = new object[] { -400, 0, 1070 }, m = 2 });
         AddModelingStep(ctx, a, "box", "Parapet", new { size = new object[] { 460, 20, 60 }, @name = "Parapet", location = new object[] { -400, -220, 1050 }, m = 2 });
         AddModelingStep(ctx, a, "mirror", null, new { axis = "y", on = "Parapet" });
         AddModelingStep(ctx, a, "box", "Annex", new { size = new object[] { 300, 300, 520 }, @name = "Annex", location = new object[] { 500, 0, 340 }, m = 1 });
         AddModelingStep(ctx, a, "bevel", null, new { edges = "all", width = 4, segments = 2, on = "Annex" });
-        AddModelingStep(ctx, a, "box", "SkyBridge", new { size = new object[] { 400, 160, 60 }, @name = "SkyBridge", location = new object[] { 50, 0, 620 }, m = 2 });
-        AddModelingStep(ctx, a, "box", "AnnexCol", new { size = new object[] { 60, 60, 520 }, @name = "AnnexCol", location = new object[] { 650, -120, 340 }, m = 1 });
-        AddModelingStep(ctx, a, "radial", null, new { count = 4, radius = 120, axis = "z", on = "AnnexCol" });
-        AddModelingStep(ctx, a, "cylinder", "ArcadeCol", new { radius = 18, height = 260, segments = 32, axis = "z", @name = "ArcadeCol", location = new object[] { 0, -560, 230 }, m = 1 });
-        AddModelingStep(ctx, a, "radial", null, new { count = 16, radius = 560, axis = "z", on = "ArcadeCol" });
+        AddModelingStep(ctx, a, "box", "SkyBridge", new { size = new object[] { 900, 160, 60 }, @name = "SkyBridge", location = new object[] { 50, 0, 620 }, m = 2 });
+        AddModelingStep(ctx, a, "box", "AnnexCol", new { size = new object[] { 40, 40, 520 }, @name = "AnnexCol", location = new object[] { 660, -140, 360 }, m = 1 });
+        AddModelingStep(ctx, a, "array", null, new { count = 4, step = new object[] { 0, 90, 0 }, on = "AnnexCol" });
+        AddModelingStep(ctx, a, "cylinder", "ArcadeCol", new { radius = 18, height = 260, segments = 32, axis = "z", @name = "ArcadeCol", location = new object[] { -600, -560, 230 }, m = 1 });
+        AddModelingStep(ctx, a, "array", null, new { count = 9, step = new object[] { 150, 0, 0 }, on = "ArcadeCol" });
+        AddModelingStep(ctx, a, "mirror", null, new { axis = "y", on = "ArcadeCol" });
         AddModelingStep(ctx, a, "box", "Canopy", new { size = new object[] { 500, 240, 20 }, @name = "Canopy", location = new object[] { -400, -340, 300 }, m = 3 });
         AddModelingStep(ctx, a, "bevel", null, new { edges = "outer_rim", width = 4, segments = 2, on = "Canopy" });
         AddModelingStep(ctx, a, "box", "Road", new { size = new object[] { 2800, 100, 20 }, @name = "Road", location = new object[] { 0, -1000, 70 }, m = 0 });
         AddModelingStep(ctx, a, "array", null, new { count = 3, step = new object[] { 0, 180, 0 }, on = "Road" });
         AddModelingStep(ctx, a, "box", "Terrace", new { size = new object[] { 400, 300, 25 }, @name = "Terrace", location = new object[] { 500, 600, 72 }, m = 0 });
-        AddModelingStep(ctx, a, "cylinder", "Lamp", new { radius = 6, height = 160, segments = 16, axis = "z", @name = "Lamp", location = new object[] { -1200, -880, 150 }, m = 3 });
-        AddModelingStep(ctx, a, "radial", null, new { count = 8, radius = 160, axis = "z", on = "Lamp" });
+        AddModelingStep(ctx, a, "cylinder", "Lamp", new { radius = 6, height = 160, segments = 16, axis = "z", @name = "Lamp", location = new object[] { -1190, -880, 150 }, m = 3 });
+        AddModelingStep(ctx, a, "array", null, new { count = 8, step = new object[] { 340, 0, 0 }, on = "Lamp" });
         AddModelingStep(ctx, a, "align", null, new { axis = "z", mode = "min", value = 0, on = "Site" });
-        AddModelingStep(ctx, a, "align_z0", null, new { z = 0, on = "Podium" });
+        AddModelingStep(ctx, a, "align", null, new { axis = "z", mode = "min", value = 60, on = "Podium" });
         AddModelingStep(ctx, a, "on_base", null, new { @base = "Podium", on = "Annex" });
         AddModelingStep(ctx, a, "unwrap", null, new { angle = 45, margin = 0.01, on = "Canopy" });
         AddModelingStep(ctx, a, "tangents", null, new { mode = "mikk", origin = new object[] { 0, 0, 0 }, axis = "z", on = "MainTower" });
@@ -70,22 +71,9 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         const string b = "/Game/Tests/UE5_0/HS_Arch_Modern_B";
         ApplyDsl(ctx, "");
         AssertModelingGraphsEqual(ctx, a, b);
-        // Observation contract: the AI chooses the exact PNG path for the
-        // model view, and the bridge must honor it instead of a fixed dir.
-        const string viewPath = @"D:\ForgeMind\TestRuns\Views\229_HS_Arch_Modern_A.png";
-        var view = EditorCall(ctx, "inspect_model_view", new
-        {
-            path = a,
-            save_path = viewPath,
-            orbit = new { yaw = -45.0, pitch = -20.0 },
-        });
-        StepOk(ctx, view, "success", "inspect_model_view HS_Arch_Modern_A");
-        ctx.Logger.Info(null, "[Test]     inspect_model_view diagnostics: {0}", view.ToJsonString());
-        // UE normalizes absolute paths to forward slashes; compare normalized.
-        string actualViewPath = GetStr(view, "path").Replace('\\', '/');
-        string expectedViewPath = viewPath.Replace('\\', '/');
-        ctx.AssertTrue(string.Equals(actualViewPath, expectedViewPath, StringComparison.OrdinalIgnoreCase),
-            $"inspect_model_view must honor the AI-chosen save_path (expected '{expectedViewPath}', got '{actualViewPath}')");
+        VerifyIrSnapshot(ctx, a);
+        VerifyIrSnapshot(ctx, b);
+        CaptureModelViews(ctx, a, "Modern");
     }
 
     private static void BuildQ2_Chinese(TestContext ctx)
@@ -118,7 +106,7 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         AddModelingStep(ctx, a, "array", null, new { count = 6, step = new object[] { 192, 0, 0 }, on = "DougongArm" });
         AddModelingStep(ctx, a, "mirror", null, new { axis = "y", on = "DougongArm" });
         AddModelingStep(ctx, a, "loft", "LowerRoof", new { sections = new object[] { new object[] { 0, new object[] { new object[] { 640, 440 }, new object[] { -640, 440 }, new object[] { -640, -440 }, new object[] { 640, -440 } } }, new object[] { 90, new object[] { new object[] { 520, 340 }, new object[] { -520, 340 }, new object[] { -520, -340 }, new object[] { 520, -340 } } } }, t = 0, @name = "LowerRoof", location = new object[] { 0, 0, 470 }, m = 2 });
-        AddModelingStep(ctx, a, "box", "Rafter", new { size = new object[] { 30, 30, 900 }, @name = "Rafter", location = new object[] { -600, -440, 475 }, m = 1 });
+        AddModelingStep(ctx, a, "box", "Rafter", new { size = new object[] { 30, 440, 30 }, @name = "Rafter", location = new object[] { -600, -220, 475 }, m = 1 });
         AddModelingStep(ctx, a, "array", null, new { count = 13, step = new object[] { 100, 0, 0 }, on = "Rafter" });
         AddModelingStep(ctx, a, "mirror", null, new { axis = "y", on = "Rafter" });
         AddModelingStep(ctx, a, "bevel", null, new { edges = "outer_rim", width = 6, segments = 2, on = "LowerRoof" });
@@ -150,6 +138,9 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         const string b = "/Game/Tests/UE5_0/HS_Arch_Chinese_B";
         ApplyDsl(ctx, "");
         AssertModelingGraphsEqual(ctx, a, b);
+        VerifyIrSnapshot(ctx, a);
+        VerifyIrSnapshot(ctx, b);
+        CaptureModelViews(ctx, a, "Chinese");
     }
 
     private static void BuildQ3_Bridge(TestContext ctx)
@@ -157,8 +148,8 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         // 3 - Bridge (modern twin-tower cable-stayed bridge)
         const string a = "/Game/Tests/UE5_0/HS_Arch_Bridge_A";
         ApplyModelingCreate(ctx, a, Array.Empty<object>(), null);
-        AddModelingStep(ctx, a, "box", "AbutmentL", new { size = new object[] { 240, 400, 160 }, @name = "AbutmentL", location = new object[] { -1000, 0, 80 }, m = 0 });
-        AddModelingStep(ctx, a, "box", "AbutmentR", new { size = new object[] { 240, 400, 160 }, @name = "AbutmentR", location = new object[] { 1000, 0, 80 }, m = 0 });
+        AddModelingStep(ctx, a, "box", "AbutmentL", new { size = new object[] { 240, 400, 246 }, @name = "AbutmentL", location = new object[] { -1000, 0, 123 }, m = 0 });
+        AddModelingStep(ctx, a, "box", "AbutmentR", new { size = new object[] { 240, 400, 246 }, @name = "AbutmentR", location = new object[] { 1000, 0, 123 }, m = 0 });
         AddModelingStep(ctx, a, "box", "PileCap", new { size = new object[] { 180, 420, 50 }, @name = "PileCap", location = new object[] { -500, 0, 25 }, m = 0 });
         AddModelingStep(ctx, a, "array", null, new { count = 3, step = new object[] { 500, 0, 0 }, on = "PileCap" });
         AddModelingStep(ctx, a, "cylinder", "Pier", new { radius = 36, height = 220, segments = 40, axis = "z", @name = "Pier", location = new object[] { -500, -140, 155 }, m = 0 });
@@ -186,6 +177,11 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         AddModelingStep(ctx, a, "mirror", null, new { axis = "x", on = "StayR" });
         AddModelingStep(ctx, a, "mirror", null, new { axis = "y", on = "StayL" });
         AddModelingStep(ctx, a, "mirror", null, new { axis = "y", on = "StayR" });
+        // Main-span stays: from each pylon top inward toward mid-span.
+        AddModelingStep(ctx, a, "bezier", "StayPathInL", new { @name = "StayPathInL", points = new object[] { new object[] { -500, -160, 620 }, new object[] { -150, -160, 300 } }, segs = 24 });
+        AddModelingStep(ctx, a, "tube", "StayInL", new { path = "StayPathInL", radius = 4, @name = "StayInL", location = new object[] { 0, 0, 0 }, m = 2 });
+        AddModelingStep(ctx, a, "mirror", null, new { axis = "x", on = "StayInL" });
+        AddModelingStep(ctx, a, "mirror", null, new { axis = "y", on = "StayInL" });
         AddModelingStep(ctx, a, "box", "ApproachL", new { size = new object[] { 400, 320, 48 }, @name = "ApproachL", location = new object[] { -1200, 0, 270 }, m = 1 });
         AddModelingStep(ctx, a, "box", "ApproachR", new { size = new object[] { 400, 320, 48 }, @name = "ApproachR", location = new object[] { 1200, 0, 270 }, m = 1 });
         AddModelingStep(ctx, a, "cylinder", "DeckLamp", new { radius = 5, height = 120, segments = 16, axis = "z", @name = "DeckLamp", location = new object[] { -800, -150, 360 }, m = 2 });
@@ -198,10 +194,13 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         AddModelingStep(ctx, a, "mat", "cable", new { @name = "cable", color = new object[] { 0.35, 0.38, 0.42 }, metallic = 0.85, roughness = 0.3, on = "StayL" });
         AddModelingStep(ctx, a, "group", null, new { path = "bridge/substructure", @name = new object[] { "AbutmentL", "AbutmentR", "PileCap", "Pier" } });
         AddModelingStep(ctx, a, "group", null, new { path = "bridge/superstructure", @name = new object[] { "PylonLeg", "PylonLegR", "PylonBeam", "PylonBeamR", "PylonCap", "PylonCapR", "Deck", "Pavement", "Guardrail", "ExpansionJoint" } });
-        AddModelingStep(ctx, a, "group", null, new { path = "bridge/cables", @name = new object[] { "StayL", "StayR", "DeckLamp", "ApproachL", "ApproachR" } });
+        AddModelingStep(ctx, a, "group", null, new { path = "bridge/cables", @name = new object[] { "StayL", "StayR", "StayInL", "DeckLamp", "ApproachL", "ApproachR" } });
         const string b = "/Game/Tests/UE5_0/HS_Arch_Bridge_B";
         ApplyDsl(ctx, "");
         AssertModelingGraphsEqual(ctx, a, b);
+        VerifyIrSnapshot(ctx, a);
+        VerifyIrSnapshot(ctx, b);
+        CaptureModelViews(ctx, a, "Bridge");
     }
 
     private static void BuildQ4_ArchBridge(TestContext ctx)
@@ -253,5 +252,36 @@ public sealed class Modeling_LargeArchitecture : ITestCase
         const string b = "/Game/Tests/UE5_0/HS_Arch_ArchBridge_B";
         ApplyDsl(ctx, "");
         AssertModelingGraphsEqual(ctx, a, b);
+        VerifyIrSnapshot(ctx, a);
+        VerifyIrSnapshot(ctx, b);
+        CaptureModelViews(ctx, a, "ArchBridge");
+    }
+
+    // Visual reference views for this case. The AI names the exact PNG path
+    // for every angle; the bridge must honor it instead of a fixed directory.
+    private static readonly (string Suffix, double Yaw, double Pitch)[] ModelViews =
+    [
+        ("iso",   -45.0, -20.0),
+        ("front",  90.0, -12.0),
+        ("top",   -45.0, -65.0),
+    ];
+
+    private static void CaptureModelViews(TestContext ctx, string assetPath, string viewName)
+    {
+        foreach (var (suffix, yaw, pitch) in ModelViews)
+        {
+            string viewPath = $@"D:\ForgeMind\TestRuns\Views\229_{viewName}_{suffix}.png";
+            var view = EditorCall(ctx, "inspect_model_view", new
+            {
+                path = assetPath,
+                save_path = viewPath,
+                orbit = new { yaw, pitch },
+            });
+            StepOk(ctx, view, "success", $"inspect_model_view {viewName} {suffix}");
+            string actualViewPath = GetStr(view, "path").Replace('\\', '/');
+            string expectedViewPath = viewPath.Replace('\\', '/');
+            ctx.AssertTrue(string.Equals(actualViewPath, expectedViewPath, StringComparison.OrdinalIgnoreCase),
+                $"inspect_model_view must honor the AI-chosen save_path (expected '{expectedViewPath}', got '{actualViewPath}')");
+        }
     }
 }

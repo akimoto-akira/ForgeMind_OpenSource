@@ -514,7 +514,7 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleInspectModelView(const TSh
 
 	UTextureRenderTarget2D* RenderTarget = NewObject<UTextureRenderTarget2D>();
 	RenderTarget->RenderTargetFormat = RTF_RGBA8;
-	RenderTarget->ClearColor = FLinearColor(0.06f, 0.06f, 0.08f, 1.0f);
+	RenderTarget->ClearColor = FLinearColor(0.10f, 0.10f, 0.11f, 1.0f);
 	RenderTarget->InitAutoFormat(Width, Height);
 	RenderTarget->UpdateResourceImmediate(true);
 
@@ -560,6 +560,11 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleInspectModelView(const TSh
 	Capture->ShowFlags.SetLighting(true);
 	Capture->ShowFlags.SetMaterials(true);
 	Capture->ShowFlags.SetPostProcessing(true);
+	// Neutral studio background: suppress the editor level's sky/atmosphere
+	// and fog instead of capturing a dark blue horizon band.
+	Capture->ShowFlags.SetAtmosphere(false);
+	Capture->ShowFlags.SetFog(false);
+	Capture->ShowFlags.SetVolumetricFog(false);
 	Capture->ShowOnlyActorComponents(TempActor, /*bIncludeFromChildActors=*/false);
 	Capture->bAlwaysPersistRenderingState = true;
 	Capture->PostProcessBlendWeight = 1.0f;
@@ -603,12 +608,15 @@ TSharedPtr<FJsonObject> FForgeMindBridgeClient::HandleInspectModelView(const TSh
 			FlushRenderingCommands();
 		}
 		const double Mean = MeasureFrameMean();
-		if (Mean >= 0.04 && Mean <= 0.55)
+		// With a black background the mean is dominated by the model covering
+		// ~15% of the frame, so target ~0.09 frame mean (model mid-grey with
+		// visible shading, not blown-out white).
+		if (Mean >= 0.05 && Mean <= 0.14)
 		{
 			break; // inside the preview band
 		}
 		double NextBias = static_cast<double>(Capture->PostProcessSettings.AutoExposureBias);
-		NextBias += Mean > 0.001 ? FMath::Log2(0.25 / Mean) : 6.0; // effectively black: step up hard
+		NextBias += Mean > 0.001 ? FMath::Log2(0.09 / Mean) : 6.0; // effectively black: step up hard
 		Capture->PostProcessSettings.AutoExposureBias = static_cast<float>(FMath::Clamp(NextBias, -8.0, 16.0));
 	}
 

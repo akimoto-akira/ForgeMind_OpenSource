@@ -22,7 +22,7 @@ public sealed class BasicOps_WorldSettings : ITestCase
     public string Name => "World Settings (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 166;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         const string gameModePath = "/Game/Tests/UE5_0/BasicOps_GameMode_A";

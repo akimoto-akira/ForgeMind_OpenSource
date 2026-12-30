@@ -24,7 +24,7 @@ public sealed class BasicOps_ActorSelectionTransform : ITestCase
     public string Name => "Actor Selection Transform (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 165;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-12-05 no IR to diff; this case drives actor selection and transforms in the current level and creates no asset, so the visual pass is recorded here instead of a VerifyIrSnapshot baseline

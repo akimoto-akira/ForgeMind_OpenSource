@@ -23,7 +23,7 @@ public sealed class BasicOps_PIE_ParamsNetMode : ITestCase
     public string Name => "PIE Parameters and Net Mode (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 150;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-12-01 no IR to diff; this case drives PIE session and saved play settings only and creates no asset, so the visual pass is recorded here instead of a VerifyIrSnapshot baseline

@@ -90,8 +90,10 @@ public class ForgeMindForUE : ModuleRules
 			"MaterialEditor",
 				// Wire style settings surfaced in Editor Preferences
 			"DeveloperSettings",
-			// create_blueprint: UWidgetBlueprint (WidgetBlueprint.h lives in UMGEditor)
-			"UMGEditor",
+				// modeling instruction editor 3D preview: FAdvancedPreviewScene lighting rig
+				"AdvancedPreviewScene",
+				// create_blueprint: UWidgetBlueprint (WidgetBlueprint.h lives in UMGEditor)
+				"UMGEditor",
 			// create_blueprint: UWidgetBlueprintGeneratedClass / UUserWidget
 			"UMG",
 			// widget animation IR: UWidgetAnimation holds a UMovieScene, and UMovieScene

@@ -21,7 +21,7 @@ public sealed class BasicOps_ConsoleExec : ITestCase
     public string Name => "Console Exec (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 168;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-12-06 no IR to diff; this case drives a console command only and creates no asset, so the visual pass is recorded here instead of a VerifyIrSnapshot baseline

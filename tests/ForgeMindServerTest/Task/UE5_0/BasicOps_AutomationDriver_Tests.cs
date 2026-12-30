@@ -24,7 +24,7 @@ public sealed class BasicOps_AutomationDriver : ITestCase
     public string Name => "Automation Driver (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 170;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-12-06 no IR to diff; this case drives the automation driver create/find/destroy only and creates no asset, so the visual pass is recorded here instead of a VerifyIrSnapshot baseline

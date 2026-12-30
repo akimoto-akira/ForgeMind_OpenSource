@@ -18,7 +18,7 @@ Für Entwickler, die ForgeMind erweitern möchten: wie man erstellt, debuggt, ne
 | `tests\ForgeMind.PublicTests` | Öffentliche Unit-Tests (ohne Engine-Abhängigkeit) |
 | `tests\ForgeMind.SpkTool` | Kommandozeile für SPK-Lesen / Klassen- und Funktionsabfragen / Namensauflösungs-Arbitrierung / Offline-DSL→IR-Dump (referenziert `Commercial\ForgeMind.Dsl`; da dieses kommerzielle Projekt im öffentlichen Ausschnitt fehlt, nicht eigenständig baubar) |
 | `tests\ForgeMindServerTest` | Integrierte Servertests (benötigt UE-Editor) |
-| `UEProject\ForgeMind_5_0` | Beispiel-UE-Projekt (5.0–5.8) |
+| `UEProject\ForgeMind_5_0` | Beispiel-UE-Projekt (5.0–5.9) |
 
 ## 2. Erstellen
 

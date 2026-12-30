@@ -18,7 +18,7 @@ public sealed class BasicOps_LiveCoding : ITestCase
     public string Name => "Live Coding (UE 5.0)";
     public string Group => "UE5.0";
     public int Order => 157;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         StepOk(ctx, EditorCall(ctx, "live_coding", new

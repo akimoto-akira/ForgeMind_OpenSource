@@ -21,7 +21,7 @@ OpenSource\                            # Projekty open source
   ForgeMind.Scan.Unreal\               # Implementacja skanowania UE (DocumentEngine)
   ForgeMind.Speedy\                    # Format pakowania SPK
 UEProject\
-  ForgeMind_5_0\                       # Projekt przykładowy UE (zgodny z 5.0–5.8)
+  ForgeMind_5_0\                       # Projekt przykładowy UE (zgodny z 5.0–5.9)
 tests\
   ForgeMind.PublicTests\               # Publiczne testy jednostkowe (SPK / dane skanowania)
   ForgeMind.SpkTool\                   # Wiersz poleceń odczytu SPK / arbitrażu rozwiązywania nazw (odwołuje się do Commercial\ForgeMind.Dsl, brak możliwości samodzielnej budowy w publicznym wycinku)

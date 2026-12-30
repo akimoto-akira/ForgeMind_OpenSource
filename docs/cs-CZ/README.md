@@ -1,6 +1,6 @@
 ﻿# Dokumentace ForgeMind (čeština)
 
-ForgeMind — platforma pro řízení herních engine s rozhraním MCP: prostřednictvím protokolu MCP zpřístupňuje AI klientům možnosti Unreal Engine, jako je správa projektů, čtení assetů, spouštění/sestavování a operace v editoru. Současná implementace je UE (5.0–5.8), návrh platformy lze rozšířit i na další enginy.
+ForgeMind — platforma pro řízení herních engine s rozhraním MCP: prostřednictvím protokolu MCP zpřístupňuje AI klientům možnosti Unreal Engine, jako je správa projektů, čtení assetů, spouštění/sestavování a operace v editoru. Současná implementace je UE (5.0–5.9), návrh platformy lze rozšířit i na další enginy.
 
 > Tento dokument se vztahuje k **veřejně dostupnému open-source řezu**: `OpenSource\` (hostitel a pluginy), `UEProject\` (ukázkový projekt), `tests\` (testy). Komerční možnosti (generování assetů pomocí DSL, implementace komerční autorizace) jsou pouze shrnuty, nejsou součástí distribučního balíčku OpenSource; OpenSource si zachovává nezbytné autorizační abstrakce a otevřenou implementaci.
 
@@ -34,7 +34,7 @@ OpenSource\
   ForgeMind.Scan.Unreal        Unreal Engine 扫描实现
   ForgeMind.EngineScanner      独立扫描 CLI，直接输出 .spk
   ForgeMind.Speedy             SPK 底层基础设施
-UEProject\ForgeMind_5_0         示例 UE 工程（5.0–5.8）
+UEProject\ForgeMind_5_0         示例 UE 工程（5.0–5.9）
 tests\                          公共单元测试 + 服务端集成测试
 ```
 

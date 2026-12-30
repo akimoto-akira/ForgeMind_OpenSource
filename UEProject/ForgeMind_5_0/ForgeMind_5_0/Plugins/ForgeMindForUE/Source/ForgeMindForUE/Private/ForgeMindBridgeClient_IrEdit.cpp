@@ -334,6 +334,17 @@ namespace
 		const TArray<TSharedPtr<FJsonValue>>* PipelinePtr = nullptr;
 		Snapshot->TryGetArrayField(TEXT("pipeline"), PipelinePtr);
 		TArray<TSharedPtr<FJsonValue>> Pipeline = PipelinePtr ? *PipelinePtr : TArray<TSharedPtr<FJsonValue>>();
+		// Editor step ids are stripped before re-apply and never persisted in
+		// modeling snapshots. Restore the same step-<1-based index> convention
+		// that ir_list_steps reports so all mutating commands can address them.
+		for (int32 Index = 0; Index < Pipeline.Num(); ++Index)
+		{
+			TSharedPtr<FJsonObject> Step = Pipeline[Index]->AsObject();
+			if (Step.IsValid() && !Step->HasField(TEXT("stepId")))
+			{
+				Step->SetStringField(TEXT("stepId"), FString::Printf(TEXT("step-%d"), Index + 1));
+			}
+		}
 
 		FString MutationError;
 		if (!Mutation(Pipeline, MutationError))

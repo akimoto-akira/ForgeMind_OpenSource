@@ -1,15 +1,15 @@
 # ForgeMind 開発ロードマップ
 
-このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-12-21 実行）。
+このロードマップは、ForgeMind の資産生成機能の開発進捗を、分野・ステータス別にまとめたものです。開発の進展に合わせて随時更新されます。データ出典：Step 3 素材スナップショット（2026-12-28 実行）。
 
 ## 概要
 
 | ステータス | 件数 |
 | --- | ---: |
-| 完了 | 211 |
-| 開発中 | 17 |
-| 計画中 | 21 |
-| 合計 | 249 |
+| 完了 | 229 |
+| 開発中 | 1 |
+| 計画中 | 45 |
+| 合計 | 275 |
 
 ## 分野別
 
@@ -19,7 +19,7 @@
 | マテリアル | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
 | キャラクターモデリング | 0 | 0 | 20 |
-| ハードサーフェスモデリング | 6 | 17 | 0 |
+| ハードサーフェスモデリング | 24 | 1 | 24 |
 | 画像制作 | 26 | 0 | 0 |
 | インフラストラクチャ | 32 | 0 | 0 |
 
@@ -216,34 +216,63 @@
 
 ## ハードサーフェスモデリング
 
-### 完了（6）
-
-- ハードサーフェス Modeling EditMode
-- ハードサーフェス Modeling IrAb
-- ハードサーフェス Modeling Placement
-- ハードサーフェス Modeling PrimitiveBasic
-- ハードサーフェス Modeling PrimitiveEngineering
-- ハードサーフェス Modeling UVNormals
-
-### 開発中（17）
+### 完了（24）
 
 - ハードサーフェス Modeling Array
+- ハードサーフェス Modeling Assets
 - ハードサーフェス Modeling Bevel
 - ハードサーフェス Modeling Boolean
 - ハードサーフェス Modeling Combo
-- ハードサーフェス Modeling Assets
 - ハードサーフェス Modeling CurveSweep
+- ハードサーフェス Modeling Deform
+- ハードサーフェス Modeling EditMode
 - ハードサーフェス Modeling ExtrudeInset
+- ハードサーフェス Modeling IrAb
+- ハードサーフェス Modeling LargeProp
+- ハードサーフェス Modeling Material
 - ハードサーフェス Modeling MeshProcess
+- ハードサーフェス Modeling Mirror
+- ハードサーフェス Modeling Placement
+- ハードサーフェス Modeling PrimitiveBasic
+- ハードサーフェス Modeling PrimitiveEngineering
 - ハードサーフェス Modeling PrimitiveProfile
 - ハードサーフェス Modeling Query
 - ハードサーフェス Modeling Scene
 - ハードサーフェス Modeling ShellSubdiv
 - ハードサーフェス Modeling SpaceConstraint
-- ハードサーフェス Modeling Deform
-- ハードサーフェス Modeling Material
-- ハードサーフェス Modeling Mirror
 - ハードサーフェス Modeling Transform
+- ハードサーフェス Modeling UVNormals
+
+### 開発中（1）
+
+- ハードサーフェス Modeling LargeArchitecture
+
+### 計画中（24）
+
+- ハードサーフェス Canonical IR と A/B 規約
+- ハードサーフェス レベル配置
+- ハードサーフェス プリミティブ · 基本形状
+- ハードサーフェス プリミティブ · エンジニアリング部品
+- ハードサーフェス プリミティブ · プロファイルと面
+- ハードサーフェス UE 編集モード
+- ハードサーフェス UV と法線
+- ハードサーフェス ベベルとエッジ選択
+- ハードサーフェス トランスフォーム
+- ハードサーフェス シーンとインスタンス
+- ハードサーフェス シェルと細分化
+- ハードサーフェス 大型建築 総合
+- ハードサーフェス 大型プロップ 総合
+- ハードサーフェス ブーリアン
+- ハードサーフェス 変形と厚み付け
+- ハードサーフェス 押し出しとインセット
+- ハードサーフェス カーブとスイープ
+- ハードサーフェス マテリアル
+- ハードサーフェス クエリ
+- ハードサーフェス 空間制約
+- ハードサーフェス メッシュ処理とインポート
+- ハードサーフェス アセット宣言と CRUD
+- ハードサーフェス ミラー
+- ハードサーフェス アレイ
 
 ## 画像制作
 

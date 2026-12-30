@@ -21,7 +21,7 @@ public sealed class BasicOps_SourceControl : ITestCase
     public string Name => "Source Control (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 173;
-
+    public bool RequiresOrderFilter => true;
     private const string ProjectPath =
         @"d:\ForgeMind\UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject";
 

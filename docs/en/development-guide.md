@@ -18,7 +18,7 @@ For developers who want to extend ForgeMind: how to build, debug, add MCP tools,
 | `tests\ForgeMind.PublicTests` | Public unit tests (no engine dependency) |
 | `tests\ForgeMind.SpkTool` | SPK reading / class and function queries / name resolution arbitration / offline DSL→IR dump command line (references `Commercial\ForgeMind.Dsl`, which is missing from the public slice, so it cannot be built standalone) |
 | `tests\ForgeMindServerTest` | Server integration tests (requires the UE editor) |
-| `UEProject\ForgeMind_5_0` | Sample UE project (5.0–5.8) |
+| `UEProject\ForgeMind_5_0` | Sample UE project (5.0–5.9) |
 
 ## 2. Building
 

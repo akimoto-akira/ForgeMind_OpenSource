@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/License-Proprietary-lightgrey.svg)](#license)
 [![.NET](https://img.shields.io/badge/.NET-9.0-512bd4.svg)](https://dotnet.microsoft.com/download/dotnet/9.0)
-[![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.0%20%E2%80%93%205.8-0e1128.svg)](https://www.unrealengine.com)
+[![Unreal Engine](https://img.shields.io/badge/Unreal%20Engine-5.0%20%E2%80%93%205.9-0e1128.svg)](https://www.unrealengine.com)
 [![MCP](https://img.shields.io/badge/Protocol-MCP-d4af37.svg)](https://modelcontextprotocol.io)
 
 **ForgeMind** is an AI development toolchain for Unreal Engine: a C# MCP server exposes UE editor capabilities to AI clients via the [Model Context Protocol](https://modelcontextprotocol.io), with a C++ Companion plugin on the editor side.

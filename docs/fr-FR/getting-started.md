@@ -7,7 +7,7 @@ Toutes les étapes de ce guide peuvent être réalisées à partir de la **tranc
 ## 1. Prérequis
 
 - SDK .NET (compilation de l'hôte et des plugins).
-- Unreal Engine 5.0–5.8 (éditeur inclus) ; le projet d'exemple est `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9 (éditeur inclus) ; le projet d'exemple est `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - Un client compatible MCP (Claude Desktop / Cursor / un client personnalisé conviennent).
 
 ## 2. Compiler le serveur et les plugins

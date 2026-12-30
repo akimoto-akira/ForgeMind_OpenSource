@@ -18,7 +18,7 @@ Dla deweloperów chcących rozszerzać ForgeMind: jak budować, debugować, doda
 | `tests\ForgeMind.PublicTests` | Publiczne testy jednostkowe (bez zależności od silnika) |
 | `tests\ForgeMind.SpkTool` | Odczyt SPK / wyszukiwanie klas i funkcji / arbitraż rozwiązywania nazw / offline DSL→IR dump z wiersza poleceń (odwołuje się do `Commercial\ForgeMind.Dsl`, brak tego projektu komercyjnego w publicznym wycinku, więc nie da się go zbudować samodzielnie) |
 | `tests\ForgeMindServerTest` | Testy integracyjne serwera (wymagają edytora UE) |
-| `UEProject\ForgeMind_5_0` | Przykładowy projekt UE (5.0–5.8) |
+| `UEProject\ForgeMind_5_0` | Przykładowy projekt UE (5.0–5.9) |
 
 ## 2. Budowanie
 

@@ -1,15 +1,15 @@
 # Hoja de ruta de desarrollo de ForgeMind
 
-Esta hoja de ruta muestra el progreso de las capacidades de generación de assets de ForgeMind, agrupado por dominio y estado, y se actualiza conforme avanza el desarrollo. Fuente de datos: instantánea de materiales del paso 3 (ejecutada el 2026-12-21).
+Esta hoja de ruta muestra el progreso de las capacidades de generación de assets de ForgeMind, agrupado por dominio y estado, y se actualiza conforme avanza el desarrollo. Fuente de datos: instantánea de materiales del paso 3 (ejecutada el 2026-12-28).
 
 ## Resumen
 
 | Estado | Cantidad |
 | --- | ---: |
-| Completado | 211 |
-| En desarrollo | 17 |
-| Planificado | 21 |
-| Total | 249 |
+| Completado | 229 |
+| En desarrollo | 1 |
+| Planificado | 45 |
+| Total | 275 |
 
 ## Por dominio
 
@@ -19,7 +19,7 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 | Material | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
 | Modelado de personajes | 0 | 0 | 20 |
-| Modelado de superficies duras | 6 | 17 | 0 |
+| Modelado de superficies duras | 24 | 1 | 24 |
 | Creación de imágenes | 26 | 0 | 0 |
 | Infraestructura | 32 | 0 | 0 |
 
@@ -216,34 +216,63 @@ Esta hoja de ruta muestra el progreso de las capacidades de generación de asset
 
 ## Modelado de superficies duras
 
-### Completado (6)
-
-- Superficies duras Modeling EditMode
-- Superficies duras Modeling IrAb
-- Superficies duras Modeling Placement
-- Superficies duras Modeling PrimitiveBasic
-- Superficies duras Modeling PrimitiveEngineering
-- Superficies duras Modeling UVNormals
-
-### En desarrollo (17)
+### Completado (24)
 
 - Superficies duras Modeling Array
+- Superficies duras Modeling Assets
 - Superficies duras Modeling Bevel
 - Superficies duras Modeling Boolean
 - Superficies duras Modeling Combo
-- Superficies duras Modeling Assets
 - Superficies duras Modeling CurveSweep
+- Superficies duras Modeling Deform
+- Superficies duras Modeling EditMode
 - Superficies duras Modeling ExtrudeInset
+- Superficies duras Modeling IrAb
+- Superficies duras Modeling LargeProp
+- Superficies duras Modeling Material
 - Superficies duras Modeling MeshProcess
+- Superficies duras Modeling Mirror
+- Superficies duras Modeling Placement
+- Superficies duras Modeling PrimitiveBasic
+- Superficies duras Modeling PrimitiveEngineering
 - Superficies duras Modeling PrimitiveProfile
 - Superficies duras Modeling Query
 - Superficies duras Modeling Scene
 - Superficies duras Modeling ShellSubdiv
 - Superficies duras Modeling SpaceConstraint
-- Superficies duras Modeling Deform
-- Superficies duras Modeling Material
-- Superficies duras Modeling Mirror
 - Superficies duras Modeling Transform
+- Superficies duras Modeling UVNormals
+
+### En desarrollo (1)
+
+- Superficies duras Modeling LargeArchitecture
+
+### Planificado (24)
+
+- Superficies duras IR canónico y convenciones A/B
+- Superficies duras Colocación en el nivel
+- Superficies duras Primitivas · formas básicas
+- Superficies duras Primitivas · piezas de ingeniería
+- Superficies duras Primitivas · perfiles y caras
+- Superficies duras Modo de edición de UE
+- Superficies duras UV y normales
+- Superficies duras Chaflán y selección de aristas
+- Superficies duras Transformación
+- Superficies duras Escena e instancias
+- Superficies duras Cáscara y subdivisión
+- Superficies duras Arquitectura grande (conjunto)
+- Superficies duras Accesorios grandes (conjunto)
+- Superficies duras Booleano
+- Superficies duras Deformación y solidificación
+- Superficies duras Extrusión e inserción
+- Superficies duras Curvas y barridos
+- Superficies duras Material
+- Superficies duras Consulta
+- Superficies duras Restricciones espaciales
+- Superficies duras Procesamiento de malla e importación
+- Superficies duras Declaración de assets y CRUD
+- Superficies duras Simetría (mirror)
+- Superficies duras Matriz (array)
 
 ## Creación de imágenes
 

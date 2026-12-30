@@ -7,7 +7,7 @@ Every step in this guide can be completed against the **open-source slice** (`Op
 ## 1. Requirements
 
 - .NET SDK (for building the host and the plugins).
-- Unreal Engine 5.0–5.8 (including the editor); the sample project is `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9 (including the editor); the sample project is `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - An MCP-capable client (Claude Desktop / Cursor / a custom client all work).
 
 ## 2. Building the Server and Plugins

@@ -20,7 +20,7 @@ public sealed class BasicOps_AssetDuplicateDeleteRename : ITestCase
     public string Name => "Asset Duplicate Delete Rename (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 160;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         const string sourcePath = "/Game/Tests/UE5_0/BasicOps_Asset_A";

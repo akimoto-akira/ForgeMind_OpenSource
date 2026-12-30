@@ -20,7 +20,7 @@ public sealed class BasicOps_AssetSave : ITestCase
     public string Name => "Asset Save (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 159;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         const string assetPath = "/Game/Tests/UE5_0/BasicOps_Asset_A";

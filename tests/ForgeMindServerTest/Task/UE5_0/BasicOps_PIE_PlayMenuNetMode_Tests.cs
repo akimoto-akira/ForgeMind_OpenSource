@@ -19,7 +19,7 @@ public sealed class BasicOps_PIE_PlayMenuNetMode : ITestCase
     public string Name => "PIE Play Menu Network Mode Matrix (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 178;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // Cleanup precondition; a redundant stop reports requested=false.

@@ -1,15 +1,15 @@
 # ForgeMind – Entwicklungs-Roadmap
 
-Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-12-21).
+Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeiten von ForgeMind, gruppiert nach Bereichen und Status, und wird laufend aktualisiert. Datenquelle: Step-3-Materialaufnahme (ausgeführt am 2026-12-28).
 
 ## Überblick
 
 | Status | Anzahl |
 | --- | ---: |
-| Abgeschlossen | 211 |
-| In Entwicklung | 17 |
-| Geplant | 21 |
-| Gesamt | 249 |
+| Abgeschlossen | 229 |
+| In Entwicklung | 1 |
+| Geplant | 45 |
+| Gesamt | 275 |
 
 ## Nach Bereichen
 
@@ -19,7 +19,7 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 | Material | 55 | 0 | 1 |
 | UMG | 19 | 0 | 0 |
 | Charakter-Modellierung | 0 | 0 | 20 |
-| Hard-Surface-Modellierung | 6 | 17 | 0 |
+| Hard-Surface-Modellierung | 24 | 1 | 24 |
 | Bilderzeugung | 26 | 0 | 0 |
 | Infrastruktur | 32 | 0 | 0 |
 
@@ -216,34 +216,63 @@ Diese Roadmap zeigt den Entwicklungsfortschritt der Asset-Generierungsfähigkeit
 
 ## Hard-Surface-Modellierung
 
-### Abgeschlossen (6)
-
-- Hard Surface Modeling EditMode
-- Hard Surface Modeling IrAb
-- Hard Surface Modeling Placement
-- Hard Surface Modeling PrimitiveBasic
-- Hard Surface Modeling PrimitiveEngineering
-- Hard Surface Modeling UVNormals
-
-### In Entwicklung (17)
+### Abgeschlossen (24)
 
 - Hard Surface Modeling Array
+- Hard Surface Modeling Assets
 - Hard Surface Modeling Bevel
 - Hard Surface Modeling Boolean
 - Hard Surface Modeling Combo
-- Hard Surface Modeling Assets
 - Hard Surface Modeling CurveSweep
+- Hard Surface Modeling Deform
+- Hard Surface Modeling EditMode
 - Hard Surface Modeling ExtrudeInset
+- Hard Surface Modeling IrAb
+- Hard Surface Modeling LargeProp
+- Hard Surface Modeling Material
 - Hard Surface Modeling MeshProcess
+- Hard Surface Modeling Mirror
+- Hard Surface Modeling Placement
+- Hard Surface Modeling PrimitiveBasic
+- Hard Surface Modeling PrimitiveEngineering
 - Hard Surface Modeling PrimitiveProfile
 - Hard Surface Modeling Query
 - Hard Surface Modeling Scene
 - Hard Surface Modeling ShellSubdiv
 - Hard Surface Modeling SpaceConstraint
-- Hard Surface Modeling Deform
-- Hard Surface Modeling Material
-- Hard Surface Modeling Mirror
 - Hard Surface Modeling Transform
+- Hard Surface Modeling UVNormals
+
+### In Entwicklung (1)
+
+- Hard Surface Modeling LargeArchitecture
+
+### Geplant (24)
+
+- Hard Surface Modeling Kanonisches IR und A/B-Konventionen
+- Hard Surface Modeling Level-Platzierung
+- Hard Surface Modeling Primitive · Grundkörper
+- Hard Surface Modeling Primitive · Konstruktionsteile
+- Hard Surface Modeling Primitive · Profile und Flächen
+- Hard Surface Modeling UE-Bearbeitungsmodus
+- Hard Surface Modeling UV und Normalen
+- Hard Surface Modeling Fase und Kantenauswahl
+- Hard Surface Modeling Transformation
+- Hard Surface Modeling Szene und Instanzen
+- Hard Surface Modeling Hülle und Unterteilung
+- Hard Surface Modeling Große Architektur (Gesamt)
+- Hard Surface Modeling Große Requisiten (Gesamt)
+- Hard Surface Modeling Boolesche Operationen
+- Hard Surface Modeling Verformen und Verdicken
+- Hard Surface Modeling Extrusion und Inset
+- Hard Surface Modeling Kurven und Sweeps
+- Hard Surface Modeling Material
+- Hard Surface Modeling Abfrage
+- Hard Surface Modeling Räumliche Beschränkungen
+- Hard Surface Modeling Mesh-Verarbeitung und Import
+- Hard Surface Modeling Asset-Deklaration und CRUD
+- Hard Surface Modeling Spiegeln
+- Hard Surface Modeling Array
 
 ## Bilderzeugung
 

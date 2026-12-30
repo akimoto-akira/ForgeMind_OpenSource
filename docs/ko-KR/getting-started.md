@@ -7,7 +7,7 @@ ForgeMind는 **MCP를 인터페이스로 삼는 게임 엔진 제어 플랫폼**
 ## 1. 환경 요구 사항
 
 - .NET SDK(호스트와 플러그인 빌드).
-- Unreal Engine 5.0–5.8(에디터 포함), 예제 프로젝트는 `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9(에디터 포함), 예제 프로젝트는 `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - MCP를 지원하는 클라이언트(Claude Desktop / Cursor / 사용자 정의 클라이언트 모두 가능).
 
 ## 2. 서버와 플러그인 빌드

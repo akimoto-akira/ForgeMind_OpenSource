@@ -20,7 +20,7 @@ public sealed class BasicOps_ConfigProjectSettings : ITestCase
     public string Name => "Config Project Settings (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 172;
-
+    public bool RequiresOrderFilter => true;
     private static void VerifySettingRoundTrip(
         TestContext ctx, string className, string propertyName, string testValue)
     {

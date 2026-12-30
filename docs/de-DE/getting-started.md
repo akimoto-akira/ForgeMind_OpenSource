@@ -7,7 +7,7 @@ Alle Schritte dieser Anleitung lassen sich auf Basis des **Open-Source-Ausschnit
 ## 1. Umgebungsanforderungen
 
 - .NET SDK (zum Erstellen von Host und Plugins).
-- Unreal Engine 5.0–5.8 (inklusive Editor); das Beispielprojekt ist `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
+- Unreal Engine 5.0–5.9 (inklusive Editor); das Beispielprojekt ist `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`.
 - Ein MCP-fähiger Client (Claude Desktop / Cursor / ein eigener Client sind alle möglich).
 
 ## 2. Erstellen von Server und Plugins

@@ -20,7 +20,7 @@ public sealed class BasicOps_AssetImportExport : ITestCase
     public string Name => "Asset Import Export (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 161;
-
+    public bool RequiresOrderFilter => true;
     private const string PngFile = @"d:\ForgeMind\forge_icon.png";
     private const string WavFile = @"d:\ForgeMind\Tools\ForgeMind.MotionStudio\assets\voices\06_Codex.wav";
 

@@ -18,7 +18,7 @@ ForgeMind の拡張を希望する開発者向け：ビルド、デバッグ、M
 | `tests\ForgeMind.PublicTests` | 公開ユニットテスト（エンジン依存なし） |
 | `tests\ForgeMind.SpkTool` | SPK 読み取り / クラス・関数照会 / 名前解決仲裁 / オフライン DSL→IR dump コマンドライン（`Commercial\ForgeMind.Dsl` を参照。公開スライスには当該の商用プロジェクトが無いため独立ビルド不可） |
 | `tests\ForgeMindServerTest` | サーバー側統合テスト（UE エディタが必要） |
-| `UEProject\ForgeMind_5_0` | サンプル UE プロジェクト（5.0–5.8） |
+| `UEProject\ForgeMind_5_0` | サンプル UE プロジェクト（5.0–5.9） |
 
 ## 2. ビルド
 

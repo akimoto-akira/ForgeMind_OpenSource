@@ -268,11 +268,95 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Parameters") FString Name;
 };
 
+/** Generic editable parameter schema for modeling pipeline commands. */
+UCLASS(Transient)
+class UForgeMindStepGeneric : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Name;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString On;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Target;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Base;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Path;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Proto;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Text;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Unit;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Mode;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Axis;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Type;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Edges;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Faces;
+	UPROPERTY(EditAnywhere, Category = "Identity") FString Role;
+
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Size = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Location = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Step = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Center = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Normal = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Color = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Low = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector High = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Up = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector At = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Point = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Sun = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Vectors") FVector Shadow = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Radius = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float R0 = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float R1 = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Height = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Width = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Depth = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Amount = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Thickness = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Segments = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Count = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Subdiv = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Levels = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float T = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Ratio = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float VoxelSize = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Offset = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Margin = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Angle = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Factor = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Alpha = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Metallic = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Roughness = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Transmission = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Ambient = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Ao = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Steps = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float X = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Y = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Z = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Sx = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Sy = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Sz = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Value = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float M = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Scalars") float Fov = 0.f;
+
+	UPROPERTY(EditAnywhere, Category = "Rotation") FRotator Rotation = FRotator::ZeroRotator;
+
+	UPROPERTY(EditAnywhere, Category = "Switches") bool OpenTop = false;
+	UPROPERTY(EditAnywhere, Category = "Switches") bool ClearInner = false;
+	UPROPERTY(EditAnywhere, Category = "Switches") bool Closed = false;
+	UPROPERTY(EditAnywhere, Category = "Switches") bool Multiply = false;
+	UPROPERTY(EditAnywhere, Category = "Switches") bool DoubleSided = false;
+	UPROPERTY(EditAnywhere, Category = "Switches") bool Weighted = false;
+	UPROPERTY(EditAnywhere, Category = "Switches") bool Crease = false;
+};
+
 namespace ForgeMindIrStepParams
 {
 	/**
-	 * A fresh transient schema object for one command, or nullptr when the
-	 * command has no editable parameter schema (the maps section, unknown ops).
+	 * A fresh transient schema object for one command: the dedicated image
+	 * command schema when known, otherwise the generic modeling parameter
+	 * schema. Only keys already present in the snapshot step are written back.
 	 */
 	UObject* CreateForOp(const FString& Op);
 

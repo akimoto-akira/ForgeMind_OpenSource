@@ -22,7 +22,7 @@ public sealed class BasicOps_LevelCreateLoadSave : ITestCase
     public string Name => "Level Create Load Save (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 163;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         const string levelPath = "/Game/Tests/UE5_0/BasicOps_Level_A";

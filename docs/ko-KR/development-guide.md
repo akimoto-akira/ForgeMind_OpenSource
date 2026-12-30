@@ -18,7 +18,7 @@ ForgeMind 확장을 원하는 개발자를 위한 문서입니다: 빌드 방법
 | `tests\ForgeMind.PublicTests` | 공용 단위 테스트(엔진 의존성 없음) |
 | `tests\ForgeMind.SpkTool` | SPK 읽기 / 클래스·함수 조회 / 이름 해석 중재 / 오프라인 DSL→IR dump 명령줄(`Commercial\ForgeMind.Dsl` 참조, 공개 슬라이스에는 해당 상용 프로젝트가 없어 독립 빌드 불가) |
 | `tests\ForgeMindServerTest` | 서버 통합 테스트(UE 에디터 필요) |
-| `UEProject\ForgeMind_5_0` | 예제 UE 프로젝트(5.0–5.8) |
+| `UEProject\ForgeMind_5_0` | 예제 UE 프로젝트(5.0–5.9) |
 
 ## 2. 빌드
 

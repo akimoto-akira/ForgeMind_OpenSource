@@ -24,7 +24,7 @@ public sealed class BasicOps_PIE_StartStop : ITestCase
     public string Name => "PIE Start and Stop (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 149;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-12-01 no IR to diff; this case starts and stops a PIE session only and creates no asset, so the visual pass is recorded here instead of a VerifyIrSnapshot baseline

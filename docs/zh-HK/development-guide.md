@@ -18,7 +18,7 @@
 | `tests\ForgeMind.PublicTests` | 公共單元測試（無引擎相依） |
 | `tests\ForgeMind.SpkTool` | SPK 讀取 / 類與函式查詢 / 名稱解析仲裁 / 離線 DSL→IR dump 命令列（引用 `Commercial\ForgeMind.Dsl`，公開切片中缺該商業專案，無法獨立建置） |
 | `tests\ForgeMindServerTest` | 伺服器端整合測試（需 UE 編輯器） |
-| `UEProject\ForgeMind_5_0` | 範例 UE 專案（5.0–5.8） |
+| `UEProject\ForgeMind_5_0` | 範例 UE 專案（5.0–5.9） |
 
 ## 2. 建置
 

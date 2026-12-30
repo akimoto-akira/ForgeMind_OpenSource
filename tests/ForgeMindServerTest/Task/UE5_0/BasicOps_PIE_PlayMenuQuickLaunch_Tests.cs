@@ -19,7 +19,7 @@ public sealed class BasicOps_PIE_PlayMenuQuickLaunch : ITestCase
     public string Name => "PIE Play Menu Quick Launch (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 176;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // Cleanup precondition; a redundant stop reports requested=false.

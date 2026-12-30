@@ -4,6 +4,7 @@
 #include "ForgeMindAssetSource.h"
 
 #include "EditorFramework/AssetImportData.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture.h"
 #include "IR/ForgeMindSnapshotStore.h"
 #include "Misc/Paths.h"
@@ -23,21 +24,41 @@ namespace
 		}
 		return Relative;
 	}
+
+	UAssetImportData* ImportDataOf(UObject* Asset)
+	{
+		if (UTexture* Texture = Cast<UTexture>(Asset)) return Texture->AssetImportData;
+		if (UStaticMesh* Mesh = Cast<UStaticMesh>(Asset)) return Mesh->GetAssetImportData();
+		return nullptr;
+	}
+
+	const UAssetImportData* ImportDataOf(const UObject* Asset)
+	{
+		if (const UTexture* Texture = Cast<UTexture>(Asset)) return Texture->AssetImportData;
+		if (const UStaticMesh* Mesh = Cast<UStaticMesh>(Asset)) return Mesh->GetAssetImportData();
+		return nullptr;
+	}
+
+	void SetImportDataOf(UObject* Asset, UAssetImportData* ImportData)
+	{
+		if (UTexture* Texture = Cast<UTexture>(Asset)) { Texture->AssetImportData = ImportData; }
+		else if (UStaticMesh* Mesh = Cast<UStaticMesh>(Asset)) { Mesh->SetAssetImportData(ImportData); }
+	}
 }
 
 bool ForgeMindAssetSource::SetSnapshotSource(UObject* Asset, const FString& Domain, const FString& AssetPath)
 {
 #if WITH_EDITORONLY_DATA
-	// Textures are the only materialised class so far; other domains add their
-	// own branch here (static mesh / skeletal mesh) when their executor lands.
-	UTexture* Texture = Cast<UTexture>(Asset);
-	if (Texture == nullptr)
+	// Materialised IR domains: imaging (UTexture) and modeling (UStaticMesh).
+	// The stored import-source path is the content-browser context menu's
+	// discriminator for the instruction-level editor.
+	if (ImportDataOf(Asset) == nullptr && !Cast<UTexture>(Asset) && !Cast<UStaticMesh>(Asset))
 	{
 		return false;
 	}
 
 	const FString Source = ToProjectRelative(FForgeMindSnapshotStore::SnapshotFilePath(Domain, AssetPath));
-	UAssetImportData* ImportData = Texture->AssetImportData;
+	UAssetImportData* ImportData = ImportDataOf(Asset);
 	if (ImportData != nullptr && ImportData->GetSourceData().SourceFiles.Num() > 0
 		&& ImportData->GetSourceData().SourceFiles[0].RelativeFilename == Source)
 	{
@@ -47,8 +68,8 @@ bool ForgeMindAssetSource::SetSnapshotSource(UObject* Asset, const FString& Doma
 	}
 	if (ImportData == nullptr)
 	{
-		ImportData = NewObject<UAssetImportData>(Texture);
-		Texture->AssetImportData = ImportData;
+		ImportData = NewObject<UAssetImportData>(Asset);
+		SetImportDataOf(Asset, ImportData);
 	}
 
 	TArray<FAssetImportInfo::FSourceFile> Files;
@@ -63,12 +84,12 @@ bool ForgeMindAssetSource::SetSnapshotSource(UObject* Asset, const FString& Doma
 FString ForgeMindAssetSource::GetSnapshotSource(const UObject* Asset)
 {
 #if WITH_EDITORONLY_DATA
-	const UTexture* Texture = Cast<UTexture>(Asset);
-	if (Texture == nullptr || Texture->AssetImportData == nullptr)
+	const UAssetImportData* ImportData = ImportDataOf(Asset);
+	if (ImportData == nullptr)
 	{
 		return FString();
 	}
-	const FAssetImportInfo& Info = Texture->AssetImportData->GetSourceData();
+	const FAssetImportInfo& Info = ImportData->GetSourceData();
 	return Info.SourceFiles.Num() > 0 ? Info.SourceFiles[0].RelativeFilename : FString();
 #else
 	return FString();

@@ -1,6 +1,6 @@
 ﻿# Documentazione ForgeMind in italiano
 
-ForgeMind — una piattaforma di controllo per motori di gioco con interfaccia MCP: tramite il protocollo MCP espone ai client di IA le capacità di Unreal Engine, come la gestione dei progetti, la lettura degli asset, l'avvio, la compilazione e le operazioni dell'editor. L'implementazione attuale è per UE (5.0–5.8); la progettazione della piattaforma consente l'estensione ad altri motori.
+ForgeMind — una piattaforma di controllo per motori di gioco con interfaccia MCP: tramite il protocollo MCP espone ai client di IA le capacità di Unreal Engine, come la gestione dei progetti, la lettura degli asset, l'avvio, la compilazione e le operazioni dell'editor. L'implementazione attuale è per UE (5.0–5.9); la progettazione della piattaforma consente l'estensione ad altri motori.
 
 > Questo documento riguarda la **porzione open source pubblica**: `OpenSource\` (host e plugin), `UEProject\` (progetto di esempio), `tests\` (test). Le capacità commerciali (generazione di asset DSL, implementazione della licenza commerciale) sono descritte solo a livello introduttivo e non fanno parte della distribuzione OpenSource; OpenSource mantiene le necessarie astrazioni di licenza e un'implementazione aperta.
 
@@ -34,7 +34,7 @@ OpenSource\
   ForgeMind.Scan.Unreal        Implementazione della scansione per Unreal Engine
   ForgeMind.EngineScanner       CLI di scansione autonoma, produce direttamente file .spk
   ForgeMind.Speedy             Infrastruttura di base SPK
-UEProject\ForgeMind_5_0         Progetto UE di esempio (5.0–5.8)
+UEProject\ForgeMind_5_0         Progetto UE di esempio (5.0–5.9)
 tests\                          Test unitari pubblici + test di integrazione del server
 ```
 

@@ -15,8 +15,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Only external dependency: MessagePack 3.1.7 (matches SiliconLife.Speedy) -->
-    <PackageReference Include="MessagePack" Version="3.1.7" />
+    <!-- Only external dependency: MessagePack 3.1.13 (3.1 line patch; 3.1.7 has NU1902 GHSA-qhrr-8q5h-9q3h) -->
+    <PackageReference Include="MessagePack" Version="3.1.13" />
   </ItemGroup>
 
 </Project>

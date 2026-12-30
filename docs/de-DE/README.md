@@ -1,6 +1,6 @@
 ﻿# ForgeMind-Dokumentation (Deutsch)
 
-ForgeMind — eine MCP-basierte Plattform zur Steuerung von Game-Engines: Über das MCP-Protokoll stellt sie KI-Clients die Verwaltung von Unreal-Engine-Projekten, das Lesen von Assets sowie Start-/Build-/Editor-Operationen bereit. Die aktuelle Implementierung zielt auf UE (5.0–5.8); das Plattformdesign ist auf weitere Engines erweiterbar.
+ForgeMind — eine MCP-basierte Plattform zur Steuerung von Game-Engines: Über das MCP-Protokoll stellt sie KI-Clients die Verwaltung von Unreal-Engine-Projekten, das Lesen von Assets sowie Start-/Build-/Editor-Operationen bereit. Die aktuelle Implementierung zielt auf UE (5.0–5.9); das Plattformdesign ist auf weitere Engines erweiterbar.
 
 > Diese Dokumentation richtet sich an den **öffentlichen Open-Source-Ausschnitt**: `OpenSource\` (Host und Plugins), `UEProject\` (Beispielprojekt) und `tests\` (Tests). Kommerzielle Funktionen (Generierung von DSL-Assets, Implementierung kommerzieller Lizenzen) werden nur überblicksartig beschrieben und sind nicht Teil der OpenSource-Auslieferung; OpenSource behält die erforderlichen Lizenzabstraktionen und eine offene Implementierung bei.
 
@@ -34,7 +34,7 @@ OpenSource\
   ForgeMind.Scan.Unreal        Unreal Engine 扫描实现
   ForgeMind.EngineScanner      独立扫描 CLI，直接输出 .spk
   ForgeMind.Speedy             SPK 底层基础设施
-UEProject\ForgeMind_5_0         示例 UE 工程（5.0–5.8）
+UEProject\ForgeMind_5_0         示例 UE 工程（5.0–5.9）
 tests\                          公共单元测试 + 服务端集成测试
 ```
 

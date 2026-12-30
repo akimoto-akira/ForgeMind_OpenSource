@@ -7,7 +7,7 @@ ForgeMind 是一個**以 MCP 為介面的遊戲引擎控制平台**：透過 MCP
 ## 1. 環境需求
 
 - .NET SDK（宿主與外掛建置）。
-- Unreal Engine 5.0–5.8（含編輯器），範例專案為 `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`。
+- Unreal Engine 5.0–5.9（含編輯器），範例專案為 `UEProject\ForgeMind_5_0\ForgeMind_5_0\ForgeMind_5_0.uproject`。
 - 支援 MCP 的用戶端（Claude Desktop / Cursor / 自訂用戶端均可）。
 
 ## 2. 建置伺服器端與外掛

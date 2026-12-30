@@ -22,7 +22,7 @@ public sealed class BasicOps_AssetMetadataReferencers : ITestCase
     public string Name => "Asset Metadata Referencers (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 162;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         const string assetPath = "/Game/Tests/UE5_0/BasicOps_Asset_A";

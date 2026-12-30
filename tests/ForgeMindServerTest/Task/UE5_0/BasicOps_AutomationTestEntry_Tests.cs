@@ -24,7 +24,7 @@ public sealed class BasicOps_AutomationTestEntry : ITestCase
     public string Name => "Automation Test Entry (UE 5.0)";
     public string? Group => "UE5.0";
     public int Order => 169;
-
+    public bool RequiresOrderFilter => true;
     public async Task Run(TestContext ctx)
     {
         // [VISUAL-PASS] 2026-12-06 no IR to diff; this case drives automation framework list/run only and creates no asset, so the visual pass is recorded here instead of a VerifyIrSnapshot baseline
